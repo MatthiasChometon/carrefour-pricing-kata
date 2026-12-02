@@ -20,6 +20,7 @@ The kata runs as a single API instance. Production would run several instances b
   - `login-ip`: 20 attempts per minute per client IP, whatever the e-mails, against password spraying.
   - `login-account`: 5 attempts per minute per client IP and normalised e-mail (trimmed, lower-cased), against guessing one account. Keying on the pair stops one office behind a shared IP from locking every colleague out.
   - Both are declared once in `ThrottlerModule` and skipped (`skipIf`) on every route except the one marked `@LoginRateLimited()`, `POST /auth/token`.
+- **Report refreshes: 2 per minute per user** (L6). The global guard runs before `JwtGuard`, so it only knows the IP; `POST /reports/refresh` adds a route guard (`RefreshRateLimitGuard`) that runs after authentication and keys the same throttler storage on the token subject, on the IP without one. Two managers behind one proxy each get their own two refreshes.
 - **The client IP comes from `req.ip`.** `TRUST_PROXY` (a hop count, default `0`) sets Express's `trust proxy`. With `0`, `X-Forwarded-For` is ignored and nobody can spoof their way around the limit. Behind the BFF, set it to the number of proxies in front of the API. The BFF must forward the browser's IP in `X-Forwarded-For` (to do in L7).
 - **The counters live in memory, per instance.** That is exact for one instance and needs no extra infrastructure.
 - **A throttled request is an RFC 9457 problem** (ADR 0009) with a `Retry-After` header.

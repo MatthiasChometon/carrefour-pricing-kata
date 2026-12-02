@@ -15,5 +15,6 @@ Each file records one significant decision in the format popularised by Michael 
 | [0009](0009-problem-details-errors.md)             | RFC 9457 Problem Details for every error                | Accepted                                                            |
 | [0010](0010-nextjs-and-shadcn-ui.md)               | Next.js App Router with shadcn/ui, not MUI              | Accepted                                                            |
 | [0011](0011-rate-limiting.md)                      | Rate limiting with an in-memory store, keyed per client | Accepted                                                            |
-| [0012](0012-delete-only-unused-drafts.md)          | Hard-delete only unused drafts, archive everything else | Accepted                                                            |
+| [0012](0012-delete-only-unused-drafts.md)          | Hard-delete only unused drafts, archive everything else | Amended by [0014](0014-one-row-per-applied-rule.md)                 |
 | [0013](0013-quote-rounding-and-stacking.md)        | Quote rounding (half up, basis points) and stacking     | Accepted                                                            |
+| [0014](0014-one-row-per-applied-rule.md)           | One row per rule applied to a sale line                 | Accepted                                                            |

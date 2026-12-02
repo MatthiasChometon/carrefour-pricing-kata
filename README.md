@@ -91,9 +91,42 @@ the base total, the discount, the final total and the rules applied. It stores n
 The policy, its worked examples and the alternatives are in
 [ADR 0013](docs/adr/0013-quote-rounding-and-stacking.md).
 
+## Rule effectiveness reports (US2)
+
+Read-only routes for a `data_analyst` or a `pricing_manager`, computed in SQL (migration
+[`0009`](back/db/migrations/0009_rule_effectiveness_reports.sql)). Money is in integer cents, rates
+are decimals rounded to 4 places (`0.1234` = 12.34 %), periods are half-open `[from, to)`, 30 days
+back from now by default and 366 days at most.
+
+| Route                                                                                | What it answers                                                                                                                                                                                          |
+| ------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /reports/rules/effectiveness?from&to&segmentCode&kind&sort&order&page&pageSize` | Per rule valid over the period: lines, units, revenue after discounts, discount, sales, average basket, usage rate (sales using it / eligible sales). Sort on `revenue`, `discount`, `units` or `usage`. |
+| `GET /reports/rules/top?metric&limit&from&to`                                        | The `limit` (1–50, default 5) best and worst rules on a metric.                                                                                                                                          |
+| `GET /reports/rules/:id/daily?from&to`                                               | Daily trend by Europe/Paris day (`YYYY-MM-DD`, zeros included), from a materialized view, with `refreshedAt`.                                                                                            |
+| `GET /reports/rules/:id/uplift?from&to&referenceFrom&referenceTo`                    | Revenue of the products the rule targets against a reference period of the same length (the one just before by default). A correlation, not a causal effect.                                             |
+| `POST /reports/refresh`                                                              | Refreshes the materialized view concurrently (`pricing_manager`, `204`, 2 per minute per user). `pnpm db:seed` refreshes it too.                                                                         |
+
+- **A stacked line credits each of its rules** with its own discount: one row per applied rule
+  ([ADR 0014](docs/adr/0014-one-row-per-applied-rule.md)).
+- **Caching**: every report answers `Cache-Control: private, no-cache` and `Vary: Authorization`,
+  with a weak ETag (`304` when nothing changed): of the body for the live reports, derived from
+  `refreshedAt` and the query for the daily trend.
+- **Eligibility**: a receipt is eligible to a rule when it was made while the rule was really in
+  force (`[max(valid_from, activated_at), min(valid_until, archived_at))`), to its segment, and
+  inside one of its Europe/Paris time windows; rules never in force in the period, drafts
+  included, are not reported. An
+  unknown `segmentCode` answers `422 unknown_segment`, like `POST /quotes`.
+- **Performance**: the effectiveness report sums a materialized view per Paris day, rule and
+  segment over the whole days of the period and computes only the partial days and the days since
+  the last refresh live: about 10 ms in SQL on the seed (300,000 lines) for a week, a month or six
+  months; an e2e test keeps the HTTP median of a week and of a month under 200 ms. A back-dated
+  import needs `POST /reports/refresh`. Plans, the index that was tried and not kept, and the cost
+  of the refresh are in [`docs/sql-optimisation.md`](docs/sql-optimisation.md).
+
 **Bonus features delivered so far:** conflict resolution between rules (priority, stackable
 rules), happy-hour time windows, customer segments, an audit trigger on rules and their time
-windows, problem+json errors and a committed `openapi.json` checked in CI.
+windows, SQL functions, a view and a concurrently refreshed materialized view for the reports,
+report ETags, problem+json errors and a committed `openapi.json` checked in CI.
 
 ## Demo users
 

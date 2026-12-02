@@ -10,7 +10,7 @@ import { InMemoryCandidateRuleFinder } from '../testing/in-memory-candidate-rule
 import { QUOTE_NOW, quoteClock } from '../testing/test-clock.ts';
 import { QuoteBasket } from './quote-basket.use-case.ts';
 import { UnknownProductsError } from './unknown-products.error.ts';
-import { UnknownSegmentError } from './unknown-segment.error.ts';
+import { UnknownSegmentError } from '../../shared/domain/unknown-segment.error.ts';
 
 const COFFEE = buildQuotableProduct({
   id: 10,

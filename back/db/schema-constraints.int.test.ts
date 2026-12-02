@@ -1,4 +1,4 @@
-import type { Pool } from 'pg';
+import type { Pool, PoolClient } from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
   insertCategory,
@@ -150,14 +150,130 @@ describe('schema constraints', () => {
 
     it('computes the line total from quantity, price and discount', async () => {
       const saleId = await insertSale(pool);
+      const ruleId = await insertPricingRule(pool, buildPricingRule(productId));
 
       const { rows } = await pool.query<{ line_total_cents: number }>(
-        `insert into sale_line (sale_id, product_id, quantity, unit_base_price_cents, discount_cents)
-         values ($1, $2, 3, 250, 100) returning line_total_cents`,
-        [saleId, productId],
+        `with line as (
+           insert into sale_line (sale_id, product_id, quantity, unit_base_price_cents,
+                                  discount_cents)
+           values ($1, $2, 3, 250, 100) returning id, line_total_cents
+         ), applied as (
+           insert into sale_line_applied_rule (sale_line_id, pricing_rule_id, rank, discount_cents)
+           select id, $3, 1, 100 from line
+         )
+         select line_total_cents from line`,
+        [saleId, productId, ruleId],
       );
 
       expect(rows[0]?.line_total_cents).toBe(650);
+    });
+
+    describe('discount, sum of the applied rules (checked at commit)', () => {
+      const insertLine = async (client: PoolClient, discountCents: number): Promise<string> => {
+        const { rows } = await client.query<{ id: string }>(
+          `insert into sale_line (sale_id, product_id, quantity, unit_base_price_cents,
+                                  discount_cents)
+           values ($1, $2, 2, 250, $3) returning id`,
+          [await insertSale(pool), productId, discountCents],
+        );
+        return rows[0]?.id ?? '';
+      };
+
+      const applyRule = async (
+        client: PoolClient,
+        lineId: string,
+        rank: number,
+        discountCents: number,
+      ): Promise<void> => {
+        const ruleId = await insertPricingRule(pool, buildPricingRule(productId));
+        await client.query(
+          `insert into sale_line_applied_rule (sale_line_id, pricing_rule_id, rank, discount_cents)
+           values ($1, $2, $3, $4)`,
+          [lineId, ruleId, rank, discountCents],
+        );
+      };
+
+      const inTransaction = async (write: (client: PoolClient) => Promise<void>): Promise<void> => {
+        const client = await pool.connect();
+        try {
+          await client.query('begin');
+          await write(client);
+          await client.query('commit');
+        } catch (error) {
+          await client.query('rollback');
+          throw error;
+        } finally {
+          client.release();
+        }
+      };
+
+      it('commits a line whose discount is the sum of its applied rules', async () => {
+        const commit = inTransaction(async (client) => {
+          const lineId = await insertLine(client, 80);
+          await applyRule(client, lineId, 1, 50);
+          await applyRule(client, lineId, 2, 30);
+        });
+
+        await expect(commit).resolves.toBeUndefined();
+      });
+
+      it('accepts every statement but rejects the commit when the sum differs', async () => {
+        const client = await pool.connect();
+        try {
+          await client.query('begin');
+          const lineId = await insertLine(client, 80);
+          await applyRule(client, lineId, 1, 50);
+
+          const commit = client.query('commit');
+
+          await expect(commit).rejects.toMatchObject({
+            code: '23514',
+            constraint: 'sale_line_applied_discount_ck',
+          });
+        } finally {
+          client.release();
+        }
+      });
+
+      it('rejects at commit the delete of one of the applied rules of a line', async () => {
+        let lineId = '';
+        await inTransaction(async (client) => {
+          lineId = await insertLine(client, 80);
+          await applyRule(client, lineId, 1, 50);
+          await applyRule(client, lineId, 2, 30);
+        });
+
+        const commit = inTransaction(async (client) => {
+          await client.query(
+            'delete from sale_line_applied_rule where sale_line_id = $1 and rank = 2',
+            [lineId],
+          );
+        });
+
+        await expect(commit).rejects.toMatchObject({
+          code: '23514',
+          constraint: 'sale_line_applied_discount_ck',
+        });
+      });
+
+      it('accepts the delete of a line, its applied rules deleted by cascade', async () => {
+        let lineId = '';
+        await inTransaction(async (client) => {
+          lineId = await insertLine(client, 80);
+          await applyRule(client, lineId, 1, 50);
+          await applyRule(client, lineId, 2, 30);
+        });
+
+        await inTransaction(async (client) => {
+          await client.query('delete from sale_line where id = $1', [lineId]);
+        });
+
+        const { rows } = await pool.query(
+          'select 1 from sale_line_applied_rule where sale_line_id = $1',
+          [lineId],
+        );
+        expect(rows).toEqual([]);
+      });
     });
   });
 });

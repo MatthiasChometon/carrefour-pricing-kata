@@ -148,9 +148,9 @@ flowchart LR
             qr["PgCandidateRuleFinder"]
         end
         subgraph report["report"]
-            rpc["ReportsController"]
-            rpuc["Report use cases"]
-            rpr["PgReportReader<br/><i>views + materialized view</i>"]
+            rpc["ReportController<br/><i>GET /reports/rules/…,<br/>POST /reports/refresh</i>"]
+            rpuc["Report use cases<br/><i>effectiveness, top, daily,<br/>uplift, refresh</i>"]
+            rpr["PgRuleReportReader<br/><i>SQL functions, view,<br/>materialized view</i>"]
         end
         subgraph auth["auth"]
             ac["AuthController<br/><i>POST /auth/token</i>"]
@@ -188,7 +188,7 @@ _Colours match the layers of §5.3: **blue** = application (HTTP edge), **yellow
 | -------------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `pricing-rule` | US1 — lifecycle of a rule (draft → active → archived), validation, versioning | `GET/POST /pricing-rules`, `GET/PATCH/DELETE /pricing-rules/:id` (delete: unused drafts only, [ADR 0012](adr/0012-delete-only-unused-drafts.md)), `POST /pricing-rules/:id/activate`, `POST /pricing-rules/:id/archive` |
 | `quote`        | Price a basket for a segment at an instant, explain which rules applied       | `POST /quotes`                                                                                                                                                                                                          |
-| `report`       | US2 — effectiveness per rule, top/flop, daily trend                           | `GET /reports/...`                                                                                                                                                                                                      |
+| `report`       | US2 — effectiveness per rule, top/flop, daily trend, uplift; read-only        | `GET /reports/rules/effectiveness`, `GET /reports/rules/top`, `GET /reports/rules/:id/daily`, `GET /reports/rules/:id/uplift`, `POST /reports/refresh` (pricing manager)                                                |
 | `auth`         | Issue JWTs, guard every route by role                                         | `POST /auth/token`                                                                                                                                                                                                      |
 | `health`       | Liveness and readiness probes                                                 | `GET /health/live`, `GET /health/ready`                                                                                                                                                                                 |
 | `shared`       | Cross-cutting: DB pool, migrations, config, error filter, HTTP bootstrap      | —                                                                                                                                                                                                                       |
@@ -305,19 +305,50 @@ One SQL round-trip whatever the basket size (no N+1, checked by `pg-candidate-ru
 sequenceDiagram
     autonumber
     participant An as 👤 Data analyst
-    participant F as Next.js (server component)
-    participant A as API — ReportsController
+    participant Pm as 👤 Pricing manager
+    participant A as API — ReportController
+    participant U as Report use cases
+    participant R as PgRuleReportReader
     participant D as PostgreSQL
 
-    An->>F: Opens the dashboard
-    F->>A: GET /reports/rule-effectiveness?from&to
-    A->>D: SELECT from rule_effectiveness view<br/>(daily figures pre-aggregated in a materialized view)
-    D-->>A: rows
-    A-->>F: 200 JSON (+ ETag)
-    F-->>An: Charts + accessible data table
+    rect rgb(238, 244, 251)
+    Note over An,D: Live report over any period (effectiveness, top/flop, uplift)
+    An->>A: GET /reports/rules/effectiveness?from&to&sort&page (Bearer JWT)
+    A->>A: JwtGuard + RolesGuard (pricing_manager, data_analyst)<br/>ValidationPipe: instants, sort/order/kind whitelists, page bounds
+    A->>U: ReportRuleEffectiveness.execute(request)
+    U->>U: resolvePeriod: default last 30 days (Clock),<br/>half-open, from < to, at most 366 days
+    U->>R: effectiveness(period, filters, sort, page)
+    R->>D: rule_effectiveness($from, $to, $segment)<br/>+ count(*) and the page in one statement
+    D-->>R: total + rows (bigint/numeric as strings)
+    R-->>U: RuleEffectiveness[] + total
+    U-->>A: EffectivenessPage
+    A-->>An: 200 JSON, Cache-Control private, no-cache + weak ETag (304 when unchanged)
+    end
+
+    rect rgb(255, 248, 225)
+    Note over An,D: Daily trend, read from the materialized view
+    An->>A: GET /reports/rules/:id/daily?from&to (Paris days)
+    A->>U: ReportRuleDailyStats.execute
+    U->>R: ruleExists(id) → 404 pricing_rule_not_found if not
+    U->>R: dailyStats(id, from, to)
+    R->>D: generate_series(days) ⟕ rule_daily_stats_mv<br/>× materialized_view_refresh
+    D-->>R: one row per day (zeros included) + refreshed_at
+    A-->>An: 200 JSON {days, refreshedAt}, ETag W/"hash(refreshedAt, id, from, to)",<br/>Cache-Control private, no-cache, Vary Authorization
+    end
+
+    rect rgb(241, 245, 249)
+    Note over Pm,D: Refresh (nightly job in production)
+    Pm->>A: POST /reports/refresh (pricing_manager only, 2 per minute)
+    A->>U: RefreshRuleDailyStats.execute
+    U->>R: refreshDailyStats()
+    R->>D: select refresh_rule_daily_stats()
+    D->>D: refresh materialized view concurrently<br/>(readers keep the previous content)<br/>upsert materialized_view_refresh
+    D-->>R: refreshed_at
+    A-->>Pm: 204 — every daily ETag changes with refreshed_at
+    end
 ```
 
-The materialized view is refreshed `CONCURRENTLY` by a PL/pgSQL function, so readers are never blocked _(planned, lot L6)_.
+The effectiveness and top reports sum the materialized view (one row per Paris day, rule and segment) over the whole days of the period and compute only the partial days and the days since the last refresh live, by the same SQL function that defines the view; the daily trend reads the view alone, and the uplift is computed live. The view is refreshed `CONCURRENTLY` by the PL/pgSQL function `refresh_rule_daily_stats()`, so readers are never blocked; the measurements are in [`sql-optimisation.md`](sql-optimisation.md#rule-effectiveness-reports-us2-l6). The web dashboard on top of these routes comes with lot L8.
 
 ## 7. Pricing engine
 
