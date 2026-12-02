@@ -8,8 +8,8 @@ const TEST_MARKER = /(^|_)test(_|$)/;
 
 /**
  * TEST_DATABASE_NAME lets two test runs share one PostgreSQL server without dropping each
- * other's database (the global setup recreates it). A name without a `test` segment, or the
- * database DATABASE_URL points at, is refused so a typo can never drop the dev database.
+ * other's database (the global setup recreates it). A name without a `test` segment is refused so
+ * a typo can never drop the dev database (DATABASE_URL may itself point at the test database, as in CI).
  */
 export const testDatabaseName = (): string => {
   const name = process.env['TEST_DATABASE_NAME'] ?? DEFAULT_TEST_DATABASE_NAME;
@@ -19,13 +19,8 @@ export const testDatabaseName = (): string => {
   if (!TEST_MARKER.test(name)) {
     throw new Error(`TEST_DATABASE_NAME must contain a "test" segment, got "${name}"`);
   }
-  if (name === databaseNameOf(serverUrl())) {
-    throw new Error(`TEST_DATABASE_NAME must differ from the DATABASE_URL database "${name}"`);
-  }
   return name;
 };
-
-const databaseNameOf = (url: string): string => decodeURIComponent(new URL(url).pathname.slice(1));
 
 /** Scratch database of the migration runner tests, derived from the test database name. */
 export const migrationRunnerDatabaseName = (): string => `${testDatabaseName()}_runner`;
