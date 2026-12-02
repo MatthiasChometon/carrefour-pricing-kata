@@ -16,8 +16,8 @@ const serverEnvSchema = z.object({
    */
   JWT_SECRET: z.string().min(32),
   /**
-   * Sends the Turnstile token to POST /auth/token as `captchaToken`. Off until the API accepts the
-   * field (it rejects unknown body fields with a 400); required in production.
+   * Refuses a sign-in without a Turnstile token before calling the API (which requires the token
+   * anyway). Off where the widget is not shown; required in production.
    */
   CAPTCHA_ENABLED: booleanFlag(false),
   /**

@@ -34,9 +34,7 @@ export const signIn = async (_previous: SignInState, form: FormData): Promise<Si
 
   const clientIp = readClientIp(await headers());
   const api = createApiClient(clientIp === undefined ? {} : { clientIp });
-  const result = await toApiResult(() =>
-    api.POST('/auth/token', { body: toTokenRequest(input, serverEnv().CAPTCHA_ENABLED) }),
-  );
+  const result = await toApiResult(() => api.POST('/auth/token', { body: toTokenRequest(input) }));
   if (!result.ok) {
     return { status: 'error', error: signInErrorFromProblem(result.problem), email: input.email };
   }
