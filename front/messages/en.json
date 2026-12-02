@@ -442,6 +442,7 @@
       "showTrend": "Show the trend",
       "shown": "Trend shown below",
       "showTrendOf": "Show the trend of {name}",
+      "shownOf": "Trend of {name} shown below",
       "ruleNumber": "rule #{id}",
       "title": "Trend of {name}",
       "scope": "All the sales of this rule, whatever the segment and kind filters.",
