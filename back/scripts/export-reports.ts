@@ -14,8 +14,10 @@ import { parseExportArgs } from './parse-export-args.ts';
 /**
  * `pnpm --filter @oneprice/back report:export [--from YYYY-MM-DD] [--to YYYY-MM-DD]`: the same
  * use case as POST /reports/exports, for a scheduler (cron, Cloud Scheduler job) that holds no
- * user token. Run from dist (decorators need the compiled output); prints the summary as JSON and
- * exits 1 on a refused period, a bad argument or a missing configuration.
+ * user token. Run from dist (decorators need the compiled output): `report:export` builds first,
+ * `report:export:run` runs the dist already built (what a scheduler calls after the deploy's
+ * build). Prints the summary as JSON and exits 1 on a refused period, a bad argument or a missing
+ * configuration.
  */
 const exportReports = async (): Promise<void> => {
   loadEnvFileIfPresent(join(process.cwd(), '.env'));
