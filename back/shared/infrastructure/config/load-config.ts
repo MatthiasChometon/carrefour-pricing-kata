@@ -34,5 +34,15 @@ export const loadConfig = (environment: NodeJS.ProcessEnv): AppConfig => {
             expectedHostnames: env.TURNSTILE_EXPECTED_HOSTNAMES,
           }
         : { enabled: false },
+    sentry:
+      env.SENTRY_DSN === undefined
+        ? { enabled: false }
+        : {
+            enabled: true,
+            dsn: env.SENTRY_DSN,
+            environment: env.SENTRY_ENVIRONMENT ?? env.NODE_ENV,
+            release: env.SENTRY_RELEASE,
+            tracesSampleRate: env.SENTRY_TRACES_SAMPLE_RATE,
+          },
   });
 };

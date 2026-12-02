@@ -1,5 +1,6 @@
 import type { CaptchaConfig } from './captcha-config.type.ts';
 import type { LogLevel } from './log-level.type.ts';
+import type { SentryConfig } from './sentry-config.type.ts';
 
 export type AppConfigValues = {
   readonly database: {
@@ -21,4 +22,5 @@ export type AppConfigValues = {
   readonly swaggerEnabled: boolean;
   /** Cloudflare Turnstile check on POST /auth/token. */
   readonly captcha: CaptchaConfig;
+  readonly sentry: SentryConfig;
 };

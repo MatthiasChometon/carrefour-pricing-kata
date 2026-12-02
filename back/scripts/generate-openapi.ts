@@ -30,6 +30,7 @@ const PLACEHOLDER_CONFIG = new AppConfig({
   logLevel: 'silent',
   swaggerEnabled: false,
   captcha: { enabled: false },
+  sentry: { enabled: false },
 });
 
 const generate = async (): Promise<void> => {

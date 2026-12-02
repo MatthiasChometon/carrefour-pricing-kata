@@ -32,6 +32,9 @@ const commaSeparated = z.string().transform((value) =>
     .filter((entry) => entry !== ''),
 );
 
+/** Share of requests traced by Sentry: low by default, tracing has a cost. */
+const DEFAULT_TRACES_SAMPLE_RATE = 0.1;
+
 /** Lower-case DNS name, such as oneprice.example.com. */
 const hostname = z
   .string()
@@ -81,6 +84,15 @@ export const environmentSchema = z
     TURNSTILE_EXPECTED_HOSTNAMES: z.preprocess(
       emptyAsUnset,
       commaSeparated.pipe(z.array(hostname)).default([]),
+    ),
+    /** Sentry error reporting runs only when a DSN is set. */
+    SENTRY_DSN: z.preprocess(emptyAsUnset, z.url({ protocol: /^https?$/ }).optional()),
+    /** Defaults to NODE_ENV. */
+    SENTRY_ENVIRONMENT: optionalText,
+    SENTRY_RELEASE: optionalText,
+    SENTRY_TRACES_SAMPLE_RATE: z.preprocess(
+      emptyAsUnset,
+      z.coerce.number().min(0).max(1).default(DEFAULT_TRACES_SAMPLE_RATE),
     ),
   })
   .refine((env) => !env.TRUST_CF_CONNECTING_IP || env.TRUST_PROXY === 0, {

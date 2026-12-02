@@ -34,6 +34,7 @@ describe('loadConfig', () => {
         secretKey: validEnvironment.TURNSTILE_SECRET_KEY,
         expectedHostnames: [],
       },
+      sentry: { enabled: false },
     });
   });
 
@@ -148,6 +149,38 @@ describe('loadConfig', () => {
         /- TURNSTILE_SECRET_KEY: cannot be one of Cloudflare's public test secrets in production/,
       );
     });
+  });
+
+  it('turns Sentry on with a DSN, a low default sample rate and NODE_ENV as environment', () => {
+    const { sentry } = loadConfig({
+      ...validEnvironment,
+      NODE_ENV: 'production',
+      TURNSTILE_SECRET_KEY: REAL_LOOKING_SECRET,
+      SENTRY_DSN: 'https://public@o0.ingest.sentry.io/1',
+      SENTRY_RELEASE: 'oneprice@1.2.3',
+      SENTRY_ENVIRONMENT: '',
+      SENTRY_TRACES_SAMPLE_RATE: '',
+    }).values;
+
+    expect(sentry).toEqual({
+      enabled: true,
+      dsn: 'https://public@o0.ingest.sentry.io/1',
+      environment: 'production',
+      release: 'oneprice@1.2.3',
+      tracesSampleRate: 0.1,
+    });
+  });
+
+  it('keeps Sentry off on an empty DSN and refuses a DSN that is not a URL', () => {
+    expect(loadConfig({ ...validEnvironment, SENTRY_DSN: '' }).values.sentry).toEqual({
+      enabled: false,
+    });
+    expect(() => loadConfig({ ...validEnvironment, SENTRY_DSN: 'not a dsn' })).toThrow(
+      /- SENTRY_DSN: /,
+    );
+    expect(() => loadConfig({ ...validEnvironment, SENTRY_TRACES_SAMPLE_RATE: '2' })).toThrow(
+      /- SENTRY_TRACES_SAMPLE_RATE: /,
+    );
   });
 
   it('reads a comma separated CORS allow-list', () => {

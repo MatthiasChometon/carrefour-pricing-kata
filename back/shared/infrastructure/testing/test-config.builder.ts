@@ -18,5 +18,6 @@ export const buildTestConfig = (overrides: Partial<AppConfigValues> = {}): AppCo
     swaggerEnabled: true,
     /** Off: createTestApp swaps the verifier for a fake anyway, so no test reaches Cloudflare. */
     captcha: { enabled: false },
+    sentry: { enabled: false },
     ...overrides,
   });
