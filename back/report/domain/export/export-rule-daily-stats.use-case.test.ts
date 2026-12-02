@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildDailyRuleActivity } from '../../testing/daily-rule-activity.builder.ts';
 import { InMemoryReportExporter } from '../../testing/doubles/in-memory-report-exporter.ts';
+import { InMemoryDailyStatsRefresher } from '../../testing/doubles/in-memory-daily-stats-refresher.ts';
 import { InMemoryRuleReportReader } from '../../testing/doubles/in-memory-rule-report-reader.ts';
 import { REPORT_NOW, reportClock } from '../../testing/report-clock.ts';
 import { ExportPeriodNotClosedError } from './export-period-not-closed.error.ts';
@@ -22,7 +23,12 @@ const setUp = (): {
   const reader = new InMemoryRuleReportReader();
   reader.activity = [NOVEMBER_29, NOVEMBER_30];
   const exporter = new InMemoryReportExporter();
-  return { reader, exporter, exportStats: new ExportRuleDailyStats(reader, exporter, reportClock) };
+  const refresher = new InMemoryDailyStatsRefresher();
+  return {
+    reader,
+    exporter,
+    exportStats: new ExportRuleDailyStats(reader, refresher, exporter, reportClock),
+  };
 };
 
 describe('ExportRuleDailyStats', () => {

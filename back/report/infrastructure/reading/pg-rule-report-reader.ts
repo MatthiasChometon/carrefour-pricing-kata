@@ -9,18 +9,20 @@ import type { ReportPeriod } from '../../domain/period/report-period.type.ts';
 import type { RuleEffectiveness } from '../../domain/effectiveness/rule-effectiveness.type.ts';
 import { RuleReportReader } from '../../domain/reading/rule-report-reader.ts';
 import type { UpliftFigures } from '../../domain/uplift/uplift-figures.type.ts';
-import type { DailyActivityRow } from './row-mapping/daily-activity-row.type.ts';
-import type { DailyStatsRow } from './row-mapping/daily-stats-row.type.ts';
-import type { RankedRuleRow } from './row-mapping/ranked-rule-row.type.ts';
+import type { DailyActivityRow } from './row-mapping/daily/daily-activity-row.type.ts';
+import type { DailyStatsRow } from './row-mapping/daily/daily-stats-row.type.ts';
+import type { RankedRuleRow } from './row-mapping/effectiveness/ranked-rule-row.type.ts';
 import { SORT_COLUMNS, SORT_DIRECTIONS } from './effectiveness-sort-columns.constants.ts';
 import { RULE_DAILY_STATS_VIEW } from '../daily-stats/report-views.constants.ts';
-import type { RuleEffectivenessRow } from './row-mapping/rule-effectiveness-row.type.ts';
+import type { RuleEffectivenessRow } from './row-mapping/effectiveness/rule-effectiveness-row.type.ts';
 import { RULE_STATS_SQL } from './rule-stats.sql.ts';
-import { toDailyRuleActivity } from './row-mapping/to-daily-rule-activity.ts';
-import { toRuleEffectiveness } from './row-mapping/to-rule-effectiveness.ts';
-import type { UpliftRow } from './row-mapping/uplift-row.type.ts';
+import { toDailyRuleActivity } from './row-mapping/daily/to-daily-rule-activity.ts';
+import { toDailyStatsSnapshot } from './row-mapping/daily/to-daily-stats-snapshot.ts';
+import { toRuleEffectiveness } from './row-mapping/effectiveness/to-rule-effectiveness.ts';
+import { toUpliftFigures } from './row-mapping/uplift/to-uplift-figures.ts';
+import type { UpliftRow } from './row-mapping/uplift/uplift-row.type.ts';
 
-/** Reads the SQL objects of migration 0009: the figures are defined there, not here. */
+/** Reads the SQL objects of migrations 0009 to 0012: the figures are defined there, not here. */
 export class PgRuleReportReader extends RuleReportReader {
   constructor(private readonly pool: Pool) {
     super();
@@ -86,18 +88,6 @@ export class PgRuleReportReader extends RuleReportReader {
     };
   }
 
-  async segmentExists(segmentCode: string): Promise<boolean> {
-    const { rowCount } = await this.pool.query('select from customer_segment where code = $1', [
-      segmentCode,
-    ]);
-    return rowCount === 1;
-  }
-
-  async ruleExists(ruleId: number): Promise<boolean> {
-    const { rowCount } = await this.pool.query('select from pricing_rule where id = $1', [ruleId]);
-    return rowCount === 1;
-  }
-
   /** The refresh instant and the days come from one statement, so they always agree. */
   async dailyStats(
     ruleId: number,
@@ -123,20 +113,7 @@ export class PgRuleReportReader extends RuleReportReader {
        order by calendar.day`,
       [ruleId, from, to, RULE_DAILY_STATS_VIEW],
     );
-    const refreshedAt = rows[0]?.refreshed_at;
-    if (refreshedAt === undefined) {
-      throw new Error(`${RULE_DAILY_STATS_VIEW} has no row in materialized_view_refresh.`);
-    }
-    return {
-      refreshedAt,
-      days: rows.map((row) => ({
-        day: row.day,
-        lines: Number(row.lines),
-        units: Number(row.units),
-        revenueCents: Number(row.revenue_cents),
-        discountCents: Number(row.discount_cents),
-      })),
-    };
+    return toDailyStatsSnapshot(rows);
   }
 
   async uplift(
@@ -153,44 +130,7 @@ export class PgRuleReportReader extends RuleReportReader {
     if (row === undefined) {
       throw new Error('rule_uplift() returned no row.');
     }
-    return {
-      periodRevenueCents: Number(row.period_revenue_cents),
-      referenceRevenueCents: Number(row.reference_revenue_cents),
-      upliftRate: row.uplift_rate === null ? null : Number(row.uplift_rate),
-    };
-  }
-
-  async refreshDailyStats(): Promise<Date> {
-    const { rows } = await this.pool.query<{ refreshed_at: Date }>(
-      'select refresh_rule_daily_stats() as refreshed_at',
-    );
-    const refreshedAt = rows[0]?.refreshed_at;
-    if (refreshedAt === undefined) {
-      throw new Error('refresh_rule_daily_stats() returned no row.');
-    }
-    return refreshedAt;
-  }
-
-  /**
-   * The watermark of rule_effectiveness_summed (migration 0012): the Paris day of the last
-   * refresh minus 15 minutes, so that a sale stamped late on the day before but committed after
-   * the refresh started is never taken as exported.
-   */
-  async dailyStatsClosedUntil(): Promise<CalendarDay> {
-    const { rows } = await this.pool.query<{ closed_until: string }>(
-      `select to_char(
-         ((refresh.refreshed_at - interval '15 minutes') at time zone 'Europe/Paris')::date,
-         'YYYY-MM-DD'
-       ) as closed_until
-       from materialized_view_refresh as refresh
-       where refresh.view_name = $1`,
-      [RULE_DAILY_STATS_VIEW],
-    );
-    const closedUntil = rows[0]?.closed_until;
-    if (closedUntil === undefined) {
-      throw new Error(`${RULE_DAILY_STATS_VIEW} has no row in materialized_view_refresh.`);
-    }
-    return closedUntil;
+    return toUpliftFigures(row);
   }
 
   /** A range scan of rule_daily_stats_mv_day_idx; the order makes the export reproducible. */

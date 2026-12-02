@@ -7,6 +7,7 @@ import type { ExportSummary } from './export-summary.type.ts';
 import { InvalidReportPeriodError } from '../period/invalid-report-period.error.ts';
 import type { ReportExporter } from '../exporter/report-exporter.ts';
 import type { RuleReportReader } from '../reading/rule-report-reader.ts';
+import type { DailyStatsRefresher } from '../refresh/daily-stats-refresher.ts';
 
 /**
  * Exports the daily statistics of whole Paris days. By default the last day the daily view holds
@@ -19,12 +20,13 @@ import type { RuleReportReader } from '../reading/rule-report-reader.ts';
 export class ExportRuleDailyStats {
   constructor(
     private readonly reader: RuleReportReader,
+    private readonly refresher: DailyStatsRefresher,
     private readonly exporter: ReportExporter,
     private readonly clock: Clock,
   ) {}
 
   async execute({ from: requestedFrom, to: requestedTo }: ExportRequest): Promise<ExportSummary> {
-    const closedUntil = await this.reader.dailyStatsClosedUntil();
+    const closedUntil = await this.refresher.closedUntil();
     const to = requestedTo ?? closedUntil;
     const from = requestedFrom ?? addDays(to, -1);
     checkExportDays(from, to, closedUntil);

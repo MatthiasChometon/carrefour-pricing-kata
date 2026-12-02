@@ -11,6 +11,7 @@ import { clearTestData } from '../../../testing/clear-test-data.ts';
 import type { EffectivenessQuery } from '../../domain/effectiveness/effectiveness-query.type.ts';
 import type { RuleEffectiveness } from '../../domain/effectiveness/rule-effectiveness.type.ts';
 import { insertSaleWithLines } from '../../testing/sales.builder.ts';
+import { PgDailyStatsRefresher } from '../daily-stats/pg-daily-stats-refresher.ts';
 import { PgRuleReportReader } from './pg-rule-report-reader.ts';
 
 /** November 2026 in Paris, half-open: 2026-11-01T00:00+01:00 to 2026-12-01T00:00+01:00. */
@@ -24,6 +25,7 @@ const TEA_CENTS = 300;
 describe('PgRuleReportReader', () => {
   let pool: Pool;
   let reader: PgRuleReportReader;
+  let refresher: PgDailyStatsRefresher;
   let drinks: number;
   let coffee: number;
   let tea: number;
@@ -62,6 +64,7 @@ describe('PgRuleReportReader', () => {
   beforeAll(() => {
     pool = createTestPool();
     reader = new PgRuleReportReader(pool);
+    refresher = new PgDailyStatsRefresher(pool);
   });
 
   beforeEach(async () => {
@@ -132,7 +135,7 @@ describe('PgRuleReportReader', () => {
         coffeeLine([{ ruleId: tenPercent, discountCents: 45 }]),
       ]);
       // Back-dated sales: reports read the daily view up to its last refresh.
-      await reader.refreshDailyStats();
+      await refresher.refresh();
     });
 
     it('credits a stacked line to each of its rules, over the half-open period', async () => {
@@ -298,7 +301,7 @@ describe('PgRuleReportReader', () => {
       await insertSaleWithLines(pool, '2026-11-15T10:00:00Z', [
         coffeeLine([{ ruleId: archived, discountCents: 45 }]),
       ]);
-      await reader.refreshDailyStats();
+      await refresher.refresh();
 
       // Act
       const rules = await byId();
@@ -325,7 +328,7 @@ describe('PgRuleReportReader', () => {
         coffeeLine([{ ruleId: evening, discountCents: 45 }]),
       ]); // 17:00
       await insertSaleWithLines(pool, '2026-11-10T18:00:00Z', [coffeeLine([])]); // 19:00
-      await reader.refreshDailyStats();
+      await refresher.refresh();
 
       // Act
       const rules = await byId();
@@ -381,7 +384,7 @@ describe('PgRuleReportReader', () => {
       ]) {
         await insertSaleWithLines(pool, soldAt, [coffeeLine([])]);
       }
-      await reader.refreshDailyStats();
+      await refresher.refresh();
 
       // Act
       const rules = await byId();
@@ -500,7 +503,7 @@ describe('PgRuleReportReader', () => {
       await sellEveryDay('2026-03-27', 4);
       await sellEveryDay('2026-10-23', 4);
       await sellEveryDay('2026-11-01', 30);
-      await reader.refreshDailyStats();
+      await refresher.refresh();
     });
 
     it('matches the live figures over periods aligned on Paris days', async () => {
@@ -631,7 +634,7 @@ describe('PgRuleReportReader', () => {
       await coffeeAt('2026-10-24T22:30:00Z'); // Sunday 25, 00:30 (UTC+2)
       await coffeeAt('2026-10-25T22:30:00Z'); // Sunday 25, 23:30 (UTC+1)
       await coffeeAt('2026-10-25T23:00:00Z'); // Monday 26, 00:00 (UTC+1)
-      await reader.refreshDailyStats();
+      await refresher.refresh();
     });
 
     it('groups by Paris calendar day, across the change of time', async () => {
@@ -665,7 +668,7 @@ describe('PgRuleReportReader', () => {
 
       // Act
       const stale = await reader.dailyStats(tenPercent, '2026-10-27', '2026-10-28');
-      const refreshedAt = await reader.refreshDailyStats();
+      const refreshedAt = await refresher.refresh();
       const fresh = await reader.dailyStats(tenPercent, '2026-10-27', '2026-10-28');
 
       // Assert
@@ -706,7 +709,7 @@ describe('PgRuleReportReader', () => {
            where view_name = 'rule_daily_stats_mv'`,
           [refreshedAt],
         );
-        return reader.dailyStatsClosedUntil();
+        return refresher.closedUntil();
       };
 
       it('closes a day only once a refresh ran more than 15 minutes after its Paris midnight', async () => {

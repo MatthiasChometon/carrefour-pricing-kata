@@ -1,10 +1,13 @@
-import type { RuleReportReader } from '../reading/rule-report-reader.ts';
+import type { DailyStatsRefresher } from './daily-stats-refresher.ts';
 
-/** Brings the daily statistics up to date; readers keep the previous ones meanwhile. */
+/**
+ * Brings the daily statistics up to date; readers keep the previous ones meanwhile. Nothing to
+ * answer: the daily report carries the instant of the last refresh.
+ */
 export class RefreshRuleDailyStats {
-  constructor(private readonly reader: RuleReportReader) {}
+  constructor(private readonly refresher: DailyStatsRefresher) {}
 
-  execute(): Promise<Date> {
-    return this.reader.refreshDailyStats();
+  async execute(): Promise<void> {
+    await this.refresher.refresh();
   }
 }

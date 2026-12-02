@@ -4,10 +4,12 @@ import type { EffectivenessPage } from './effectiveness-page.type.ts';
 import type { EffectivenessRequest } from './effectiveness-request.type.ts';
 import { resolvePeriod } from '../period/resolve-period.ts';
 import type { RuleReportReader } from '../reading/rule-report-reader.ts';
+import type { ReportedRuleDirectory } from '../directory/reported-rule-directory.ts';
 
 export class ReportRuleEffectiveness {
   constructor(
     private readonly reader: RuleReportReader,
+    private readonly directory: ReportedRuleDirectory,
     private readonly clock: Clock,
   ) {}
 
@@ -20,7 +22,7 @@ export class ReportRuleEffectiveness {
   }
 
   private async checkSegment(segmentCode: string | undefined): Promise<void> {
-    if (segmentCode !== undefined && !(await this.reader.segmentExists(segmentCode))) {
+    if (segmentCode !== undefined && !(await this.directory.segmentExists(segmentCode))) {
       throw new UnknownSegmentError(segmentCode);
     }
   }

@@ -12,6 +12,7 @@ import type { ReportPeriod } from '../../domain/period/report-period.type.ts';
 import { RuleReportReader } from '../../domain/reading/rule-report-reader.ts';
 import type { RuleEffectiveness } from '../../domain/effectiveness/rule-effectiveness.type.ts';
 import type { UpliftFigures } from '../../domain/uplift/uplift-figures.type.ts';
+import { REFRESHED_AT } from '../report-clock.ts';
 
 const METRIC_OF: Record<EffectivenessSort, (rule: RuleEffectiveness) => number | null> = {
   revenue: (rule) => rule.revenueCents,
@@ -31,11 +32,8 @@ export class InMemoryRuleReportReader extends RuleReportReader {
   readonly dailyStatsCalls: { ruleId: number; from: CalendarDay; to: CalendarDay }[] = [];
   readonly upliftCalls: { period: ReportPeriod; reference: ReportPeriod }[] = [];
   readonly activityCalls: { from: CalendarDay; to: CalendarDay }[] = [];
-  refreshes = 0;
   /** Rows of the daily view, served by day range like the adapter. */
   activity: DailyRuleActivity[] = [];
-  /** The day after the last whole day of the view: the day of REPORT_NOW. */
-  closedUntil: CalendarDay = '2026-12-01';
 
   constructor(
     private readonly rules: RuleEffectiveness[] = [],
@@ -44,8 +42,7 @@ export class InMemoryRuleReportReader extends RuleReportReader {
       referenceRevenueCents: 0,
       upliftRate: null,
     },
-    private readonly refreshedAt = new Date('2026-12-01T03:00:00Z'),
-    private readonly segments: readonly string[] = ['standard', 'loyalty'],
+    private readonly refreshedAt = REFRESHED_AT,
   ) {
     super();
   }
@@ -70,14 +67,6 @@ export class InMemoryRuleReportReader extends RuleReportReader {
     return Promise.resolve({ top: ranked('desc'), flop: ranked('asc') });
   }
 
-  segmentExists(segmentCode: string): Promise<boolean> {
-    return Promise.resolve(this.segments.includes(segmentCode));
-  }
-
-  ruleExists(ruleId: number): Promise<boolean> {
-    return Promise.resolve(this.rules.some((rule) => rule.ruleId === ruleId));
-  }
-
   dailyStats(ruleId: number, from: CalendarDay, to: CalendarDay): Promise<DailyStatsSnapshot> {
     this.dailyStatsCalls.push({ ruleId, from, to });
     return Promise.resolve({ refreshedAt: this.refreshedAt, days: [] });
@@ -86,15 +75,6 @@ export class InMemoryRuleReportReader extends RuleReportReader {
   uplift(_ruleId: number, period: ReportPeriod, reference: ReportPeriod): Promise<UpliftFigures> {
     this.upliftCalls.push({ period, reference });
     return Promise.resolve(this.figures);
-  }
-
-  refreshDailyStats(): Promise<Date> {
-    this.refreshes += 1;
-    return Promise.resolve(this.refreshedAt);
-  }
-
-  dailyStatsClosedUntil(): Promise<CalendarDay> {
-    return Promise.resolve(this.closedUntil);
   }
 
   dailyActivity(from: CalendarDay, to: CalendarDay): Promise<DailyRuleActivity[]> {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { InMemoryRuleReportReader } from '../../testing/doubles/in-memory-rule-report-reader.ts';
 import { REPORT_NOW, reportClock } from '../../testing/report-clock.ts';
+import { InMemoryReportedRuleDirectory } from '../../testing/doubles/in-memory-reported-rule-directory.ts';
 import { buildRuleEffectiveness } from '../../testing/rule-effectiveness.builder.ts';
 import type { EffectivenessRequest } from './effectiveness-request.type.ts';
 import { UnknownSegmentError } from '../directory/unknown-segment.error.ts';
@@ -15,13 +16,17 @@ const request = (overrides: Partial<EffectivenessRequest> = {}): EffectivenessRe
   ...overrides,
 });
 
+const directory = new InMemoryReportedRuleDirectory({ segmentCodes: ['standard', 'loyalty'] });
+
 describe('ReportRuleEffectiveness', () => {
   it('reports on the last 30 days by default', async () => {
     // Arrange
     const reader = new InMemoryRuleReportReader();
 
     // Act
-    const page = await new ReportRuleEffectiveness(reader, reportClock).execute(request());
+    const page = await new ReportRuleEffectiveness(reader, directory, reportClock).execute(
+      request(),
+    );
 
     // Assert
     expect(page.period).toEqual({ from: new Date('2026-11-01T09:00:00Z'), to: REPORT_NOW });
@@ -33,7 +38,7 @@ describe('ReportRuleEffectiveness', () => {
     const reader = new InMemoryRuleReportReader();
 
     // Act
-    await new ReportRuleEffectiveness(reader, reportClock).execute(
+    await new ReportRuleEffectiveness(reader, directory, reportClock).execute(
       request({ segmentCode: 'loyalty', kind: 'percentage', sort: 'usage', order: 'asc', page: 3 }),
     );
 
@@ -53,7 +58,11 @@ describe('ReportRuleEffectiveness', () => {
     const rules = [1, 2, 3].map((ruleId) =>
       buildRuleEffectiveness({ ruleId, revenueCents: ruleId * 100 }),
     );
-    const useCase = new ReportRuleEffectiveness(new InMemoryRuleReportReader(rules), reportClock);
+    const useCase = new ReportRuleEffectiveness(
+      new InMemoryRuleReportReader(rules),
+      directory,
+      reportClock,
+    );
 
     // Act
     const page = await useCase.execute(request({ page: 2, pageSize: 2 }));
@@ -67,6 +76,7 @@ describe('ReportRuleEffectiveness', () => {
     // Act
     const page = await new ReportRuleEffectiveness(
       new InMemoryRuleReportReader(),
+      directory,
       reportClock,
     ).execute(request());
 
@@ -79,7 +89,7 @@ describe('ReportRuleEffectiveness', () => {
     const reader = new InMemoryRuleReportReader();
 
     // Act
-    const reporting = new ReportRuleEffectiveness(reader, reportClock).execute(
+    const reporting = new ReportRuleEffectiveness(reader, directory, reportClock).execute(
       request({ from: new Date('2025-01-01T00:00:00Z'), to: new Date('2026-06-01T00:00:00Z') }),
     );
 
@@ -93,7 +103,7 @@ describe('ReportRuleEffectiveness', () => {
     const reader = new InMemoryRuleReportReader();
 
     // Act
-    const reporting = new ReportRuleEffectiveness(reader, reportClock).execute(
+    const reporting = new ReportRuleEffectiveness(reader, directory, reportClock).execute(
       request({ segmentCode: 'gold' }),
     );
 
