@@ -3,7 +3,7 @@
 # The same image runs the API, the one-shot migration and the optional demo seed (see the
 # root docker-compose.yml). No secret is baked in: everything comes from the environment.
 
-ARG NODE_IMAGE=node:24.11.1-alpine3.22
+ARG NODE_IMAGE=node:24.11.1-alpine3.22@sha256:2867d550cf9d8bb50059a0fff528741f11a84d985c732e60e19e8e75c7239c43
 
 FROM ${NODE_IMAGE} AS build
 ENV PNPM_HOME=/pnpm \
