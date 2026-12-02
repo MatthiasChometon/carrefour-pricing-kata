@@ -1,11 +1,12 @@
 import { getTranslations } from 'next-intl/server';
 import { Link } from '@/shared/i18n/navigation';
 import { Button } from '@/shared/ui/button';
+import { PageMain } from '@/shared/ui/page-main';
 
 const NotFound = async (): Promise<React.JSX.Element> => {
   const t = await getTranslations('Errors');
   return (
-    <main id="main" className="mx-auto grid max-w-xl gap-4 px-4 py-16 text-center">
+    <PageMain width="narrow" className="grid gap-4 py-16 text-center">
       <h1 className="text-2xl font-semibold">{t('notFoundTitle')}</h1>
       <p className="text-muted-foreground">{t('notFoundDescription')}</p>
       <div>
@@ -13,7 +14,7 @@ const NotFound = async (): Promise<React.JSX.Element> => {
           <Link href="/">{t('backHome')}</Link>
         </Button>
       </div>
-    </main>
+    </PageMain>
   );
 };
 

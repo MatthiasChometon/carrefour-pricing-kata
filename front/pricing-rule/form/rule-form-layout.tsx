@@ -1,5 +1,6 @@
 import { ArrowLeft } from 'lucide-react';
 import { Link } from '@/shared/i18n/navigation';
+import { PageMain } from '@/shared/ui/page-main';
 
 /** The frame of the create and edit pages: a way back, the title, what happens next, the form. */
 export const RuleFormLayout = ({
@@ -15,7 +16,7 @@ export const RuleFormLayout = ({
   description: string;
   children: React.ReactNode;
 }): React.JSX.Element => (
-  <main id="main" tabIndex={-1} className="mx-auto grid max-w-3xl gap-6 px-4 py-8">
+  <PageMain width="form" className="grid gap-6">
     <Link
       href={backHref}
       className="text-muted-foreground hover:text-foreground inline-flex w-fit items-center gap-1 text-sm"
@@ -28,5 +29,5 @@ export const RuleFormLayout = ({
       <p className="text-muted-foreground text-sm">{description}</p>
     </div>
     {children}
-  </main>
+  </PageMain>
 );

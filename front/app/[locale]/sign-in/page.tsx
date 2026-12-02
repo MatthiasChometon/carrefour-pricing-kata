@@ -6,6 +6,7 @@ import { signIn } from '@/auth/sign-in/request/sign-in.action';
 import { SignInForm } from '@/auth/sign-in/sign-in-form';
 import { publicEnv } from '@/shared/env/public-env/public-env';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card';
+import { PageMain } from '@/shared/ui/page-main';
 
 export const generateMetadata = async (): Promise<Metadata> => {
   const t = await getTranslations('SignIn');
@@ -24,7 +25,7 @@ const SignInPage = async ({
   const nonce = (await headers()).get('x-nonce') ?? undefined;
 
   return (
-    <main id="main" tabIndex={-1} className="grid min-h-dvh place-items-center p-4 outline-none">
+    <PageMain className="grid min-h-dvh place-items-center p-4 outline-none">
       <Card className="w-full max-w-sm">
         <CardHeader>
           <CardTitle>
@@ -46,7 +47,7 @@ const SignInPage = async ({
           />
         </CardContent>
       </Card>
-    </main>
+    </PageMain>
   );
 };
 

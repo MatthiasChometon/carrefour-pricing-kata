@@ -4,6 +4,7 @@ import { getSession } from '@/shared/session/session';
 import { RoleBadge } from '@/shell/role-badge';
 import { SectionLinks } from '@/shell/navigation/section-links';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card';
+import { PageMain } from '@/shared/ui/page-main';
 
 /** Who is signed in, read from the session cookies on the server. */
 const HomePage = async ({ params }: PageProps<'/[locale]'>): Promise<React.JSX.Element> => {
@@ -15,7 +16,7 @@ const HomePage = async ({ params }: PageProps<'/[locale]'>): Promise<React.JSX.E
   const format = await getFormatter();
 
   return (
-    <main id="main" tabIndex={-1} className="mx-auto max-w-5xl px-4 py-8">
+    <PageMain width="home">
       <Card>
         <CardHeader>
           <CardTitle>
@@ -36,7 +37,7 @@ const HomePage = async ({ params }: PageProps<'/[locale]'>): Promise<React.JSX.E
           <SectionLinks role={session.role} />
         </CardContent>
       </Card>
-    </main>
+    </PageMain>
   );
 };
 

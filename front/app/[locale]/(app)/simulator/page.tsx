@@ -5,6 +5,7 @@ import { simulateQuote } from '@/quote/form/submission/simulate-quote.action';
 import { Simulator } from '@/quote/form/simulator';
 import { toParisWallTime } from '@/shared/format/paris-time';
 import { ErrorState } from '@/shared/ui/error-state';
+import { PageMain } from '@/shared/ui/page-main';
 
 export const generateMetadata = async (): Promise<Metadata> => ({
   title: (await getTranslations('Simulator'))('title'),
@@ -14,7 +15,7 @@ export const generateMetadata = async (): Promise<Metadata> => ({
 const SimulatorPage = async (): Promise<React.JSX.Element> => {
   const [segments, t] = await Promise.all([loadSegments(), getTranslations('Simulator')]);
   return (
-    <main id="main" tabIndex={-1} className="mx-auto grid max-w-6xl gap-6 px-4 py-8">
+    <PageMain width="wide" className="grid gap-6">
       <div className="grid gap-1">
         <h1 className="text-2xl font-semibold tracking-tight">{t('title')}</h1>
         <p className="text-muted-foreground max-w-prose text-sm">{t('description')}</p>
@@ -32,7 +33,7 @@ const SimulatorPage = async (): Promise<React.JSX.Element> => {
           reference={segments.problem.correlationId}
         />
       )}
-    </main>
+    </PageMain>
   );
 };
 

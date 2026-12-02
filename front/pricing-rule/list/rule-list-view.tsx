@@ -11,6 +11,7 @@ import type { PricingRulePage } from '../data/pricing-rule.type';
 import { RuleFilters } from './rule-filters';
 import { ruleListQuery, type RuleListParams } from './rule-list-params';
 import { RuleTable } from './rule-table';
+import { PageMain } from '@/shared/ui/page-main';
 
 type Props = {
   result: ApiResult<PricingRulePage>;
@@ -29,7 +30,7 @@ const isFiltered = (params: RuleListParams): boolean =>
 export const RuleListView = ({ result, params, canWrite, catalog }: Props): React.JSX.Element => {
   const t = useTranslations('Rules');
   return (
-    <main id="main" tabIndex={-1} className="mx-auto grid max-w-6xl gap-6 px-4 py-8">
+    <PageMain width="wide" className="grid gap-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="grid gap-1">
           <h1 className="text-2xl font-semibold tracking-tight">{t('title')}</h1>
@@ -48,7 +49,7 @@ export const RuleListView = ({ result, params, canWrite, catalog }: Props): Reac
         segments={catalog.segments}
       />
       <RuleListBody result={result} params={params} canWrite={canWrite} catalog={catalog} />
-    </main>
+    </PageMain>
   );
 };
 

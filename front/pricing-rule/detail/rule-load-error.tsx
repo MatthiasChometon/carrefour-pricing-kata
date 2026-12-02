@@ -1,17 +1,18 @@
 import { useTranslations } from 'next-intl';
 import type { Problem } from '@/shared/api/problem';
 import { ErrorState } from '@/shared/ui/error-state';
+import { PageMain } from '@/shared/ui/page-main';
 
 /** A rule page whose rule could not be read: what failed, and a retry. */
 export const RuleLoadError = ({ problem }: { problem: Problem }): React.JSX.Element => {
   const t = useTranslations('Rules');
   return (
-    <main id="main" tabIndex={-1} className="mx-auto grid max-w-4xl gap-6 px-4 py-8">
+    <PageMain width="detail" className="grid gap-6">
       <ErrorState
         title={t('detail.loadErrorTitle')}
         description={t('loadError.description')}
         reference={problem.correlationId}
       />
-    </main>
+    </PageMain>
   );
 };

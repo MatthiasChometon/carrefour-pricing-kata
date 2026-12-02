@@ -1,11 +1,12 @@
 import { useTranslations } from 'next-intl';
 import { Skeleton } from '@/shared/ui/skeleton';
+import { PageMain } from '@/shared/ui/page-main';
 
 /** The rule detail while it loads, at its final size. */
 export const RuleDetailSkeleton = (): React.JSX.Element => {
   const t = useTranslations('Errors');
   return (
-    <main id="main" className="mx-auto grid max-w-4xl gap-6 px-4 py-8" aria-busy="true">
+    <PageMain width="detail" busy className="grid gap-6">
       <span className="sr-only" role="status">
         {t('loading')}
       </span>
@@ -19,6 +20,6 @@ export const RuleDetailSkeleton = (): React.JSX.Element => {
         <Skeleton className="h-9 w-80 max-w-full" />
       </div>
       <Skeleton className="h-96 w-full" />
-    </main>
+    </PageMain>
   );
 };

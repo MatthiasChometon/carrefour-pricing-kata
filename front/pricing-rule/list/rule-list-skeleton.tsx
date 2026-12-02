@@ -1,5 +1,6 @@
 import { useTranslations } from 'next-intl';
 import { Skeleton } from '@/shared/ui/skeleton';
+import { PageMain } from '@/shared/ui/page-main';
 
 const ROWS = 8;
 
@@ -7,7 +8,7 @@ const ROWS = 8;
 export const RuleListSkeleton = (): React.JSX.Element => {
   const t = useTranslations('Errors');
   return (
-    <main id="main" className="mx-auto grid max-w-6xl gap-6 px-4 py-8" aria-busy="true">
+    <PageMain width="wide" busy className="grid gap-6">
       <span className="sr-only" role="status">
         {t('loading')}
       </span>
@@ -33,6 +34,6 @@ export const RuleListSkeleton = (): React.JSX.Element => {
           ))}
         </div>
       </div>
-    </main>
+    </PageMain>
   );
 };
