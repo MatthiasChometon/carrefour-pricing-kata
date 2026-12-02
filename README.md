@@ -19,7 +19,7 @@ Cloudflare account.
 ```sh
 pnpm demo:up     # stop with: pnpm demo:down
 # without pnpm:
-docker compose -f docker-compose.yml -f devops/compose.non-prod.yml -f docker-compose.demo.yml   --profile seed up -d --build --wait
+docker compose -f docker-compose.yml -f devops/compose.non-prod.yml -f docker-compose.demo.yml --profile seed up -d --build --wait
 ```
 
 Then open <http://localhost:3000> and sign in with a [demo user](#demo-users). The API answers on
