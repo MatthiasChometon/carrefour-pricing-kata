@@ -172,6 +172,9 @@ back from now by default and 366 days at most.
   inside one of its Europe/Paris time windows; rules never in force in the period, drafts
   included, are not reported. An
   unknown `segmentCode` answers `422 unknown_segment`, like `POST /quotes`.
+- **Vocabulary**: the reports publish their own rule kinds and statuses (`active`, `archived`),
+  checked against the pricing-rule slice by a contract test
+  ([ADR 0024](docs/adr/0024-back-architecture-fixes.md)).
 - **Performance**: the effectiveness report sums a materialized view per Paris day, rule and
   segment over the whole days of the period and computes only the partial days and the days since
   the last refresh live: about 10 ms in SQL on the seed (300,000 lines) for a week, a month or six
