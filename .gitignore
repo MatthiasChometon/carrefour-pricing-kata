@@ -10,3 +10,4 @@ out
 test-results
 playwright-report
 devops/load/results
+next-env.d.ts
