@@ -1,15 +1,21 @@
 import type { Messages } from './messages';
 
 /**
- * Namespaces read by client components (`'use client'` + `useTranslations`). Only these are
- * serialised into the page for hydration; the rest of the catalogue stays on the server.
+ * Namespaces only server components read (`getTranslations`): they stay on the server. Every
+ * other namespace is serialised into the page for hydration, so a new client namespace can never
+ * be missing in the browser; add a namespace here only once no client component reads it.
  */
-export const CLIENT_NAMESPACES = ['Errors', 'Shell', 'SignIn'] as const;
+export const SERVER_ONLY_NAMESPACES = ['Home', 'Metadata'] as const;
 
-export type ClientMessages = Pick<Messages, (typeof CLIENT_NAMESPACES)[number]>;
+type ServerOnlyNamespace = (typeof SERVER_ONLY_NAMESPACES)[number];
 
-export const pickClientMessages = (messages: Messages): ClientMessages => ({
-  Errors: messages.Errors,
-  Shell: messages.Shell,
-  SignIn: messages.SignIn,
-});
+export type ClientMessages = Omit<Messages, ServerOnlyNamespace>;
+
+const isClientNamespace = (namespace: string): boolean =>
+  !(SERVER_ONLY_NAMESPACES as readonly string[]).includes(namespace);
+
+export const pickClientMessages = (messages: Messages): ClientMessages =>
+  // Object.fromEntries loses the key types; the filter above is what makes this shape true.
+  Object.fromEntries(
+    Object.entries(messages).filter(([namespace]) => isClientNamespace(namespace)),
+  ) as ClientMessages;
