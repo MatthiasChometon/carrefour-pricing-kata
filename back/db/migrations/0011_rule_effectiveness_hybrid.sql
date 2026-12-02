@@ -12,7 +12,7 @@
 -- to a rule when it was made in [greatest(valid_from, activated_at), least(valid_until,
 -- archived_at)), to its segment when it has one and, when the rule has time windows, inside one of
 -- them in Europe/Paris wall-clock time. That last part copies ruleInForceAt
--- (pricing-rule/infrastructure/rule-in-force-at.ts: starts_at inclusive, ends_at exclusive,
+-- (shared/infrastructure/database/rule-in-force-at.ts: starts_at inclusive, ends_at exclusive,
 -- ISO weekday of the Paris date); the copy is guarded on both sides by "PgPricingRuleRepository
 -- list keeps only the rules in force at the activeAt instant, Paris time windows included" and
 -- "PgRuleReportReader counts as eligible only the receipts inside the Paris time windows of a
