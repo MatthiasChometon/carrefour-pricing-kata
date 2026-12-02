@@ -1,21 +1,30 @@
 import { describe, expect, it } from 'vitest';
 import type { ClientAddress } from './client-address.type.ts';
 import type { ClientIpTrust } from './trusted-proxies/client-ip-trust.type.ts';
-import { createIpRangeMatcher } from './ip-ranges/create-ip-range-matcher.ts';
-import { createTrustedProxyMatcher } from './trusted-proxies/create-trusted-proxy-matcher.ts';
+import type { IsTrustedPeer } from './trusted-proxies/is-trusted-peer.type.ts';
 import { resolveClientIp } from './resolve-client-ip.ts';
 
-const isCloudflarePeer = createIpRangeMatcher(['172.64.0.0/13', '2606:4700::/32']);
+/** Range matching itself is tested in shared/infrastructure/network: prefixes are enough here. */
+const inside =
+  (prefix: string): IsTrustedPeer =>
+  (peer) =>
+    peer?.startsWith(prefix) === true;
+
+/** Cloudflare's 172.64.0.0/13 and 2606:4700::/32, as seen in these examples. */
+const isCloudflarePeer: IsTrustedPeer = (peer) =>
+  inside('172.7')(peer) || inside('2606:4700:')(peer);
+
+const isBffPeer = inside('10.0.0.');
 
 /** Cloudflare trusted, plus a BFF in 10.0.0.0/24. */
 const behindCloudflareAndBff: ClientIpTrust = {
   isCloudflarePeer,
-  isTrustedProxy: createTrustedProxyMatcher(['10.0.0.0/24'], isCloudflarePeer),
+  isTrustedProxy: (peer) => isBffPeer(peer) || isCloudflarePeer(peer),
 };
 
 const bffOnly: ClientIpTrust = {
   isCloudflarePeer: undefined,
-  isTrustedProxy: createTrustedProxyMatcher(['10.0.0.0/24'], undefined),
+  isTrustedProxy: isBffPeer,
 };
 
 const viaCloudflare: ClientAddress = {

@@ -7,6 +7,7 @@ import { configureApp } from '../shared/application/http/configure.ts';
 import { NEST_APPLICATION_OPTIONS } from '../shared/application/http/security/http-security.constants.ts';
 import type { AppConfigValues } from '../shared/infrastructure/config/app-config-values.type.ts';
 import { buildTestConfig } from '../shared/infrastructure/testing/test-config.builder.ts';
+import { toHttpOptions } from '../shared/infrastructure/network/to-http-options.ts';
 
 type TestAppOptions = {
   /** Test-only modules (probe routes) mounted next to the real ones. */
@@ -36,7 +37,7 @@ export const createTestApp = async ({
     ),
   ).compile();
   const app = moduleRef.createNestApplication<NestExpressApplication>(NEST_APPLICATION_OPTIONS);
-  configureApp(app, config.values);
+  configureApp(app, toHttpOptions(config.values));
   await app.init();
   return app;
 };

@@ -4,9 +4,7 @@ import express from 'express';
 import helmet from 'helmet';
 import { Logger } from 'nestjs-pino';
 import { clientIpMiddleware } from './client-ip/client-ip.middleware.ts';
-import { createIpRangeMatcher } from './client-ip/ip-ranges/create-ip-range-matcher.ts';
-import { createTrustedProxyMatcher } from './client-ip/trusted-proxies/create-trusted-proxy-matcher.ts';
-import { ErrorReporter } from './error-reporting/error-reporter.ts';
+import { ErrorReporter } from '../ports/error-reporting/error-reporter.ts';
 import type { HttpOptions } from './http-options.type.ts';
 import { buildOpenApiDocument } from './openapi/build-openapi-document.ts';
 import { OPENAPI_DOCS_PATH } from './openapi/openapi.constants.ts';
@@ -30,13 +28,8 @@ export const configureApp = (
 ): NestExpressApplication => {
   app.useLogger(app.get(Logger));
   app.disable('x-powered-by');
-  const isCloudflarePeer =
-    options.cloudflareIpRanges === undefined
-      ? undefined
-      : createIpRangeMatcher(options.cloudflareIpRanges);
-  const isTrustedProxy = createTrustedProxyMatcher(options.trustedProxyRanges, isCloudflarePeer);
-  app.set('trust proxy', isTrustedProxy ?? options.trustProxy);
-  app.use(clientIpMiddleware({ isCloudflarePeer, isTrustedProxy }));
+  app.set('trust proxy', options.clientIpTrust.isTrustedProxy ?? options.trustProxy);
+  app.use(clientIpMiddleware(options.clientIpTrust));
   app.use(helmet());
   app.use(noStore);
   app.enableCors({

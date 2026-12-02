@@ -1,5 +1,5 @@
 import { BlockList, isIPv4, isIPv6 } from 'node:net';
-import type { IsTrustedPeer } from '../trusted-proxies/is-trusted-peer.type.ts';
+import type { IsTrustedPeer } from '../../application/http/client-ip/trusted-proxies/is-trusted-peer.type.ts';
 import { parseCidr } from './parse-cidr.ts';
 
 const IPV4_MAPPED_PREFIX = '::ffff:';

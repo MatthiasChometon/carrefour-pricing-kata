@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { createIpRangeMatcher } from '../ip-ranges/create-ip-range-matcher.ts';
+import { createIpRangeMatcher } from './create-ip-range-matcher.ts';
 import { createTrustedProxyMatcher } from './create-trusted-proxy-matcher.ts';
-import type { IsTrustedPeer } from './is-trusted-peer.type.ts';
+import type { IsTrustedPeer } from '../../application/http/client-ip/trusted-proxies/is-trusted-peer.type.ts';
 
 const isCloudflarePeer = createIpRangeMatcher(['172.64.0.0/13']);
 

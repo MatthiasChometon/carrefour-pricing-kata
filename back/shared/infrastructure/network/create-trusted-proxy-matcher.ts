@@ -1,5 +1,5 @@
-import { createIpRangeMatcher } from '../ip-ranges/create-ip-range-matcher.ts';
-import type { IsTrustedPeer } from './is-trusted-peer.type.ts';
+import { createIpRangeMatcher } from './create-ip-range-matcher.ts';
+import type { IsTrustedPeer } from '../../application/http/client-ip/trusted-proxies/is-trusted-peer.type.ts';
 
 /**
  * Every proxy the API trusts: the BFF's ranges and, behind Cloudflare, Cloudflare's. Used as

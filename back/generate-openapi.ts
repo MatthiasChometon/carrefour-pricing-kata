@@ -8,6 +8,7 @@ import { configureApp } from './shared/application/http/configure.ts';
 import { buildOpenApiDocument } from './shared/application/http/openapi/build-openapi-document.ts';
 import { NEST_APPLICATION_OPTIONS } from './shared/application/http/security/http-security.constants.ts';
 import { AppConfig } from './shared/infrastructure/config/app-config.ts';
+import { toHttpOptions } from './shared/infrastructure/network/to-http-options.ts';
 
 /**
  * Writes back/openapi.json from the controllers' decorators. Run from dist (decorators need the
@@ -41,7 +42,7 @@ const generate = async (): Promise<void> => {
     AppModule.register(PLACEHOLDER_CONFIG),
     NEST_APPLICATION_OPTIONS,
   );
-  configureApp(app, PLACEHOLDER_CONFIG.values);
+  configureApp(app, toHttpOptions(PLACEHOLDER_CONFIG.values));
   const document = buildOpenApiDocument(app);
   await writeFile(OUTPUT, `${JSON.stringify(document, null, 2)}\n`, 'utf8');
   await app.close();

@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { z } from 'zod';
-import { parseCidr } from '../../../application/http/client-ip/ip-ranges/parse-cidr.ts';
+import { parseCidr } from '../../network/parse-cidr.ts';
 import { LOG_LEVELS } from '../log-level.type.ts';
 import { RATE_LIMIT_PROFILES } from '../defaults/rate-limit-profile.constants.ts';
 import { TURNSTILE_TEST_SECRET_KEYS } from '../defaults/turnstile-test-secret-keys.constants.ts';
