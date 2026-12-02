@@ -58,7 +58,7 @@ Reports: `e2e/playwright-report/` (open with `pnpm --filter @oneprice/e2e exec p
 
 ## Visual regression
 
-Screenshots are compared at 360, 768 and 1280 px wide, in light and dark, with reduced motion, a frozen browser clock, hidden caret and the values that change between runs masked (the session end time, when the daily statistics were refreshed). The pages: sign-in (with and without an error), home, the rules list (active rules), a rule, the simulator with a priced basket, the November reports and the 404 page. Fonts render differently on each system, so **baselines exist for Linux only** and are produced in the same image CI runs in (`mcr.microsoft.com/playwright:v1.65.1-noble`). On Windows and macOS the visual specs are skipped.
+Screenshots are compared at 360, 768 and 1280 px wide, in light and dark, with reduced motion, a frozen browser clock, hidden caret and the values that change between runs masked (the session end time, and the whole row saying when the daily statistics were refreshed, since its width changes with the time). The pages: sign-in (with and without an error), home, the rules list (active rules), a rule, the simulator with a priced basket, the November reports and the 404 page. Fonts render differently on each system, so **baselines exist for Linux only** and are produced in the same image CI runs in (`mcr.microsoft.com/playwright:v1.65.1-noble`). On Windows and macOS the visual specs are skipped.
 
 ```bash
 pnpm e2e:docker                       # whole suite in the Linux image (needs Docker)
