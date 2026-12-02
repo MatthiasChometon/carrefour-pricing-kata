@@ -88,16 +88,17 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # Next.js's incremental build cache: unchanged modules are not compiled again.
+      - uses: actions/cache@v4
+        with:
+          path: front/.next/cache
+          key: next-e2e-${{ hashFiles('pnpm-lock.yaml') }}-${{ hashFiles('front/**/*.ts', 'front/**/*.tsx', 'front/**/*.json', 'front/**/*.css') }}
+          restore-keys: |
+            next-e2e-${{ hashFiles('pnpm-lock.yaml') }}-
       - run: pnpm e2e:build
       - run: pnpm e2e
       - name: Visual regression (Linux baselines)
-        shell: bash
-        run: |
-          if [ -d e2e/specs/__screenshots__ ]; then
-            pnpm e2e:visual
-          else
-            echo "::warning::No visual baselines yet: run 'pnpm e2e:docker --update-snapshots' and commit them."
-          fi
+        run: pnpm e2e:visual
       - run: pnpm lighthouse
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
