@@ -1,5 +1,5 @@
 import { expect, test } from '../testing/fixtures.ts';
-import { seedDateTime } from '../testing/seed-calendar.ts';
+import { futureDateTime } from '../testing/future-date-time.ts';
 import { storageStatePath } from '../testing/storage-state.ts';
 import { uniqueName } from '../testing/unique-name.ts';
 
@@ -66,7 +66,7 @@ test.describe('as a pricing manager', () => {
       percentage: '15',
       category: 'Fromages',
       customers: 'Loyalty card holders',
-      start: seedDateTime(34, '08:00'),
+      start: futureDateTime(30, '08:00'),
       priority: '12',
     });
     await ruleForm.createButton.click();
