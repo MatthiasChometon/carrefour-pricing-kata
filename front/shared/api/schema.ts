@@ -554,6 +554,7 @@ export interface components {
              */
             priority: number;
             /**
+             * @description Whether it adds up with the other rules of the line instead of competing.
              * @default false
              * @example false
              */
@@ -608,6 +609,7 @@ export interface components {
              */
             priority: number;
             /**
+             * @description Whether it adds up with the other rules of the line instead of competing.
              * @default false
              * @example false
              */
@@ -662,6 +664,7 @@ export interface components {
              */
             priority: number;
             /**
+             * @description Whether it adds up with the other rules of the line instead of competing.
              * @default false
              * @example false
              */
@@ -685,144 +688,204 @@ export interface components {
             getQuantity: number;
         };
         UpdatePricingRuleBaseDto: {
+            /** @example Coffee -10 % on Saturday evenings */
+            name?: string;
+            /** @example Loyalty week */
+            description?: string | null;
+            /**
+             * @description Targeted product; exactly one of productId and categoryId.
+             * @example 12
+             */
+            productId?: number | null;
+            /**
+             * @description Targeted category; exactly one of productId and categoryId.
+             * @example 3
+             */
+            categoryId?: number | null;
+            /**
+             * @description Restricts the rule to one customer segment; absent means every customer.
+             * @example loyalty
+             */
+            segmentCode?: string | null;
+            /**
+             * @description Start of validity, inclusive.
+             * @example 2026-10-01T00:00:00+02:00
+             */
+            validFrom?: string;
+            /**
+             * @description End of validity, exclusive; absent means open-ended.
+             * @example 2026-11-01T00:00:00+01:00
+             */
+            validUntil?: string | null;
+            /**
+             * @description Higher wins between competing rules.
+             * @example 50
+             */
+            priority?: number;
+            /**
+             * @description Whether it adds up with the other rules of the line instead of competing.
+             * @example false
+             */
+            stackable?: boolean;
+            /** @description Weekly slots (Europe/Paris) the rule is limited to; none means at any time. */
+            timeWindows?: components["schemas"]["TimeWindowDto"][];
             /**
              * @description The version last read; 409 if the rule changed since.
              * @example 1
              */
             version: number;
-            /** @example Coffee -15 % on Saturday evenings */
-            name?: string;
-            /** @example Loyalty week, extended */
-            description?: string | null;
-            /**
-             * @description Retargets the rule to this product.
-             * @example 12
-             */
-            productId?: number | null;
-            /**
-             * @description Retargets the rule to this category.
-             * @example 3
-             */
-            categoryId?: number | null;
-            /** @example pass */
-            segmentCode?: string | null;
-            /** @example 2026-10-01T00:00:00+02:00 */
-            validFrom?: string;
-            /** @example 2026-11-15T00:00:00+01:00 */
-            validUntil?: string | null;
-            /** @example 80 */
-            priority?: number;
-            /** @example true */
-            stackable?: boolean;
-            /** @description Replaces every window; [] clears. */
-            timeWindows?: components["schemas"]["TimeWindowDto"][];
         };
         UpdatePercentageRuleDto: {
+            /** @example Coffee -10 % on Saturday evenings */
+            name?: string;
+            /** @example Loyalty week */
+            description?: string | null;
+            /**
+             * @description Targeted product; exactly one of productId and categoryId.
+             * @example 12
+             */
+            productId?: number | null;
+            /**
+             * @description Targeted category; exactly one of productId and categoryId.
+             * @example 3
+             */
+            categoryId?: number | null;
+            /**
+             * @description Restricts the rule to one customer segment; absent means every customer.
+             * @example loyalty
+             */
+            segmentCode?: string | null;
+            /**
+             * @description Start of validity, inclusive.
+             * @example 2026-10-01T00:00:00+02:00
+             */
+            validFrom?: string;
+            /**
+             * @description End of validity, exclusive; absent means open-ended.
+             * @example 2026-11-01T00:00:00+01:00
+             */
+            validUntil?: string | null;
+            /**
+             * @description Higher wins between competing rules.
+             * @example 50
+             */
+            priority?: number;
+            /**
+             * @description Whether it adds up with the other rules of the line instead of competing.
+             * @example false
+             */
+            stackable?: boolean;
+            /** @description Weekly slots (Europe/Paris) the rule is limited to; none means at any time. */
+            timeWindows?: components["schemas"]["TimeWindowDto"][];
             /**
              * @description The version last read; 409 if the rule changed since.
              * @example 1
              */
             version: number;
-            /** @example Coffee -15 % on Saturday evenings */
-            name?: string;
-            /** @example Loyalty week, extended */
-            description?: string | null;
-            /**
-             * @description Retargets the rule to this product.
-             * @example 12
-             */
-            productId?: number | null;
-            /**
-             * @description Retargets the rule to this category.
-             * @example 3
-             */
-            categoryId?: number | null;
-            /** @example pass */
-            segmentCode?: string | null;
-            /** @example 2026-10-01T00:00:00+02:00 */
-            validFrom?: string;
-            /** @example 2026-11-15T00:00:00+01:00 */
-            validUntil?: string | null;
-            /** @example 80 */
-            priority?: number;
-            /** @example true */
-            stackable?: boolean;
-            /** @description Replaces every window; [] clears. */
-            timeWindows?: components["schemas"]["TimeWindowDto"][];
             /** @enum {string} */
             kind: "percentage";
             /** @example 15 */
             percentageOff: number;
         };
         UpdateFixedAmountRuleDto: {
+            /** @example Coffee -10 % on Saturday evenings */
+            name?: string;
+            /** @example Loyalty week */
+            description?: string | null;
+            /**
+             * @description Targeted product; exactly one of productId and categoryId.
+             * @example 12
+             */
+            productId?: number | null;
+            /**
+             * @description Targeted category; exactly one of productId and categoryId.
+             * @example 3
+             */
+            categoryId?: number | null;
+            /**
+             * @description Restricts the rule to one customer segment; absent means every customer.
+             * @example loyalty
+             */
+            segmentCode?: string | null;
+            /**
+             * @description Start of validity, inclusive.
+             * @example 2026-10-01T00:00:00+02:00
+             */
+            validFrom?: string;
+            /**
+             * @description End of validity, exclusive; absent means open-ended.
+             * @example 2026-11-01T00:00:00+01:00
+             */
+            validUntil?: string | null;
+            /**
+             * @description Higher wins between competing rules.
+             * @example 50
+             */
+            priority?: number;
+            /**
+             * @description Whether it adds up with the other rules of the line instead of competing.
+             * @example false
+             */
+            stackable?: boolean;
+            /** @description Weekly slots (Europe/Paris) the rule is limited to; none means at any time. */
+            timeWindows?: components["schemas"]["TimeWindowDto"][];
             /**
              * @description The version last read; 409 if the rule changed since.
              * @example 1
              */
             version: number;
-            /** @example Coffee -15 % on Saturday evenings */
-            name?: string;
-            /** @example Loyalty week, extended */
-            description?: string | null;
-            /**
-             * @description Retargets the rule to this product.
-             * @example 12
-             */
-            productId?: number | null;
-            /**
-             * @description Retargets the rule to this category.
-             * @example 3
-             */
-            categoryId?: number | null;
-            /** @example pass */
-            segmentCode?: string | null;
-            /** @example 2026-10-01T00:00:00+02:00 */
-            validFrom?: string;
-            /** @example 2026-11-15T00:00:00+01:00 */
-            validUntil?: string | null;
-            /** @example 80 */
-            priority?: number;
-            /** @example true */
-            stackable?: boolean;
-            /** @description Replaces every window; [] clears. */
-            timeWindows?: components["schemas"]["TimeWindowDto"][];
             /** @enum {string} */
             kind: "fixed_amount";
             /** @example 200 */
             amountOffCents: number;
         };
         UpdateBuyXGetYRuleDto: {
+            /** @example Coffee -10 % on Saturday evenings */
+            name?: string;
+            /** @example Loyalty week */
+            description?: string | null;
+            /**
+             * @description Targeted product; exactly one of productId and categoryId.
+             * @example 12
+             */
+            productId?: number | null;
+            /**
+             * @description Targeted category; exactly one of productId and categoryId.
+             * @example 3
+             */
+            categoryId?: number | null;
+            /**
+             * @description Restricts the rule to one customer segment; absent means every customer.
+             * @example loyalty
+             */
+            segmentCode?: string | null;
+            /**
+             * @description Start of validity, inclusive.
+             * @example 2026-10-01T00:00:00+02:00
+             */
+            validFrom?: string;
+            /**
+             * @description End of validity, exclusive; absent means open-ended.
+             * @example 2026-11-01T00:00:00+01:00
+             */
+            validUntil?: string | null;
+            /**
+             * @description Higher wins between competing rules.
+             * @example 50
+             */
+            priority?: number;
+            /**
+             * @description Whether it adds up with the other rules of the line instead of competing.
+             * @example false
+             */
+            stackable?: boolean;
+            /** @description Weekly slots (Europe/Paris) the rule is limited to; none means at any time. */
+            timeWindows?: components["schemas"]["TimeWindowDto"][];
             /**
              * @description The version last read; 409 if the rule changed since.
              * @example 1
              */
             version: number;
-            /** @example Coffee -15 % on Saturday evenings */
-            name?: string;
-            /** @example Loyalty week, extended */
-            description?: string | null;
-            /**
-             * @description Retargets the rule to this product.
-             * @example 12
-             */
-            productId?: number | null;
-            /**
-             * @description Retargets the rule to this category.
-             * @example 3
-             */
-            categoryId?: number | null;
-            /** @example pass */
-            segmentCode?: string | null;
-            /** @example 2026-10-01T00:00:00+02:00 */
-            validFrom?: string;
-            /** @example 2026-11-15T00:00:00+01:00 */
-            validUntil?: string | null;
-            /** @example 80 */
-            priority?: number;
-            /** @example true */
-            stackable?: boolean;
-            /** @description Replaces every window; [] clears. */
-            timeWindows?: components["schemas"]["TimeWindowDto"][];
             /** @enum {string} */
             kind: "buy_x_get_y";
             /** @example 3 */

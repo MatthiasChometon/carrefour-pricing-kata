@@ -1,18 +1,20 @@
 import type { Clock } from '../../../shared/domain/clock.type.ts';
-import { allowedSourcesOf, type TargetStatus } from './pricing-rule-lifecycle.ts';
+import type { DomainEventPublisher } from '../../../shared/domain/events/domain-event-publisher.ts';
+import { StaleVersionError } from '../editing/stale-version.error.ts';
 import { PricingRuleNotFoundError } from '../pricing-rule-not-found.error.ts';
 import type { PricingRuleRepository } from '../pricing-rule-repository.ts';
-import { assertTransition } from './pricing-rule-transition.ts';
-import type { PricingRule } from '../rule/pricing-rule.type.ts';
-import { StaleVersionError } from '../editing/stale-version.error.ts';
+import type { PricingRule } from '../rule/pricing-rule.ts';
+import type { TargetStatus } from './pricing-rule-lifecycle.ts';
 
 /**
- * Activates or archives a rule, with the same optimistic concurrency as a patch: checked against
- * the rule as read, then written only if its version and status did not change in between.
+ * Activates or archives a rule, with the same optimistic concurrency as a patch: the aggregate
+ * checks the transition against the rule as read, the repository writes it only if its version
+ * did not change in between.
  */
 export class ChangePricingRuleStatus {
   constructor(
     private readonly rules: PricingRuleRepository,
+    private readonly events: DomainEventPublisher,
     private readonly clock: Clock,
   ) {}
 
@@ -22,16 +24,20 @@ export class ChangePricingRuleStatus {
     expectedVersion: number,
     actor: string,
   ): Promise<PricingRule> {
-    const current = await this.rules.findById(id);
-    if (current === undefined) {
+    const rule = await this.rules.findById(id);
+    if (rule === undefined) {
       throw new PricingRuleNotFoundError(id);
     }
-    assertTransition(current, to, expectedVersion, this.clock());
-    const changed = await this.rules.changeStatus(
-      { id, expectedVersion, to, from: allowedSourcesOf(to) },
-      actor,
-    );
-    return changed ?? (await this.failureOfConcurrentChange(id, expectedVersion));
+    if (to === 'active') {
+      rule.activate(expectedVersion, this.clock());
+    } else {
+      rule.archive(expectedVersion, this.clock());
+    }
+    const saved =
+      (await this.rules.save(rule, actor)) ??
+      (await this.failureOfConcurrentChange(id, expectedVersion));
+    await this.events.publish(rule.pullEvents());
+    return saved;
   }
 
   /** The rule changed between the read and the write (any change bumps its version). */

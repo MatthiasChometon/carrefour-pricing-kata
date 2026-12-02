@@ -141,11 +141,11 @@ flowchart LR
             rc["RulesController<br/><i>CRUD, activate, archive</i>"]
             ruc["Use cases<br/><i>create, get, list, update,<br/>change status, delete</i>"]
             rr["PgPricingRuleRepository"]
-            rpub["public.ts<br/><i>ruleInForceAt, rule kinds</i>"]
+            rpub["public.ts<br/><i>offerInForceAt, rule kinds</i>"]
         end
         subgraph quote["quote"]
             qc["QuoteController<br/><i>POST /quotes</i>"]
-            quc["QuoteBasket use case<br/><i>+ resolveAppliedRules</i>"]
+            quc["QuoteBasket use case<br/><i>+ BasketPricer, RuleConflictResolver</i>"]
             qr["PgCandidateRuleFinder"]
         end
         subgraph report["report"]
@@ -162,7 +162,7 @@ flowchart LR
             filter["ProblemDetails filter"]
             pool["pg Pool + migration runner"]
             config["Validated config"]
-            kernel["DomainError, Clock,<br/>@Public, @Actor"]
+            kernel["DomainError, Clock, DomainEvent,<br/>@Public, @Actor"]
         end
     end
     db[("PostgreSQL")]
@@ -174,7 +174,7 @@ flowchart LR
     qr --> pool
     rpr --> pool
     pool --> db
-    qr -. "ruleInForceAt" .-> rpub
+    qr -. "offerInForceAt" .-> rpub
     rpc -. "rule kinds" .-> rpub
     rc & qc & rpc -. "@Roles" .-> apub
 
@@ -199,7 +199,7 @@ _Colours match the layers of §5.3: **blue** = application (HTTP edge), **yellow
 | `health`       | Liveness and readiness probes                                                                                                                                                | `GET /health/live`, `GET /health/ready`                                                                                                                                                                                 |
 | `shared`       | Technical and cross-cutting only: DB pool, migrations, config, clock, `DomainError`, HTTP edge (problem details, validation, client IP), observability, test harness helpers | —                                                                                                                                                                                                                       |
 
-**What goes in `shared`.** Only technical, cross-cutting code that knows no business concept: a slice may import `shared`, `shared` imports no slice (nor `app.module.ts`), and business code found in `shared` is the sign of a leaking boundary. A concept used by several slices stays in the slice that owns it and is published through that slice's **public entry point**, `<slice>/public.ts` (`<slice>/testing/public.ts` for test builders): `ruleInForceAt` and the rule kinds belong to `pricing-rule`, the roles and `@Roles` to `auth`. A slice never imports another slice's internals. Both rules are ESLint errors ([ADR 0021](adr/0021-slice-public-entry-points.md)). The composition roots, `app.module.ts`, `main.ts`, `generate-openapi.ts` and the app-wide test harness in `back/testing/`, sit outside the slices and may import any of them.
+**What goes in `shared`.** Only technical, cross-cutting code that knows no business concept: a slice may import `shared`, `shared` imports no slice (nor `app.module.ts`), and business code found in `shared` is the sign of a leaking boundary. A concept used by several slices stays in the slice that owns it and is published through that slice's **public entry point**, `<slice>/public.ts` (`<slice>/testing/public.ts` for test builders): `offerInForceAt` (which rule is in force at an instant, over the published views) and the rule kinds belong to `pricing-rule`, the roles and `@Roles` to `auth`. A slice never imports another slice's internals. Both rules are ESLint errors ([ADR 0021](adr/0021-slice-public-entry-points.md)). The composition roots, `app.module.ts`, `main.ts`, `generate-openapi.ts` and the app-wide test harness in `back/testing/`, sit outside the slices and may import any of them.
 
 ### 5.3 Inside a slice — the dependency rule (level 4)
 
@@ -279,6 +279,196 @@ flowchart LR
 - **Each block fails on its own.** A loader returns `ApiResult<T>` (`{ ok, data }` or `{ ok: false, problem }`), so the dashboard shows its top/flop while the trend shows an error with its correlation id and a retry.
 - **State in the URL**, charts with a data table: [ADR 0017](adr/0017-dashboard-charts-and-url-state.md).
 
+### 5.5 Domain model (DDD)
+
+The two slices that carry business rules, `pricing-rule` and `quote`, model them as explicit objects: an aggregate root, value objects and domain services, all plain TypeScript classes with no decorator ([ADR 0022](adr/0022-object-oriented-domain-model.md)). The other slices are thin on purpose: `catalog` is reference data, `auth` and `health` technical. `report` stays functional on purpose: it is the read side of a CQRS split, it changes no state and has no invariant to guard, and its figures are integer cents that PostgreSQL sums and averages in SQL, so wrapping each row in `Money` objects would only move the aggregation out of the database.
+
+**Bounded contexts and context map.** Each slice is a bounded context with its own words; they meet only through published contracts.
+
+```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'fontSize': '14px', 'primaryColor': '#eef4fb', 'primaryBorderColor': '#438dd5', 'primaryTextColor': '#1f2937', 'secondaryColor': '#f1f5f9', 'tertiaryColor': '#ffffff', 'lineColor': '#64748b', 'clusterBkg': '#f8fafc', 'clusterBorder': '#cbd5e1', 'titleColor': '#0f172a', 'edgeLabelBackground': '#ffffff', 'actorBkg': '#1168bd', 'actorBorder': '#0b4884', 'actorTextColor': '#ffffff', 'actorLineColor': '#94a3b8', 'signalColor': '#334155', 'signalTextColor': '#1f2937', 'labelBoxBkgColor': '#eef4fb', 'labelBoxBorderColor': '#438dd5', 'noteBkgColor': '#fff8e1', 'noteBorderColor': '#e0b84d', 'sequenceNumberColor': '#ffffff'}}}%%
+flowchart LR
+    rule["<b>Rule management</b><br/>pricing-rule<br/><i>PricingRule aggregate</i>"]
+    quote["<b>Pricing</b><br/>quote<br/><i>BasketPricer, RuleConflictResolver</i>"]
+    catalog["<b>Catalog</b><br/>catalog<br/><i>products, segments</i>"]
+    report["<b>Effectiveness</b><br/>report<br/><i>read models</i>"]
+    auth["<b>Identity</b><br/>auth<br/><i>roles</i>"]
+
+    rule -- "published views pricing_rule_offer, pricing_rule_offer_window<br/>+ offerInForceAt (public.ts)" --> quote
+    catalog -- "published views catalog_product,<br/>catalog_customer_segment" --> quote
+    rule -- "rule kinds (public.ts)" --> report
+    rule -. "tables pricing_rule, pricing_rule_time_window<br/>(temporary exception)" .-> report
+    catalog -. "tables product, customer_segment<br/>(temporary exception)" .-> report
+    auth -- "@Roles (public.ts)" --> rule & quote & report
+
+    classDef core fill:#fff4d6,stroke:#b8860b,color:#0f172a
+    classDef support fill:#e5e7eb,stroke:#4b5563,color:#0f172a
+    class rule,quote core
+    class catalog,report,auth support
+```
+
+_Arrows go from the upstream context to its downstream consumer. Yellow = core domain, grey = supporting. Every solid arrow is an open-host contract: a `public.ts` ([ADR 0021](adr/0021-slice-public-entry-points.md)) or a published SQL view ([ADR 0023](adr/0023-published-read-models.md)). `quote` reads no table of another context. **One named, temporary exception, the dotted arrows:** `report` still reads the `pricing_rule` and `customer_segment` tables in its code (`PgRuleReportReader.ruleExists` and `segmentExists`, `RULE_STATS_SQL`), and its reporting SQL from migrations 0009, 0011 and 0012 reads `pricing_rule`, `pricing_rule_time_window` and `product`. Those migrations are immutable history; the code reads will move to published views in a follow-up._
+
+**Ubiquitous language.**
+
+| Term                      | Meaning in the code                                                                                                                                           |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PricingRule` (aggregate) | The consistency boundary of a promotion: its definition plus its lifecycle (status, version, activation and archiving instants). Changed only through methods |
+| `PricingRuleDefinition`   | What a rule says: name, description, discount, target, segment, validity, priority, stackable, weekly schedule. Checked as a whole on create and on patch     |
+| `Discount`                | What a rule takes off: `PercentageDiscount`, `FixedAmountDiscount` or `BuyXGetYDiscount`, each checking its own values                                        |
+| `RuleTarget`              | A product **or** a category, never both                                                                                                                       |
+| `ValidityPeriod`          | `[validFrom, validUntil)`, open-ended when `validUntil` is absent                                                                                             |
+| `WeeklySchedule`          | The Paris time windows (`TimeWindow`) a rule is limited to; none means at any time; windows of a day never overlap                                            |
+| `Priority`                | An integer in `[0, 1000]`; higher wins between competing rules                                                                                                |
+| Snapshot                  | The plain state of an aggregate (`toSnapshot()`), what the repository stores and gives back to `reconstitute()`                                               |
+| Domain event              | A past-tense fact recorded by the aggregate (`PricingRuleActivated`) and published after the commit                                                           |
+| `Money`                   | An amount of integer cents, never negative                                                                                                                    |
+| `QuoteDiscount`           | The pricing view of a rule discount: it computes the amount it takes from a `BasketLine`, capped at what is left                                              |
+| `RuleConflictResolver`    | Domain service: picks the applied rules of one line among its candidates (§7, [ADR 0013](adr/0013-quote-rounding-and-stacking.md))                            |
+| `BasketPricer`            | Domain service: prices every line of a basket and sums the totals                                                                                             |
+
+**Class diagram.**
+
+```mermaid
+classDiagram
+    direction LR
+    class PricingRule {
+        <<aggregate root>>
+        +id
+        +status
+        +version
+        +create(id, input, now)$ PricingRule
+        +reconstitute(snapshot)$ PricingRule
+        +patch(patch, now)
+        +activate(expectedVersion, now)
+        +archive(expectedVersion, now)
+        +delete(now)
+        +pullEvents() PricingRuleEvent[]
+        +toSnapshot() PricingRuleSnapshot
+    }
+    class PricingRuleDefinition {
+        <<value object>>
+        +of(input)$ PricingRuleDefinition
+        +restore(stored)$ PricingRuleDefinition
+        +toInput()
+    }
+    class RuleName {
+        <<value object>>
+        +equals(other)
+    }
+    class RuleDescription {
+        <<value object>>
+        +equals(other)
+    }
+    class Discount {
+        <<abstract value object>>
+        +kind
+        +equals(other)
+    }
+    class RuleTarget {
+        <<value object>>
+    }
+    class ValidityPeriod {
+        <<value object>>
+        +hasEndedAt(instant)
+    }
+    class WeeklySchedule {
+        <<value object>>
+    }
+    class TimeWindow {
+        <<value object>>
+        +overlaps(other)
+    }
+    class Priority {
+        <<value object>>
+    }
+    class PricingRuleRepository {
+        <<port>>
+        +nextId()
+        +findById(id)
+        +list(query)
+        +add(rule, actor)
+        +save(rule, actor)
+        +delete(rule, actor)
+    }
+    class DomainEventPublisher {
+        <<port>>
+        +publish(events)
+    }
+    PricingRule *-- PricingRuleDefinition
+    PricingRuleDefinition *-- RuleName
+    PricingRuleDefinition *-- RuleDescription
+    PricingRuleDefinition *-- Discount
+    PricingRuleDefinition *-- RuleTarget
+    PricingRuleDefinition *-- ValidityPeriod
+    PricingRuleDefinition *-- Priority
+    PricingRuleDefinition *-- WeeklySchedule
+    WeeklySchedule *-- "0..*" TimeWindow
+    Discount <|-- PercentageDiscount
+    Discount <|-- FixedAmountDiscount
+    Discount <|-- BuyXGetYDiscount
+    PricingRuleRepository ..> PricingRule : reconstitutes / stores snapshots
+
+    class Money {
+        <<value object>>
+        +cents
+        +ofCents(cents)$ Money
+        +plus(other)
+        +minus(other)
+        +times(quantity)
+        +percentage(basisPoints)
+        +atMost(cap)
+    }
+    class QuoteDiscount {
+        <<abstract value object>>
+        +takenFrom(line, amountLeft) Money
+    }
+    class BasketLine {
+        <<value object>>
+        +of(unitPrice, quantity)$ BasketLine
+        +unitPrice
+        +quantity
+        +baseTotal
+    }
+    class RuleConflictResolver {
+        <<domain service>>
+        +resolve(line, candidates) AppliedRule[]
+    }
+    class BasketPricer {
+        <<domain service>>
+        +price(items) PricedBasket
+    }
+    class CandidateRuleFinder {
+        <<port>>
+        +find(query) CandidateSearch
+    }
+    QuoteDiscount <|-- PercentageQuoteDiscount
+    QuoteDiscount <|-- FixedAmountQuoteDiscount
+    QuoteDiscount <|-- BuyXGetYQuoteDiscount
+    QuoteDiscount ..> Money
+    BasketLine *-- Money
+    BasketPricer --> RuleConflictResolver
+    RuleConflictResolver ..> QuoteDiscount
+    QuoteBasket --> BasketPricer
+    QuoteBasket --> CandidateRuleFinder
+```
+
+**How a change flows.** A use case loads the aggregate (`findById` reconstitutes it from a snapshot, without checking it again), calls one method, which checks the invariants, applies the change and records an event, then hands it to the repository: `add` for a new rule (its id comes from `nextId()`, the identity sequence, so the aggregate and its `PricingRuleCreated` event know it), `save` or `delete` for an existing one. The repository writes `toSnapshot()` in one audited transaction, guarded by the version the rule was read at; only after the commit does the use case publish `pullEvents()`. A write the guards refuse is reported as a stale version, an immutable archived rule or a missing rule, and publishes nothing; a refused delete is read again and decided again by the aggregate (the client sent no version, so it is never stale). A patch that changes nothing is not written at all. The store, not the aggregate, stamps the instants with the transaction time (`created_at`, `updated_at`, and `activated_at` or `archived_at` in the `UPDATE` that changes the status), and the aggregate gets them back from the row the write returns.
+
+**Invariants: the aggregate decides, SQL is the last line of defence.** The aggregate owns every business rule: the lifecycle `draft → active → archived`, the frozen pricing fields of an active rule, no activation once the validity has ended, deletion of drafts only. The SQL keeps its guards (`where version = $n`, never rewrite an archived row, delete only an unused draft, `check` constraints, foreign keys, the `23503` race on a sale line), not to decide but to refuse a write that raced with another one between the read and the commit.
+
+**Domain events.**
+
+| Event                  | Recorded by          | Payload besides `ruleId`, `occurredAt`                      |
+| ---------------------- | -------------------- | ----------------------------------------------------------- |
+| `PricingRuleCreated`   | `PricingRule.create` | `kind`                                                      |
+| `PricingRuleUpdated`   | `patch`              | `changedFields`, never empty: a no-op patch records nothing |
+| `PricingRuleActivated` | `activate`           | —                                                           |
+| `PricingRuleArchived`  | `archive`            | —                                                           |
+| `PricingRuleDeleted`   | `delete`             | —                                                           |
+
+They are published in process, after the commit, through the `DomainEventPublisher` port; the only adapter, `LoggingDomainEventPublisher`, writes one structured pino line per event. No broker and no outbox: nothing outside the API reacts to a rule change yet, and the `audit_log` trigger stays the audit trail ([ADR 0022](adr/0022-object-oriented-domain-model.md)).
+
 ## 6. Runtime view
 
 ### 6.1 A pricing manager creates a rule (US1)
@@ -300,14 +490,17 @@ sequenceDiagram
     A->>A: AppThrottlerGuard → JwtGuard → RolesGuard(pricing_manager)
     A->>A: DiscriminatedBodyPipe('kind') → CreatePricingRuleDto, @Actor() = JWT subject
     A->>U: execute(toDefinitionInput(body), actor)
-    U->>U: definePricingRule (invariants: target, kind values, period, windows)
-    U->>R: create(definition, actor)
+    U->>R: nextId()
+    R->>D: nextval of the identity sequence
+    U->>U: PricingRule.create(id, input, now): invariants, records PricingRuleCreated
+    U->>R: add(rule, actor)
     R->>D: inAuditedTransaction: begin, set_config(oneprice.actor)
-    R->>D: INSERT pricing_rule … RETURNING id, INSERT pricing_rule_time_window
+    R->>D: INSERT pricing_rule (overriding system value) + pricing_rule_time_window
     D-->>D: CHECK and foreign keys + audit_row_change() writes audit_log
-    R->>D: SELECT the rule back (mustFind), commit
+    R->>D: SELECT the rule back, commit
     D-->>R: row
-    R-->>U: PricingRule
+    R-->>U: PricingRule (reconstituted)
+    U->>U: events.publish(rule.pullEvents()), after the commit
     U-->>A: PricingRule
     A-->>F: 201 Created + Location (toPricingRuleResponse)
     F-->>M: Redirect to the rule, toast announced (aria-live)
@@ -332,14 +525,14 @@ sequenceDiagram
     A->>Q: execute(toQuoteRequest(body))
     Q->>Q: segmentCode ?? 'standard', at ?? clock()
     Q->>P: find({productIds, segmentCode, at})
-    P->>D: ONE query (CANDIDATE_QUERY): segment exists?, products,<br/>active rules on product OR category, segment, ruleInForceAt (Paris windows)
+    P->>D: ONE query (CANDIDATE_QUERY) on the published views: segment exists?,<br/>products, active rules on product OR category, segment, offerInForceAt (Paris windows)
     D-->>P: one row per product × candidate rule
     P-->>Q: CandidateSearch {segmentKnown, products[candidates]}
     alt unknown segment or products
         Q-->>A: UnknownSegmentError / UnknownProductsError
         A-->>U: 422 problem+json (unknown_segment / unknown_products, every id listed)
     else
-        Q->>Q: Per line: priceLine → resolveAppliedRules (§7, ADR 0013)
+        Q->>Q: BasketPricer: per line, RuleConflictResolver (§7, ADR 0013), Money totals
         Q-->>A: Quote (lines, applied rules, totals)
         A-->>U: 200 toQuoteResponse {lines[…, appliedRules], baseTotalCents, discountCents, totalCents, segmentCode, at}
     end
@@ -436,7 +629,7 @@ How one basket line gets its price — the heart of the kata's "conflict resolut
 ```mermaid
 %%{init: {'theme': 'base', 'themeVariables': {'fontSize': '14px', 'primaryColor': '#eef4fb', 'primaryBorderColor': '#438dd5', 'primaryTextColor': '#1f2937', 'secondaryColor': '#f1f5f9', 'tertiaryColor': '#ffffff', 'lineColor': '#64748b', 'clusterBkg': '#f8fafc', 'clusterBorder': '#cbd5e1', 'titleColor': '#0f172a', 'edgeLabelBackground': '#ffffff', 'actorBkg': '#1168bd', 'actorBorder': '#0b4884', 'actorTextColor': '#ffffff', 'actorLineColor': '#94a3b8', 'signalColor': '#334155', 'signalTextColor': '#1f2937', 'labelBoxBkgColor': '#eef4fb', 'labelBoxBorderColor': '#438dd5', 'noteBkgColor': '#fff8e1', 'noteBorderColor': '#e0b84d', 'sequenceNumberColor': '#ffffff'}}}%%
 flowchart TD
-    start(["Basket line: product, quantity,<br/>segment, instant"]) --> sql["SQL: candidate rules (ruleInForceAt)<br/>status = active<br/>AND target = product OR its category<br/>AND segment is null or matches<br/>AND instant ∈ [valid_from, valid_until)<br/>AND (no window OR window contains Paris time)"]
+    start(["Basket line: product, quantity,<br/>segment, instant"]) --> sql["SQL: candidate rules (offerInForceAt)<br/>status = active<br/>AND target = product OR its category<br/>AND segment is null or matches<br/>AND instant ∈ [valid_from, valid_until)<br/>AND (no window OR window contains Paris time)"]
     sql --> compute["discountAmount of each candidate on the whole line<br/>percentage: basis points, half up<br/>fixed: amount × qty, capped<br/>buy X get Y: floor(qty / (X+Y)) × Y × unit price"]
     compute --> keep["Keep the contenders:<br/>discount > 0"]
     keep --> any{"Any contender?"}
@@ -461,7 +654,7 @@ flowchart TD
 
 _Grey runs in PostgreSQL, yellow runs in the domain (pure TypeScript, unit-tested)._
 
-All amounts are integer cents. Each discount is capped at what is left, so a line is never negative without a final clamp. The policy is pinned by two tables of unit tests: `quote/domain/discount-amount.test.ts` (rounding, caps) and `resolve-applied-rules.test.ts` (one row per conflict scenario).
+All amounts are integer cents. Each discount is capped at what is left, so a line is never negative without a final clamp. The policy is pinned by two tables of unit tests: `quote/domain/discount/quote-discount.test.ts` (rounding, caps) and `quote/domain/pricing/rule-conflict-resolver.test.ts` (one row per conflict scenario).
 
 ## 8. Deployment view
 

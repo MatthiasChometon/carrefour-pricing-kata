@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { PRICING_RULE_SCHEMA } from '../../openapi/pricing-rule-schemas.ts';
+import { PRICING_RULE_SCHEMA } from './pricing-rule-response-schema.ts';
 
 export class PricingRulePageDto {
   @ApiProperty({ type: 'array', items: PRICING_RULE_SCHEMA })

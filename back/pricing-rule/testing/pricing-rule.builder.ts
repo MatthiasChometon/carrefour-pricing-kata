@@ -1,5 +1,6 @@
-import type { PricingRuleDefinitionInput } from '../domain/rule/pricing-rule-definition.type.ts';
-import type { PricingRule } from '../domain/rule/pricing-rule.type.ts';
+import type { PricingRuleDefinitionInput } from '../domain/rule/definition/pricing-rule-definition-input.type.ts';
+import { PricingRule } from '../domain/rule/pricing-rule.ts';
+import type { PricingRuleSnapshot } from '../domain/rule/pricing-rule-snapshot.type.ts';
 
 /** A valid input: 10 % off product 1, all of October 2026 (Paris), no window. */
 export const buildDefinitionInput = (
@@ -18,8 +19,10 @@ export const buildDefinitionInput = (
   ...overrides,
 });
 
-/** A stored draft at version 1 matching `buildDefinitionInput()`. */
-export const buildPricingRule = (overrides: Partial<PricingRule> = {}): PricingRule => ({
+/** The stored state of a draft at version 1 matching `buildDefinitionInput()`. */
+export const buildSnapshot = (
+  overrides: Partial<PricingRuleSnapshot> = {},
+): PricingRuleSnapshot => ({
   id: 1,
   name: 'Coffee -10 %',
   description: undefined,
@@ -33,7 +36,13 @@ export const buildPricingRule = (overrides: Partial<PricingRule> = {}): PricingR
   windows: [],
   status: 'draft',
   version: 1,
+  activatedAt: undefined,
+  archivedAt: undefined,
   createdAt: new Date('2026-09-01T08:00:00Z'),
   updatedAt: new Date('2026-09-01T08:00:00Z'),
   ...overrides,
 });
+
+/** The aggregate as the repository rebuilds it from `buildSnapshot(overrides)`. */
+export const buildPricingRule = (overrides: Partial<PricingRuleSnapshot> = {}): PricingRule =>
+  PricingRule.reconstitute(buildSnapshot(overrides));

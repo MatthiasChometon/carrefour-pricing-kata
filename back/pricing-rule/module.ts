@@ -1,7 +1,9 @@
 import { Module } from '@nestjs/common';
 import pg from 'pg';
 import type { Clock } from '../shared/domain/clock.type.ts';
+import { DomainEventPublisher } from '../shared/domain/events/domain-event-publisher.ts';
 import { CLOCK } from '../shared/infrastructure/clock/clock.token.ts';
+import { LoggingDomainEventPublisher } from '../shared/infrastructure/events/logging-domain-event-publisher.ts';
 import { PricingRuleController } from './application/controller.ts';
 import { ChangePricingRuleStatus } from './domain/status/change-pricing-rule-status.use-case.ts';
 import { CreatePricingRule } from './domain/create-pricing-rule.use-case.ts';
@@ -12,7 +14,10 @@ import { PricingRuleRepository } from './domain/pricing-rule-repository.ts';
 import { UpdatePricingRule } from './domain/editing/update-pricing-rule.use-case.ts';
 import { PgPricingRuleRepository } from './infrastructure/pg-pricing-rule-repository.ts';
 
-/** Use cases get the repository (and the clock); factories keep the domain free of Nest decorators. */
+/**
+ * Use cases get the repository, the event publisher and the clock; factories keep the domain free
+ * of Nest decorators.
+ */
 @Module({
   controllers: [PricingRuleController],
   providers: [
@@ -21,10 +26,15 @@ import { PgPricingRuleRepository } from './infrastructure/pg-pricing-rule-reposi
       useFactory: (pool: pg.Pool): PricingRuleRepository => new PgPricingRuleRepository(pool),
       inject: [pg.Pool],
     },
+    { provide: DomainEventPublisher, useClass: LoggingDomainEventPublisher },
     {
       provide: CreatePricingRule,
-      useFactory: (rules: PricingRuleRepository): CreatePricingRule => new CreatePricingRule(rules),
-      inject: [PricingRuleRepository],
+      useFactory: (
+        rules: PricingRuleRepository,
+        events: DomainEventPublisher,
+        clock: Clock,
+      ): CreatePricingRule => new CreatePricingRule(rules, events, clock),
+      inject: [PricingRuleRepository, DomainEventPublisher, CLOCK],
     },
     {
       provide: ListPricingRules,
@@ -38,20 +48,30 @@ import { PgPricingRuleRepository } from './infrastructure/pg-pricing-rule-reposi
     },
     {
       provide: UpdatePricingRule,
-      useFactory: (rules: PricingRuleRepository, clock: Clock): UpdatePricingRule =>
-        new UpdatePricingRule(rules, clock),
-      inject: [PricingRuleRepository, CLOCK],
+      useFactory: (
+        rules: PricingRuleRepository,
+        events: DomainEventPublisher,
+        clock: Clock,
+      ): UpdatePricingRule => new UpdatePricingRule(rules, events, clock),
+      inject: [PricingRuleRepository, DomainEventPublisher, CLOCK],
     },
     {
       provide: ChangePricingRuleStatus,
-      useFactory: (rules: PricingRuleRepository, clock: Clock): ChangePricingRuleStatus =>
-        new ChangePricingRuleStatus(rules, clock),
-      inject: [PricingRuleRepository, CLOCK],
+      useFactory: (
+        rules: PricingRuleRepository,
+        events: DomainEventPublisher,
+        clock: Clock,
+      ): ChangePricingRuleStatus => new ChangePricingRuleStatus(rules, events, clock),
+      inject: [PricingRuleRepository, DomainEventPublisher, CLOCK],
     },
     {
       provide: DeletePricingRule,
-      useFactory: (rules: PricingRuleRepository): DeletePricingRule => new DeletePricingRule(rules),
-      inject: [PricingRuleRepository],
+      useFactory: (
+        rules: PricingRuleRepository,
+        events: DomainEventPublisher,
+        clock: Clock,
+      ): DeletePricingRule => new DeletePricingRule(rules, events, clock),
+      inject: [PricingRuleRepository, DomainEventPublisher, CLOCK],
     },
   ],
 })

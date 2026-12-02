@@ -2,7 +2,10 @@ import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsIn, IsInt, IsOptional, IsPositive, IsString, Max, Min } from 'class-validator';
 import { IsInstant } from '../../../shared/application/http/validation/is-instant.decorator.ts';
-import { PRICING_RULE_KINDS, type PricingRuleKind } from '../../domain/rule/pricing-rule-kind.ts';
+import {
+  PRICING_RULE_KINDS,
+  type PricingRuleKind,
+} from '../../domain/discount/pricing-rule-kind.ts';
 import {
   PRICING_RULE_SORTS,
   SORT_ORDERS,

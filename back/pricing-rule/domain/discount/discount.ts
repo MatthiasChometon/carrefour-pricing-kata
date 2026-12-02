@@ -1,43 +1,15 @@
-import type { Discount } from './discount.type.ts';
-import { InvalidPricingRuleError } from '../rule/invalid-pricing-rule.error.ts';
+import type { DiscountValue } from './discount-value.type.ts';
+import type { PricingRuleKind } from './pricing-rule-kind.ts';
 
-const MAX_PERCENTAGE = 100;
-const HUNDREDTHS = 100;
-/** Far below the gap between two hundredths, far above the binary noise of `0.29 * 100`. */
-const FLOAT_TOLERANCE = 1e-9;
+/**
+ * Value object: what a rule takes off. One subclass per kind, each checking its own values in
+ * its factory, so no code outside them switches on the kind. Immutable; equal by value.
+ */
+export abstract class Discount {
+  abstract readonly kind: PricingRuleKind;
 
-/** Returns the discount when its values make sense for its kind, throws otherwise. */
-export const validateDiscount = (discount: Discount): Discount => {
-  switch (discount.kind) {
-    case 'percentage':
-      assertPercentage(discount.percentageOff);
-      return discount;
-    case 'fixed_amount':
-      assertWholeAtLeast(discount.amountOffCents, 1, 'amount_not_positive');
-      return discount;
-    case 'buy_x_get_y':
-      assertWholeAtLeast(discount.buyQuantity, 1, 'quantity_below_one');
-      assertWholeAtLeast(discount.getQuantity, 1, 'quantity_below_one');
-      return discount;
-  }
-};
+  abstract toValue(): DiscountValue;
 
-const assertPercentage = (percentage: number): void => {
-  if (!Number.isFinite(percentage) || percentage <= 0 || percentage > MAX_PERCENTAGE) {
-    throw new InvalidPricingRuleError('percentage_out_of_range');
-  }
-  const hundredths = percentage * HUNDREDTHS;
-  if (Math.abs(hundredths - Math.round(hundredths)) > FLOAT_TOLERANCE) {
-    throw new InvalidPricingRuleError('percentage_too_precise');
-  }
-};
-
-const assertWholeAtLeast = (
-  value: number,
-  minimum: number,
-  violation: 'amount_not_positive' | 'quantity_below_one',
-): void => {
-  if (!Number.isSafeInteger(value) || value < minimum) {
-    throw new InvalidPricingRuleError(violation);
-  }
-};
+  /** Same kind and same values. */
+  abstract equals(other: Discount): boolean;
+}

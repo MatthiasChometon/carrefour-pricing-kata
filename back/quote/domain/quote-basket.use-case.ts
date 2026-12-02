@@ -2,21 +2,21 @@ import type { Clock } from '../../shared/domain/clock.type.ts';
 import type { CandidateRuleFinder } from './candidates/candidate-rule-finder.ts';
 import type { CandidateSearch } from './candidates/candidate-search.type.ts';
 import { DEFAULT_SEGMENT_CODE } from './request/default-segment.constants.ts';
-import { priceLine } from './line-pricing/price-line.ts';
+import type { BasketPricer } from './pricing/basket-pricer.ts';
 import type { QuotableProduct } from './candidates/quotable-product.type.ts';
 import type { QuoteRequest } from './request/quote-request.type.ts';
 import type { Quote } from './quote.type.ts';
-import { sumLines } from './sum-lines.ts';
 import { UnknownProductsError } from './request/unknown-products.error.ts';
 import { UnknownSegmentError } from './request/unknown-segment.error.ts';
 
 /**
  * Prices a basket for a segment at an instant. Read-only: nothing is stored, nothing audited.
- * The candidates come from one read; the conflicts are resolved here, line by line.
+ * The candidates come from one read; the domain services price the lines and resolve conflicts.
  */
 export class QuoteBasket {
   constructor(
     private readonly finder: CandidateRuleFinder,
+    private readonly pricer: BasketPricer,
     private readonly clock: Clock,
   ) {}
 
@@ -26,10 +26,13 @@ export class QuoteBasket {
     const productIds = request.lines.map((line) => line.productId);
     const search = await this.finder.find({ productIds, segmentCode, at });
     const products = knownProducts(search, segmentCode, productIds);
-    const lines = request.lines.map(({ productId, quantity }) =>
-      priceLine(productOf(products, productId), quantity),
+    const basket = this.pricer.price(
+      request.lines.map(({ productId, quantity }) => ({
+        product: productOf(products, productId),
+        quantity,
+      })),
     );
-    return { ...sumLines(lines), segmentCode, at };
+    return { ...basket, segmentCode, at };
   }
 }
 

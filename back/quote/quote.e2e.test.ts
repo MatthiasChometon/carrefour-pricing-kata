@@ -13,8 +13,7 @@ import {
 } from '../pricing-rule/testing/public.ts';
 import { problemOf } from '../shared/infrastructure/testing/response-body.ts';
 import { clearTestData, createTestPool } from '../shared/infrastructure/testing/test-pool.ts';
-import type { QuoteResponse } from './application/quote-response.type.ts';
-import type { QuoteLine } from './domain/quote-line.type.ts';
+import type { QuoteLineResponse, QuoteResponse } from './application/quote-response.type.ts';
 import { insertTimeWindow } from './testing/time-window.builder.ts';
 
 const PROBLEM_JSON = /^application\/problem\+json/;
@@ -67,7 +66,7 @@ describe('/quotes', () => {
     return id;
   };
 
-  const lineOf = (body: QuoteResponse, productId: number): QuoteLine | undefined =>
+  const lineOf = (body: QuoteResponse, productId: number): QuoteLineResponse | undefined =>
     body.lines.find((line) => line.productId === productId);
 
   beforeAll(() => {

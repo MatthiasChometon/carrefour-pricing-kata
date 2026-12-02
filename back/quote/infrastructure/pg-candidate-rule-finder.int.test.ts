@@ -1,5 +1,11 @@
 import type { Pool } from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { Money } from '../domain/money/money.ts';
+import {
+  buyXGetY,
+  fixedAmount,
+  percentage as percentageOff,
+} from '../testing/candidate.builder.ts';
 import { insertCategory, insertProduct, validEan } from '../../catalog/testing/public.ts';
 import {
   buildPricingRule,
@@ -80,28 +86,28 @@ describe('PgCandidateRuleFinder', () => {
           {
             id: productId,
             label: 'Test product',
-            unitPriceCents: 450,
+            unitPrice: Money.ofCents(450),
             candidates: [
               {
                 id: percentage,
                 name: 'Third off',
                 priority: 5,
                 stackable: false,
-                discount: { kind: 'percentage', basisPoints: 3333 },
+                discount: percentageOff(3333),
               },
               {
                 id: fixed,
                 name: 'Thirty cents',
                 priority: 0,
                 stackable: true,
-                discount: { kind: 'fixed_amount', amountOffCents: 30 },
+                discount: fixedAmount(30),
               },
               {
                 id: bogo,
                 name: 'Two plus one',
                 priority: 0,
                 stackable: false,
-                discount: { kind: 'buy_x_get_y', buyQuantity: 2, getQuantity: 1 },
+                discount: buyXGetY(2, 1),
               },
             ],
           },

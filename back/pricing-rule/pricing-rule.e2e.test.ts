@@ -416,6 +416,25 @@ describe('/pricing-rules', () => {
       },
     );
 
+    it('answers 409 pricing_rule_frozen, not 422, to an invalid value of a frozen field', async () => {
+      const created = await create();
+      await transition(created.id, 'activate');
+
+      const response = await request(server())
+        .patch(`/pricing-rules/${String(created.id)}`)
+        .set('Authorization', as('pricing_manager'))
+        .send({
+          version: 2,
+          timeWindows: [
+            { isoWeekday: 1, startsAt: '08:00', endsAt: '10:00' },
+            { isoWeekday: 1, startsAt: '09:00', endsAt: '11:00' },
+          ],
+        });
+
+      expect(response.status).toBe(409);
+      expect(problemOf(response).code).toBe('pricing_rule_frozen');
+    });
+
     it('answers 422 to moving the end of validity of an active rule into the past', async () => {
       const created = await create();
       await transition(created.id, 'activate');
@@ -431,6 +450,18 @@ describe('/pricing-rules', () => {
   });
 
   describe('optimistic concurrency', () => {
+    it('keeps the version of a rule patched with the values it already has', async () => {
+      const created = await create();
+
+      const response = await request(server())
+        .patch(`/pricing-rules/${String(created.id)}`)
+        .set('Authorization', as('pricing_manager'))
+        .send({ version: 1, name: created.name, priority: created.priority });
+
+      expect(response.status).toBe(200);
+      expect(response.body).toMatchObject({ version: 1, updatedAt: created.updatedAt });
+    });
+
     it('answers 409 stale_version to a patch based on an older version', async () => {
       const created = await create();
       await request(server())

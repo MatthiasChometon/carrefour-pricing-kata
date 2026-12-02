@@ -49,13 +49,18 @@ import {
   PRICING_RULE_SCHEMA,
   UPDATE_PRICING_RULE_SCHEMA,
 } from './openapi/pricing-rule-schemas.ts';
-import type { PricingRulePageResponse, PricingRuleResponse } from './pricing-rule-response.type.ts';
-import { toDefinitionInput } from './to-definition-input.ts';
-import { toListQuery } from './to-list-query.ts';
-import { toPatch } from './to-patch.ts';
-import { toPricingRulePageResponse, toPricingRuleResponse } from './to-pricing-rule-response.ts';
-
-const RESOURCE_PATH = 'pricing-rules';
+import type {
+  PricingRulePageResponse,
+  PricingRuleResponse,
+} from './mapping/pricing-rule-response.type.ts';
+import { RESOURCE_PATH } from './resource-path.constants.ts';
+import { toDefinitionInput } from './mapping/to-definition-input.ts';
+import { toListQuery } from './mapping/to-list-query.ts';
+import { toPatch } from './mapping/to-patch.ts';
+import {
+  toPricingRulePageResponse,
+  toPricingRuleResponse,
+} from './mapping/to-pricing-rule-response.ts';
 
 /**
  * Shape errors (unknown or mismatched fields, wrong types) answer 400; well-formed values that
