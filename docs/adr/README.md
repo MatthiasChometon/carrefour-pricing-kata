@@ -20,3 +20,4 @@ Each file records one significant decision in the format popularised by Michael 
 | [0014](0014-one-row-per-applied-rule.md)           | One row per rule applied to a sale line                          | Accepted                                                            |
 | [0015](0015-sentry-turnstile-cloudflare.md)        | Sentry error reporting, Turnstile on login, Cloudflare client IP | Accepted                                                            |
 | [0017](0017-dashboard-charts-and-url-state.md)     | Recharts with a data table, back-office state in the URL         | Accepted                                                            |
+| [0019](0019-bigquery-export.md)                    | Closed daily rule statistics to BigQuery, a partition per day    | Accepted                                                            |

@@ -80,6 +80,7 @@ export default defineConfig(
     // only places that create the app are allowed to do so.
     files: [
       'main.ts',
+      'scripts/export-reports.ts',
       'scripts/generate-openapi.ts',
       'shared/infrastructure/testing/create-test-app.ts',
     ],

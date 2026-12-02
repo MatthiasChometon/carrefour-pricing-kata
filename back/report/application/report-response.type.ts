@@ -1,4 +1,5 @@
 import type { EffectivenessPage } from '../domain/effectiveness-page.type.ts';
+import type { ExportSummary } from '../domain/export-summary.type.ts';
 import type { RuleDailyStats } from '../domain/rule-daily-stats.type.ts';
 import type { RuleUplift } from '../domain/rule-uplift.type.ts';
 import type { TopRules } from '../domain/top-rules.type.ts';
@@ -20,3 +21,5 @@ export type RuleUpliftResponse = Omit<RuleUplift, 'period' | 'reference'> & {
   period: PeriodResponse;
   reference: PeriodResponse;
 };
+
+export type ExportSummaryResponse = Omit<ExportSummary, 'exportedAt'> & { exportedAt: string };
