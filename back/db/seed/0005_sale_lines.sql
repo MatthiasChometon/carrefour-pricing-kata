@@ -1,6 +1,7 @@
 -- About 5 lines per receipt, each priced like POST /quotes would have priced it (ADR 0013): the
--- active rules that matched at checkout (target, segment, validity, Europe/Paris time window) are
--- ranked, and the outcome kept is a non-stackable rule alone or the chain of the stackable ones.
+-- rules in force at checkout (target, segment, validity cut to activated_at and archived_at,
+-- Europe/Paris time window) are ranked, and the outcome kept is a non-stackable rule alone or the
+-- chain of the stackable ones.
 -- Every applied rule is recorded in sale_line_applied_rule with what it took off (ADR 0014).
 select setseed(0.0412);
 set local max_parallel_workers_per_gather = 0;
@@ -69,12 +70,19 @@ from drawn_line as drawn
 join sale on sale.id = drawn.sale_id
 join product on product.id = drawn.product_id;
 
--- Active rules resolved per product once, so that the per-line lookup is a single index probe.
+-- Rules that ever were in force resolved per product once, so that the per-line lookup is a single
+-- index probe; in_force_from/in_force_until is the validity cut to when the rule really ran.
 create temp table candidate_rule on commit drop as
-select product.id as matched_product_id, rule.*
+select
+  product.id as matched_product_id,
+  greatest(rule.valid_from, rule.activated_at) as in_force_from,
+  least(
+    coalesce(rule.valid_until, 'infinity'), coalesce(rule.archived_at, 'infinity')
+  ) as in_force_until,
+  rule.*
 from pricing_rule as rule
 join product on product.id = rule.product_id or product.category_id = rule.category_id
-where rule.status = 'active';
+where rule.activated_at is not null;
 
 create index on candidate_rule (matched_product_id);
 analyze candidate_rule;
@@ -115,8 +123,8 @@ cross join lateral (
   ) as cents
 ) as whole_line
 where (rule.segment_code is null or rule.segment_code = line.segment_code)
-  and line.sold_at >= rule.valid_from
-  and (rule.valid_until is null or line.sold_at < rule.valid_until)
+  and line.sold_at >= rule.in_force_from
+  and line.sold_at < rule.in_force_until
   and (
     not exists (
       select from pricing_rule_time_window as time_window

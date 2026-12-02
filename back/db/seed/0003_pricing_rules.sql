@@ -97,7 +97,7 @@ from (values
   ('Été : -20 % sur les glaces', null,
     'percentage', 20.00, null, null, null, null, 'frozen', null,
     '2026-06-01', '2026-09-01', 40, false, 'archived'),
-  ('Rentrée scolaire : biscuits LU, 1 acheté + 1 offert', 'Arrêtée plus tôt que prévu.',
+  ('Rentrée scolaire : biscuits LU, 1 acheté + 1 offert', 'Lancée en retard, arrêtée plus tôt que prévu.',
     'buy_x_get_y', null, null, 1, 1, 'Biscuits au chocolat LU 200 g', null, null,
     '2026-08-15', '2026-09-15', 80, false, 'archived'),
   ('Ancienne offre : -5 % hygiène', null,
@@ -108,10 +108,29 @@ from (values
   product_label, category_code, segment_code, valid_from, valid_until, priority, stackable, status
 );
 
+-- When the rules were really in force (migration 0010): every active rule went active the day
+-- they were all created; of the archived ones, the LU offer ran from 1 to 8 September only, inside
+-- its validity, and the two others were archived from draft without ever running.
+create temp table rule_activity on commit drop as
+select
+  spec.name,
+  case
+    when spec.status = 'active' then timestamptz '2026-08-20 10:00 Europe/Paris'
+    else archived.activated_at::timestamptz
+  end as activated_at,
+  archived.archived_at::timestamptz as archived_at
+from rule_spec as spec
+left join (values
+  ('Été : -20 % sur les glaces', null, '2026-08-20 10:00 Europe/Paris'),
+  ('Rentrée scolaire : biscuits LU, 1 acheté + 1 offert',
+    '2026-09-01 08:00 Europe/Paris', '2026-09-08 20:00 Europe/Paris'),
+  ('Ancienne offre : -5 % hygiène', null, '2026-08-20 10:00 Europe/Paris')
+) as archived (name, activated_at, archived_at) on archived.name = spec.name;
+
 insert into pricing_rule (
   name, description, kind, percentage_off, amount_off_cents, buy_quantity, get_quantity,
   product_id, category_id, segment_code, valid_from, valid_until, priority, stackable, status,
-  created_at, updated_at
+  activated_at, archived_at, created_at, updated_at
 )
 select
   spec.name,
@@ -129,9 +148,12 @@ select
   spec.priority,
   spec.stackable,
   spec.status::pricing_rule_status,
+  activity.activated_at,
+  activity.archived_at,
   timestamptz '2026-08-20 09:00 Europe/Paris',
-  timestamptz '2026-08-20 09:00 Europe/Paris'
+  coalesce(activity.archived_at, activity.activated_at, timestamptz '2026-08-20 09:00 Europe/Paris')
 from rule_spec as spec
+join rule_activity as activity on activity.name = spec.name
 left join product on product.label = spec.product_label
 left join category on category.code = spec.category_code
 order by spec.position;

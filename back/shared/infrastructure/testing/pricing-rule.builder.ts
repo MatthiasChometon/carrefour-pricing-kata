@@ -16,6 +16,10 @@ export type PricingRuleRow = {
   priority: number;
   stackable: boolean;
   status: 'draft' | 'active' | 'archived';
+  /** By default: valid_from once the rule left draft (in force over its whole validity). */
+  activated_at?: string | null;
+  /** By default: valid_until (or valid_from) for an archived rule, its end of validity. */
+  archived_at?: string | null;
 };
 
 export const buildPricingRule = (
@@ -40,7 +44,8 @@ export const buildPricingRule = (
   ...overrides,
 });
 
-export const insertPricingRule = async (pool: Pool, rule: PricingRuleRow): Promise<number> => {
+export const insertPricingRule = async (pool: Pool, row: PricingRuleRow): Promise<number> => {
+  const rule = withActivity(row);
   const columns = Object.keys(rule);
   const placeholders = columns.map((_, index) => `$${index + 1}`);
   const { rows } = await pool.query<{ id: string }>(
@@ -50,3 +55,25 @@ export const insertPricingRule = async (pool: Pool, rule: PricingRuleRow): Promi
   );
   return Number(rows[0]?.id);
 };
+
+/**
+ * Adds the instants the rule was in force (migration 0010) its status requires, unless given. A
+ * null one is left out, so that the builder also inserts into a schema migrated before 0010.
+ */
+const withActivity = (rule: PricingRuleRow): PricingRuleRow => {
+  const activity = {
+    activated_at: 'activated_at' in rule ? rule.activated_at : activatedAtOf(rule),
+    archived_at: 'archived_at' in rule ? rule.archived_at : archivedAtOf(rule),
+  };
+  return Object.fromEntries(
+    Object.entries({ ...rule, ...activity }).filter(
+      ([column, value]) => !(column in activity) || value != null,
+    ),
+  ) as PricingRuleRow;
+};
+
+const activatedAtOf = ({ status, valid_from }: PricingRuleRow): string | null =>
+  status === 'draft' ? null : valid_from;
+
+const archivedAtOf = ({ status, valid_from, valid_until }: PricingRuleRow): string | null =>
+  status === 'archived' ? (valid_until ?? valid_from) : null;

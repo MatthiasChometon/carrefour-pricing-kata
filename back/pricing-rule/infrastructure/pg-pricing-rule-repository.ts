@@ -94,8 +94,15 @@ export class PgPricingRuleRepository extends PricingRuleRepository {
   ): Promise<PricingRule | undefined> {
     return inAuditedTransaction(this.pool, actor, async (client) => {
       const { rowCount } = await client.query(
+        // activated_at and archived_at are when the rule really was in force (migration 0010):
+        // now() is the transaction time, the occurred_at of the audit row of this change.
         `update pricing_rule
-         set status = $2, version = version + 1
+         set status = $2::pricing_rule_status,
+             version = version + 1,
+             activated_at = case when $2::pricing_rule_status = 'active' then now()
+                                 else activated_at end,
+             archived_at = case when $2::pricing_rule_status = 'archived' then now()
+                                else archived_at end
          where id = $1 and version = $3 and status = any($4::pricing_rule_status[])`,
         [id, to, expectedVersion, from],
       );

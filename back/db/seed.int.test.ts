@@ -64,16 +64,16 @@ describe('seed', () => {
     expect(volumes?.lines).toBeLessThanOrEqual(350_000);
   });
 
-  it('only discounts lines with an active rule that was valid at checkout time', async () => {
+  it('only discounts lines with a rule in force at checkout time', async () => {
     const invalid = await countRows(`
       select count(*)
       from sale_line_applied_rule as applied
       join sale_line on sale_line.id = applied.sale_line_id
       join sale on sale.id = sale_line.sale_id
       join pricing_rule as rule on rule.id = applied.pricing_rule_id
-      where rule.status <> 'active'
-        or sale.sold_at < rule.valid_from
-        or sale.sold_at >= rule.valid_until
+      where rule.activated_at is null
+        or sale.sold_at < greatest(rule.valid_from, rule.activated_at)
+        or sale.sold_at >= least(rule.valid_until, rule.archived_at)
         or rule.segment_code <> sale.segment_code
     `);
 
@@ -148,15 +148,32 @@ describe('seed', () => {
     expect(outsideWindow).toBe(0);
   });
 
-  it('never discounts with a draft or archived rule', async () => {
-    const discountedByInactive = await countRows(`
+  it('never discounts with a draft, nor with a rule archived without ever running', async () => {
+    const discountedByNeverActive = await countRows(`
       select count(*)
       from sale_line_applied_rule as applied
       join pricing_rule on pricing_rule.id = applied.pricing_rule_id
-      where pricing_rule.status <> 'active'
+      where pricing_rule.activated_at is null
     `);
 
-    expect(discountedByInactive).toBe(0);
+    expect(discountedByNeverActive).toBe(0);
+  });
+
+  it('discounts with an archived rule only while it ran, inside its validity', async () => {
+    const { rows } = await pool.query<{ lines: string; first: Date; last: Date }>(`
+      select count(*) as lines, min(sale.sold_at) as first, max(sale.sold_at) as last
+      from sale_line_applied_rule as applied
+      join pricing_rule as rule on rule.id = applied.pricing_rule_id
+      join sale_line on sale_line.id = applied.sale_line_id
+      join sale on sale.id = sale_line.sale_id
+      where rule.name like 'Rentrée scolaire : biscuits LU%'
+    `);
+
+    expect(Number(rows[0]?.lines)).toBeGreaterThan(0);
+    expect(rows[0]?.first.getTime()).toBeGreaterThanOrEqual(
+      new Date('2026-09-01T08:00:00+02:00').getTime(),
+    );
+    expect(rows[0]?.last.getTime()).toBeLessThan(new Date('2026-09-08T20:00:00+02:00').getTime());
   });
 
   it('fills the daily report statistics from the seeded sales', async () => {
