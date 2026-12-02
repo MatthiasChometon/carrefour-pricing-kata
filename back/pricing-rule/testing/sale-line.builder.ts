@@ -1,8 +1,11 @@
-import type { Pool } from 'pg';
+import type { Pool, PoolClient } from 'pg';
 
-/** Records that a sale applied `ruleId`, which forbids deleting the rule from then on. */
+/**
+ * Records that a sale applied `ruleId`, which forbids deleting the rule from then on. Takes a
+ * client to insert inside a transaction left open on purpose.
+ */
 export const insertSaleLineUsingRule = async (
-  pool: Pool,
+  pool: Pool | PoolClient,
   { saleId, productId, ruleId }: { saleId: number; productId: number; ruleId: number },
 ): Promise<void> => {
   await pool.query(

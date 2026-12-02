@@ -10,6 +10,7 @@ import { clearTestData, createTestPool } from '../../shared/infrastructure/testi
 import type { PricingRuleDefinition } from '../domain/pricing-rule-definition.type.ts';
 import type { PricingRuleQuery } from '../domain/pricing-rule-query.type.ts';
 import { readPricingRuleAudit } from '../testing/audit-log.reader.ts';
+import { waitUntilBlockedOnLock } from '../testing/blocked-on-lock.ts';
 import { insertSaleLineUsingRule } from '../testing/sale-line.builder.ts';
 import { PgPricingRuleRepository } from './pg-pricing-rule-repository.ts';
 
@@ -229,6 +230,27 @@ describe('PgPricingRuleRepository', () => {
       await insertSaleLineUsingRule(pool, { saleId, productId, ruleId: created.id });
 
       expect(await repository.deleteUnusedDraft(created.id, MANAGER)).toBe(false);
+      expect(await repository.findById(created.id)).toBeDefined();
+    });
+
+    it('keeps a draft a sale line is being attached to while it deletes (23503)', async () => {
+      const created = await repository.create(definition(), MANAGER);
+      const saleId = await insertSale(pool);
+      const seller = await pool.connect();
+      try {
+        await seller.query('begin');
+        await insertSaleLineUsingRule(seller, { saleId, productId, ruleId: created.id });
+
+        // NOT EXISTS cannot see the uncommitted line: the delete goes ahead and waits for the
+        // row lock the line's foreign key check holds, then fails on the committed line.
+        const deletion = repository.deleteUnusedDraft(created.id, MANAGER);
+        await waitUntilBlockedOnLock(pool, 'delete from pricing_rule');
+        await seller.query('commit');
+
+        expect(await deletion).toBe(false);
+      } finally {
+        seller.release();
+      }
       expect(await repository.findById(created.id)).toBeDefined();
     });
 
