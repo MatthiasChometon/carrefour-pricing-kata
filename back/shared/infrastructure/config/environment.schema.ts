@@ -70,6 +70,11 @@ export const environmentSchema = z
     LOG_LEVEL: z.enum(LOG_LEVELS).default('info'),
     /** Defaults to on outside production, off in production. */
     SWAGGER_ENABLED: booleanFlag.optional(),
+    /** Comma separated CIDRs of the proxies (the BFF) whose X-Forwarded-For is believed. */
+    TRUSTED_PROXY_RANGES: z.preprocess(
+      emptyAsUnset,
+      commaSeparated.pipe(z.array(cidr)).default([]),
+    ),
     /** Behind Cloudflare: trust its ranges as proxies and read the visitor from CF-Connecting-IP. */
     TRUST_CF_CONNECTING_IP: booleanFlag.default(false),
     /** Comma separated CIDRs replacing Cloudflare's published ranges (the committed list). */
@@ -94,6 +99,10 @@ export const environmentSchema = z
       emptyAsUnset,
       z.coerce.number().min(0).max(1).default(DEFAULT_TRACES_SAMPLE_RATE),
     ),
+  })
+  .refine((env) => env.TRUSTED_PROXY_RANGES.length === 0 || env.TRUST_PROXY === 0, {
+    path: ['TRUSTED_PROXY_RANGES'],
+    error: 'needs TRUST_PROXY=0: the ranges replace the hop count, the two do not combine',
   })
   .refine((env) => !env.TRUST_CF_CONNECTING_IP || env.TRUST_PROXY === 0, {
     path: ['TRUST_CF_CONNECTING_IP'],

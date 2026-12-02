@@ -11,6 +11,7 @@ export const buildTestConfig = (overrides: Partial<AppConfigValues> = {}): AppCo
     database: { url: testDatabaseUrl(), statementTimeoutMs: 5_000, queryTimeoutMs: 5_000 },
     port: 0,
     trustProxy: 0,
+    trustedProxyRanges: [],
     cloudflareIpRanges: undefined,
     jwt: { secret: TEST_JWT_SECRET, ttlSeconds: 900 },
     corsOrigins: [TEST_CORS_ORIGIN],

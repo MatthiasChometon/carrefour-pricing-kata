@@ -24,6 +24,7 @@ const PLACEHOLDER_CONFIG = new AppConfig({
   },
   port: 0,
   trustProxy: 0,
+  trustedProxyRanges: [],
   cloudflareIpRanges: undefined,
   jwt: { secret: 'openapi-generation-only-not-a-real-secret', ttlSeconds: 900 },
   corsOrigins: [],

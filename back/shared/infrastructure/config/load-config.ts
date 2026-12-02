@@ -19,6 +19,7 @@ export const loadConfig = (environment: NodeJS.ProcessEnv): AppConfig => {
     },
     port: env.PORT,
     trustProxy: env.TRUST_PROXY,
+    trustedProxyRanges: env.TRUSTED_PROXY_RANGES,
     cloudflareIpRanges: env.TRUST_CF_CONNECTING_IP
       ? (env.CLOUDFLARE_IP_RANGES ?? CLOUDFLARE_IP_RANGES)
       : undefined,

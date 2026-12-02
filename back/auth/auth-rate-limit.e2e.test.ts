@@ -4,8 +4,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { ProbeModule } from '../shared/application/testing/probe.module.ts';
 import { CLOUDFLARE_IP_RANGES } from '../shared/infrastructure/config/cloudflare-ip-ranges.constants.ts';
 import { createTestApp } from '../shared/infrastructure/testing/create-test-app.ts';
-import { FakeCaptchaVerifier, TEST_CAPTCHA_TOKEN } from './testing/fake-captcha-verifier.ts';
 import { CaptchaVerifier } from './domain/captcha-verifier.ts';
+import { FakeCaptchaVerifier, TEST_CAPTCHA_TOKEN } from './testing/fake-captcha-verifier.ts';
 
 const LOGIN_LIMIT = 5;
 const LOGIN_IP_LIMIT = 20;
@@ -13,6 +13,12 @@ const GLOBAL_LIMIT = 100;
 
 /** Supertest connects from loopback: declaring it a Cloudflare range plays the edge server. */
 const LOOPBACK_AS_CLOUDFLARE = ['127.0.0.1/32', '::1/128'];
+
+/** The same trick for the BFF: loopback plays the front server forwarding the visitor. */
+const LOOPBACK_AS_BFF = ['127.0.0.1/32', '::1/128'];
+
+/** Supertest's own address, however the socket reports it. */
+const LOOPBACK = /^(::ffff:127\.0\.0\.1|127\.0\.0\.1|::1)$/;
 
 describe('rate limiting', () => {
   let app: NestExpressApplication | undefined;
@@ -138,6 +144,71 @@ describe('rate limiting', () => {
     await exhaust(app, 'brute@oneprice.test', sameProxyHop('198.51.100.1'));
 
     await attempt(app, 'brute@oneprice.test', sameProxyHop('198.51.100.2')).expect(429);
+  });
+
+  describe('behind the BFF (TRUSTED_PROXY_RANGES)', () => {
+    let captcha: FakeCaptchaVerifier;
+
+    const startWith = async (config: {
+      trustedProxyRanges: readonly string[];
+      cloudflareIpRanges?: readonly string[];
+    }): Promise<NestExpressApplication> => {
+      captcha = new FakeCaptchaVerifier();
+      return createTestApp({
+        config,
+        override: (builder) => builder.overrideProvider(CaptchaVerifier).useValue(captcha),
+      });
+    };
+
+    it('keys a direct client on its socket address, whatever headers it forges', async () => {
+      app = await startWith({
+        trustedProxyRanges: ['192.0.2.0/24'],
+        cloudflareIpRanges: CLOUDFLARE_IP_RANGES,
+      });
+
+      await exhaust(app, 'brute@oneprice.test', viaCloudflare('198.51.100.1'));
+
+      await attempt(app, 'brute@oneprice.test', viaCloudflare('198.51.100.2')).expect(429);
+      expect(captcha.challenges).toHaveLength(LOGIN_LIMIT);
+      for (const { remoteIp } of captcha.challenges) {
+        expect(remoteIp).toMatch(LOOPBACK);
+      }
+    });
+
+    it('takes the visitor from X-Forwarded-For when the peer is the BFF', async () => {
+      app = await startWith({ trustedProxyRanges: LOOPBACK_AS_BFF });
+
+      await exhaust(app, 'brute@oneprice.test', forwardedFor('203.0.113.7'));
+
+      await attempt(app, 'brute@oneprice.test', forwardedFor('203.0.113.7')).expect(429);
+      await attempt(app, 'brute@oneprice.test', forwardedFor('203.0.113.8')).expect(401);
+      expect(captcha.challenges[0]).toEqual({ token: TEST_CAPTCHA_TOKEN, remoteIp: '203.0.113.7' });
+    });
+
+    it('does not share the per-IP login counter between two visitors of the BFF', async () => {
+      app = await startWith({ trustedProxyRanges: LOOPBACK_AS_BFF });
+
+      for (let index = 0; index < LOGIN_IP_LIMIT; index += 1) {
+        await attempt(app, `spray-${String(index)}@oneprice.test`, forwardedFor('203.0.113.7'));
+      }
+
+      await attempt(app, 'spray-last@oneprice.test', forwardedFor('203.0.113.7')).expect(429);
+      await attempt(app, 'spray-last@oneprice.test', forwardedFor('203.0.113.8')).expect(401);
+    });
+
+    it('walks X-Forwarded-For through the BFF and Cloudflare, ignoring what the visitor forged', async () => {
+      app = await startWith({
+        trustedProxyRanges: LOOPBACK_AS_BFF,
+        cloudflareIpRanges: ['198.41.128.0/17'],
+      });
+
+      await attempt(app, 'brute@oneprice.test', {
+        'x-forwarded-for': '6.6.6.6, 203.0.113.7, 198.41.128.5',
+        'cf-connecting-ip': '6.6.6.6',
+      }).expect(401);
+
+      expect(captcha.challenges).toEqual([{ token: TEST_CAPTCHA_TOKEN, remoteIp: '203.0.113.7' }]);
+    });
   });
 
   it('throttles before the captcha: a bot with rejected tokens still ends up with 429', async () => {

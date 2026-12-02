@@ -3,6 +3,7 @@ import { SwaggerModule } from '@nestjs/swagger';
 import express from 'express';
 import helmet from 'helmet';
 import { Logger } from 'nestjs-pino';
+import { buildTrustProxy } from './client-ip/build-trust-proxy.ts';
 import { clientIpMiddleware } from './client-ip/client-ip.middleware.ts';
 import { createIpRangeMatcher } from './client-ip/create-ip-range-matcher.ts';
 import { ErrorReporter } from './error-reporting/error-reporter.ts';
@@ -32,7 +33,7 @@ export const configureApp = (
     options.cloudflareIpRanges === undefined
       ? undefined
       : createIpRangeMatcher(options.cloudflareIpRanges);
-  app.set('trust proxy', isCloudflarePeer ?? options.trustProxy);
+  app.set('trust proxy', buildTrustProxy(options, isCloudflarePeer));
   app.use(clientIpMiddleware(isCloudflarePeer));
   app.use(helmet());
   app.enableCors({

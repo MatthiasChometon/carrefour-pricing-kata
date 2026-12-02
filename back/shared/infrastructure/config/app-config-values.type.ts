@@ -9,8 +9,13 @@ export type AppConfigValues = {
     readonly queryTimeoutMs: number;
   };
   readonly port: number;
-  /** Number of reverse proxies (the BFF) whose X-Forwarded-For is trusted for the client IP. */
+  /**
+   * Hop count of reverse proxies whose X-Forwarded-For is trusted; used only when no proxy range
+   * is configured (neither trustedProxyRanges nor cloudflareIpRanges).
+   */
   readonly trustProxy: number;
+  /** CIDRs of the proxies (the BFF) whose X-Forwarded-For is trusted, hop by hop. */
+  readonly trustedProxyRanges: readonly string[];
   /**
    * Behind Cloudflare: its IP ranges, the only peers trusted as proxies and allowed to name the
    * visitor in CF-Connecting-IP. `undefined` when the API is not behind Cloudflare.

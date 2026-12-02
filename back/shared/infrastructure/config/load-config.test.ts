@@ -24,6 +24,7 @@ describe('loadConfig', () => {
       },
       port: 4010,
       trustProxy: 0,
+      trustedProxyRanges: [],
       cloudflareIpRanges: undefined,
       jwt: { secret: validEnvironment.JWT_SECRET, ttlSeconds: 900 },
       corsOrigins: ['http://localhost:3000'],
@@ -93,6 +94,21 @@ describe('loadConfig', () => {
     expect(() =>
       loadConfig({ ...validEnvironment, TRUST_CF_CONNECTING_IP: 'true', ...overrides }),
     ).toThrow(message);
+  });
+
+  it("reads the BFF's proxy ranges, which replace the hop count", () => {
+    const { values } = loadConfig({
+      ...validEnvironment,
+      TRUSTED_PROXY_RANGES: '10.0.0.0/24, fd00::/64',
+    });
+
+    expect(values.trustedProxyRanges).toEqual(['10.0.0.0/24', 'fd00::/64']);
+    expect(() =>
+      loadConfig({ ...validEnvironment, TRUSTED_PROXY_RANGES: '10.0.0.0/24', TRUST_PROXY: '1' }),
+    ).toThrow(/- TRUSTED_PROXY_RANGES: needs TRUST_PROXY=0/);
+    expect(() => loadConfig({ ...validEnvironment, TRUSTED_PROXY_RANGES: '0.0.0.0/0' })).toThrow(
+      /- TRUSTED_PROXY_RANGES/,
+    );
   });
 
   it('requires a Turnstile secret unless the captcha is explicitly turned off', () => {
