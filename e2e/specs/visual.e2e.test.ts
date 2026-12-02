@@ -52,6 +52,8 @@ for (const [device, viewport] of Object.entries(VIEWPORTS)) {
         test('home page', async ({ page, appShell }) => {
           await appShell.goHome();
           await expect(appShell.roleBadge('pricing_manager')).toBeVisible();
+          // The theme menu loads after hydration behind a disabled placeholder: wait for the real one.
+          await expect(appShell.themeToggle).toBeEnabled();
 
           await expect(page).toHaveScreenshot(`home-${device}-${colorScheme}.png`, {
             fullPage: true,
