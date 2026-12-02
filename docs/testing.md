@@ -86,3 +86,5 @@ Lighthouse uses Playwright's Chromium and runs every page twice: the **desktop p
 
 - `quality`: format, lint, typecheck (all packages, `e2e` included), unit tests, back HTTP end-to-end, build, OpenAPI drift, bundle secret check, audit.
 - `e2e`: in the pinned Playwright container with a Postgres service, `pnpm e2e:build`, `pnpm e2e`, the visual specs, then `pnpm lighthouse`; `front/.next/cache` is cached between runs. Reports are uploaded as the `e2e-reports` artifact.
+
+`.gitlab-ci.yml` runs the same checks on GitLab, split into one job per check; see the README section "GitLab CI".

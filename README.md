@@ -257,6 +257,29 @@ does), or the summary export fails.
 Long runs stay signed in: each virtual user renews its token about 10 minutes after it was issued
 (spread over 3 minutes, a 429 keeps the old token), and the overlay sets `JWT_TTL=3600`.
 
+## GitLab CI
+
+`.gitlab-ci.yml` runs the checks of `.github/workflows/ci.yml` on merge requests and the default
+branch, with the same pnpm scripts: `format`, `lint`, `typecheck`, `audit` (stage `quality`);
+`unit`, `back-e2e` (PostgreSQL 17 service), `build` with the OpenAPI, API types and bundle checks
+(stage `test`); `front-e2e` in the pinned Playwright image (stage `e2e`, reports kept 7 days);
+`containers`, the compose stack and the k6 smoke on `docker:dind` (stage `containers`). That last
+job is **manual**: it needs a privileged runner. Vitest results show in the merge request as JUnit.
+
+No variable is required: the pipeline uses throwaway test values only. These optional CI/CD
+variables (Settings > CI/CD > Variables, masked, protected for the default branch) are read when
+set; production checks stay on whatever is set (no test key is accepted by the images):
+
+| Variable                                            | Job          | Purpose                                                                  |
+| --------------------------------------------------- | ------------ | ------------------------------------------------------------------------ |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY`                    | `containers` | A real Turnstile site key instead of the public placeholder              |
+| `NEXT_PUBLIC_SENTRY_DSN`                            | `build`      | Web browser Sentry DSN, baked into the client bundle                     |
+| `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT` | `build`      | Upload the front source maps to Sentry; without them nothing is uploaded |
+
+`TURNSTILE_SECRET_KEY`, `SENTRY_DSN`, `API_SENTRY_DSN` and the `BIGQUERY_*` settings are runtime
+settings of a deployment, never needed by the pipeline: the tests use fakes and the load overlay
+runs the API with Turnstile off.
+
 ## Demo users
 
 > **Demo only.** These accounts and passwords are public and exist only in the seed, for local
