@@ -2,6 +2,10 @@
 
 Load tests of the API with [k6](https://grafana.com/docs/k6/), run against the compose stack ([ADR 0018](adr/0018-container-images-and-load-test-profile.md)). The scripts live in [`devops/load/`](../devops/load/). The commands are in the [README](../README.md#load-tests).
 
+## Scope: the API, not the BFF
+
+k6 calls the API directly (`BASE_URL`, port 4010 in the compose stack), not the Next.js BFF. The API is the shared, stateful part: every page and every Server Action ends in one of its endpoints, and its budgets are set to leave the BFF the rest of the 1 s navigation budget (table below). The BFF holds no state, so adding containers scales it; its own render time is measured page by page by the Lighthouse run (`pnpm lighthouse`, see [`testing.md`](testing.md)) and the Playwright interaction-latency spec. A k6 scenario through the BFF would also have to drive Server Actions (form posts with an action id that changes at each build), which ties the scripts to a front-end build. That is a deliberate scope decision, not a gap left by accident: if the BFF ever does more than render and forward, a scenario through it is the next step.
+
 ## Budgets
 
 The budgets come from UX research, not from what the code measures today ([`devops/load/budgets.ts`](../devops/load/budgets.ts)). A slower endpoint is a bug: k6 exits with code 99 and the job fails. Loosening a budget is a product decision, not a test fix.
