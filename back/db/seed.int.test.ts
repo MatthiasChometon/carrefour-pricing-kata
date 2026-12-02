@@ -1,8 +1,10 @@
-import type { Pool } from 'pg';
+import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { runSqlFiles } from '../shared/infrastructure/database/run-sql-files.ts';
+import { testDatabaseUrl } from '../shared/infrastructure/testing/test-database-url.ts';
 import { createTestPool } from '../shared/infrastructure/testing/test-pool.ts';
 import { seedDirectory } from './paths.ts';
+import { toSeedInstant } from './testing/to-seed-instant.ts';
 
 type Volumes = {
   categories: number;
@@ -24,8 +26,8 @@ describe('seed', () => {
     await pool.end();
   });
 
-  const countRows = async (sql: string): Promise<number> => {
-    const { rows } = await pool.query<{ count: string }>(sql);
+  const countRows = async (sql: string, values: unknown[] = []): Promise<number> => {
+    const { rows } = await pool.query<{ count: string }>(sql, values);
     return Number(rows[0]?.count);
   };
 
@@ -111,16 +113,20 @@ describe('seed', () => {
   });
 
   it('keeps the summer before the first promotion as an undiscounted reference period', async () => {
-    const discountedBeforeSeptember = await countRows(`
+    const september = await toSeedInstant(pool, '2026-09-01 00:00');
+    const discountedBeforeSeptember = await countRows(
+      `
       select count(*)
       from sale_line_applied_rule as applied
       join sale_line on sale_line.id = applied.sale_line_id
       join sale on sale.id = sale_line.sale_id
-      where sale.sold_at < timestamptz '2026-09-01 00:00 Europe/Paris'
-    `);
-    const summerSales = await countRows(`
-      select count(*) from sale where sold_at < timestamptz '2026-09-01 00:00 Europe/Paris'
-    `);
+      where sale.sold_at < $1
+    `,
+      [september],
+    );
+    const summerSales = await countRows('select count(*) from sale where sold_at < $1', [
+      september,
+    ]);
 
     expect(discountedBeforeSeptember).toBe(0);
     expect(summerSales).toBeGreaterThan(25_000);
@@ -170,10 +176,10 @@ describe('seed', () => {
     `);
 
     expect(Number(rows[0]?.lines)).toBeGreaterThan(0);
-    expect(rows[0]?.first.getTime()).toBeGreaterThanOrEqual(
-      new Date('2026-09-01T08:00:00+02:00').getTime(),
-    );
-    expect(rows[0]?.last.getTime()).toBeLessThan(new Date('2026-09-08T20:00:00+02:00').getTime());
+    const activated = await toSeedInstant(pool, '2026-09-01 08:00');
+    const archived = await toSeedInstant(pool, '2026-09-08 20:00');
+    expect(rows[0]?.first.getTime()).toBeGreaterThanOrEqual(new Date(activated).getTime());
+    expect(rows[0]?.last.getTime()).toBeLessThan(new Date(archived).getTime());
   });
 
   it('fills the daily report statistics from the seeded sales', async () => {
@@ -201,5 +207,18 @@ describe('seed', () => {
       { email: 'analyst@oneprice.example', role: 'data_analyst' },
       { email: 'manager@oneprice.example', role: 'pricing_manager' },
     ]);
+  });
+
+  it('refuses a pinned day of the run in the future and keeps the data loaded', async () => {
+    const pinned = new Pool({
+      connectionString: testDatabaseUrl(),
+      options: '-c oneprice.seed_today=2999-01-01',
+    });
+
+    const seeding = runSqlFiles(pinned, seedDirectory());
+
+    await expect(seeding).rejects.toThrow('oneprice.seed_today (2999-01-01) is after today');
+    await pinned.end();
+    expect(await countRows('select count(*) from sale')).toBe(60_000);
   });
 });
