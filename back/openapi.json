@@ -132,6 +132,885 @@
           "auth"
         ]
       }
+    },
+    "/pricing-rules": {
+      "post": {
+        "operationId": "PricingRuleController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/CreatePercentageRuleDto"
+                  },
+                  {
+                    "$ref": "#/components/schemas/CreateFixedAmountRuleDto"
+                  },
+                  {
+                    "$ref": "#/components/schemas/CreateBuyXGetYRuleDto"
+                  }
+                ],
+                "discriminator": {
+                  "propertyName": "kind",
+                  "mapping": {
+                    "percentage": "#/components/schemas/CreatePercentageRuleDto",
+                    "fixed_amount": "#/components/schemas/CreateFixedAmountRuleDto",
+                    "buy_x_get_y": "#/components/schemas/CreateBuyXGetYRuleDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created as a draft; `Location` points to the new rule.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/PercentageRuleResponseDto"
+                    },
+                    {
+                      "$ref": "#/components/schemas/FixedAmountRuleResponseDto"
+                    },
+                    {
+                      "$ref": "#/components/schemas/BuyXGetYRuleResponseDto"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "kind",
+                    "mapping": {
+                      "percentage": "#/components/schemas/PercentageRuleResponseDto",
+                      "fixed_amount": "#/components/schemas/FixedAmountRuleResponseDto",
+                      "buy_x_get_y": "#/components/schemas/BuyXGetYRuleResponseDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed body, unknown field or field of another kind.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Requires: pricing_manager.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A value breaks a business rule, or the target or segment does not exist.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "pricing-rules"
+        ]
+      },
+      "get": {
+        "operationId": "PricingRuleController_list",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "active",
+              "type": "string",
+              "enum": [
+                "draft",
+                "active",
+                "archived"
+              ]
+            }
+          },
+          {
+            "name": "kind",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "percentage",
+              "type": "string",
+              "enum": [
+                "percentage",
+                "fixed_amount",
+                "buy_x_get_y"
+              ]
+            }
+          },
+          {
+            "name": "productId",
+            "required": false,
+            "in": "query",
+            "description": "Rules targeting this product.",
+            "schema": {
+              "maximum": 9007199254740991,
+              "example": 12,
+              "type": "number"
+            }
+          },
+          {
+            "name": "categoryId",
+            "required": false,
+            "in": "query",
+            "description": "Rules targeting this category.",
+            "schema": {
+              "maximum": 32767,
+              "example": 3,
+              "type": "number"
+            }
+          },
+          {
+            "name": "segmentCode",
+            "required": false,
+            "in": "query",
+            "description": "Rules restricted to this customer segment.",
+            "schema": {
+              "example": "loyalty",
+              "type": "string"
+            }
+          },
+          {
+            "name": "activeAt",
+            "required": false,
+            "in": "query",
+            "description": "Only the rules in force at this instant: active, within their validity period and, when they have time windows, within one of them (Europe/Paris).",
+            "schema": {
+              "example": "2026-10-03T18:30:00+02:00",
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "example": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PricingRulePageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid filter or page.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Requires: pricing_manager, data_analyst.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "pricing-rules"
+        ]
+      }
+    },
+    "/pricing-rules/{id}": {
+      "get": {
+        "operationId": "PricingRuleController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "example": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/PercentageRuleResponseDto"
+                    },
+                    {
+                      "$ref": "#/components/schemas/FixedAmountRuleResponseDto"
+                    },
+                    {
+                      "$ref": "#/components/schemas/BuyXGetYRuleResponseDto"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "kind",
+                    "mapping": {
+                      "percentage": "#/components/schemas/PercentageRuleResponseDto",
+                      "fixed_amount": "#/components/schemas/FixedAmountRuleResponseDto",
+                      "buy_x_get_y": "#/components/schemas/BuyXGetYRuleResponseDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid id.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Requires: pricing_manager, data_analyst.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such rule.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "pricing-rules"
+        ]
+      },
+      "patch": {
+        "operationId": "PricingRuleController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "example": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/UpdatePricingRuleBaseDto"
+                  },
+                  {
+                    "$ref": "#/components/schemas/UpdatePercentageRuleDto"
+                  },
+                  {
+                    "$ref": "#/components/schemas/UpdateFixedAmountRuleDto"
+                  },
+                  {
+                    "$ref": "#/components/schemas/UpdateBuyXGetYRuleDto"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The rule at its next version.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/PercentageRuleResponseDto"
+                    },
+                    {
+                      "$ref": "#/components/schemas/FixedAmountRuleResponseDto"
+                    },
+                    {
+                      "$ref": "#/components/schemas/BuyXGetYRuleResponseDto"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "kind",
+                    "mapping": {
+                      "percentage": "#/components/schemas/PercentageRuleResponseDto",
+                      "fixed_amount": "#/components/schemas/FixedAmountRuleResponseDto",
+                      "buy_x_get_y": "#/components/schemas/BuyXGetYRuleResponseDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed body, missing version, unknown field or field of another kind.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Requires: pricing_manager.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such rule.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The rule is archived, or changed since `version` was read.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A value breaks a business rule, or the target or segment does not exist.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "pricing-rules"
+        ]
+      },
+      "delete": {
+        "operationId": "PricingRuleController_delete",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "example": 1
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The unused draft is gone."
+          },
+          "400": {
+            "description": "Invalid id.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Requires: pricing_manager.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such rule.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Only a draft no sale used can be deleted: archive it instead (ADR 0012).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "pricing-rules"
+        ]
+      }
+    },
+    "/pricing-rules/{id}/activate": {
+      "post": {
+        "operationId": "PricingRuleController_activate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "example": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePricingRuleStatusDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The rule, now active.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/PercentageRuleResponseDto"
+                    },
+                    {
+                      "$ref": "#/components/schemas/FixedAmountRuleResponseDto"
+                    },
+                    {
+                      "$ref": "#/components/schemas/BuyXGetYRuleResponseDto"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "kind",
+                    "mapping": {
+                      "percentage": "#/components/schemas/PercentageRuleResponseDto",
+                      "fixed_amount": "#/components/schemas/FixedAmountRuleResponseDto",
+                      "buy_x_get_y": "#/components/schemas/BuyXGetYRuleResponseDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid id or version.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Requires: pricing_manager.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such rule.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Only a draft can be activated, at the `version` last read.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The end of validity of the rule is already past (pricing_rule_expired).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "pricing-rules"
+        ]
+      }
+    },
+    "/pricing-rules/{id}/archive": {
+      "post": {
+        "operationId": "PricingRuleController_archive",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "example": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePricingRuleStatusDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The rule, now archived.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/PercentageRuleResponseDto"
+                    },
+                    {
+                      "$ref": "#/components/schemas/FixedAmountRuleResponseDto"
+                    },
+                    {
+                      "$ref": "#/components/schemas/BuyXGetYRuleResponseDto"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "kind",
+                    "mapping": {
+                      "percentage": "#/components/schemas/PercentageRuleResponseDto",
+                      "fixed_amount": "#/components/schemas/FixedAmountRuleResponseDto",
+                      "buy_x_get_y": "#/components/schemas/BuyXGetYRuleResponseDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid id or version.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Requires: pricing_manager.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such rule.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The rule is already archived, or changed since `version` was read.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "pricing-rules"
+        ]
+      }
     }
   },
   "info": {
@@ -272,6 +1151,993 @@
           "accessToken",
           "tokenType",
           "expiresIn"
+        ]
+      },
+      "TimeWindowDto": {
+        "type": "object",
+        "properties": {
+          "isoWeekday": {
+            "type": "number",
+            "description": "ISO weekday: 1 = Monday .. 7 = Sunday.",
+            "example": 6
+          },
+          "startsAt": {
+            "type": "string",
+            "description": "Europe/Paris wall-clock time, HH:MM.",
+            "example": "17:00"
+          },
+          "endsAt": {
+            "type": "string",
+            "description": "Europe/Paris wall-clock time, HH:MM, exclusive; 24:00 ends the day.",
+            "example": "19:00"
+          }
+        },
+        "required": [
+          "isoWeekday",
+          "startsAt",
+          "endsAt"
+        ]
+      },
+      "PercentageRuleResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number",
+            "example": 31
+          },
+          "name": {
+            "type": "string",
+            "example": "Coffee -10 % on Saturday evenings"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true,
+            "example": "Loyalty week"
+          },
+          "productId": {
+            "type": "number",
+            "nullable": true,
+            "example": 12
+          },
+          "categoryId": {
+            "type": "number",
+            "nullable": true,
+            "example": null
+          },
+          "segmentCode": {
+            "type": "string",
+            "nullable": true,
+            "example": "loyalty"
+          },
+          "validFrom": {
+            "type": "string",
+            "example": "2026-09-30T22:00:00.000Z"
+          },
+          "validUntil": {
+            "type": "string",
+            "nullable": true,
+            "example": "2026-10-31T23:00:00.000Z"
+          },
+          "priority": {
+            "type": "number",
+            "example": 50
+          },
+          "stackable": {
+            "type": "boolean",
+            "example": false
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "active",
+              "archived"
+            ],
+            "example": "draft"
+          },
+          "version": {
+            "type": "number",
+            "description": "Send it back in PATCH requests.",
+            "example": 1
+          },
+          "timeWindows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TimeWindowDto"
+            }
+          },
+          "createdAt": {
+            "type": "string",
+            "example": "2026-09-01T08:00:00.000Z"
+          },
+          "updatedAt": {
+            "type": "string",
+            "example": "2026-09-01T08:00:00.000Z"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "percentage"
+            ]
+          },
+          "percentageOff": {
+            "type": "number",
+            "example": 10
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "productId",
+          "categoryId",
+          "segmentCode",
+          "validFrom",
+          "validUntil",
+          "priority",
+          "stackable",
+          "status",
+          "version",
+          "timeWindows",
+          "createdAt",
+          "updatedAt",
+          "kind",
+          "percentageOff"
+        ]
+      },
+      "FixedAmountRuleResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number",
+            "example": 31
+          },
+          "name": {
+            "type": "string",
+            "example": "Coffee -10 % on Saturday evenings"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true,
+            "example": "Loyalty week"
+          },
+          "productId": {
+            "type": "number",
+            "nullable": true,
+            "example": 12
+          },
+          "categoryId": {
+            "type": "number",
+            "nullable": true,
+            "example": null
+          },
+          "segmentCode": {
+            "type": "string",
+            "nullable": true,
+            "example": "loyalty"
+          },
+          "validFrom": {
+            "type": "string",
+            "example": "2026-09-30T22:00:00.000Z"
+          },
+          "validUntil": {
+            "type": "string",
+            "nullable": true,
+            "example": "2026-10-31T23:00:00.000Z"
+          },
+          "priority": {
+            "type": "number",
+            "example": 50
+          },
+          "stackable": {
+            "type": "boolean",
+            "example": false
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "active",
+              "archived"
+            ],
+            "example": "draft"
+          },
+          "version": {
+            "type": "number",
+            "description": "Send it back in PATCH requests.",
+            "example": 1
+          },
+          "timeWindows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TimeWindowDto"
+            }
+          },
+          "createdAt": {
+            "type": "string",
+            "example": "2026-09-01T08:00:00.000Z"
+          },
+          "updatedAt": {
+            "type": "string",
+            "example": "2026-09-01T08:00:00.000Z"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "fixed_amount"
+            ]
+          },
+          "amountOffCents": {
+            "type": "number",
+            "example": 150
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "productId",
+          "categoryId",
+          "segmentCode",
+          "validFrom",
+          "validUntil",
+          "priority",
+          "stackable",
+          "status",
+          "version",
+          "timeWindows",
+          "createdAt",
+          "updatedAt",
+          "kind",
+          "amountOffCents"
+        ]
+      },
+      "BuyXGetYRuleResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number",
+            "example": 31
+          },
+          "name": {
+            "type": "string",
+            "example": "Coffee -10 % on Saturday evenings"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true,
+            "example": "Loyalty week"
+          },
+          "productId": {
+            "type": "number",
+            "nullable": true,
+            "example": 12
+          },
+          "categoryId": {
+            "type": "number",
+            "nullable": true,
+            "example": null
+          },
+          "segmentCode": {
+            "type": "string",
+            "nullable": true,
+            "example": "loyalty"
+          },
+          "validFrom": {
+            "type": "string",
+            "example": "2026-09-30T22:00:00.000Z"
+          },
+          "validUntil": {
+            "type": "string",
+            "nullable": true,
+            "example": "2026-10-31T23:00:00.000Z"
+          },
+          "priority": {
+            "type": "number",
+            "example": 50
+          },
+          "stackable": {
+            "type": "boolean",
+            "example": false
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "active",
+              "archived"
+            ],
+            "example": "draft"
+          },
+          "version": {
+            "type": "number",
+            "description": "Send it back in PATCH requests.",
+            "example": 1
+          },
+          "timeWindows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TimeWindowDto"
+            }
+          },
+          "createdAt": {
+            "type": "string",
+            "example": "2026-09-01T08:00:00.000Z"
+          },
+          "updatedAt": {
+            "type": "string",
+            "example": "2026-09-01T08:00:00.000Z"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "buy_x_get_y"
+            ]
+          },
+          "buyQuantity": {
+            "type": "number",
+            "example": 2
+          },
+          "getQuantity": {
+            "type": "number",
+            "example": 1
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "productId",
+          "categoryId",
+          "segmentCode",
+          "validFrom",
+          "validUntil",
+          "priority",
+          "stackable",
+          "status",
+          "version",
+          "timeWindows",
+          "createdAt",
+          "updatedAt",
+          "kind",
+          "buyQuantity",
+          "getQuantity"
+        ]
+      },
+      "CreatePercentageRuleDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Coffee -10 % on Saturday evenings",
+            "maxLength": 120
+          },
+          "description": {
+            "type": "string",
+            "example": "Loyalty week",
+            "maxLength": 1000,
+            "nullable": true
+          },
+          "productId": {
+            "type": "number",
+            "nullable": true,
+            "maximum": 9007199254740991,
+            "description": "Targeted product; exactly one of productId and categoryId.",
+            "example": 12
+          },
+          "categoryId": {
+            "type": "number",
+            "nullable": true,
+            "maximum": 32767,
+            "description": "Targeted category; exactly one of productId and categoryId.",
+            "example": 3
+          },
+          "segmentCode": {
+            "type": "string",
+            "description": "Restricts the rule to one customer segment; absent means every customer.",
+            "example": "loyalty",
+            "nullable": true
+          },
+          "validFrom": {
+            "type": "string",
+            "description": "Start of validity, inclusive.",
+            "example": "2026-10-01T00:00:00+02:00"
+          },
+          "validUntil": {
+            "type": "string",
+            "description": "End of validity, exclusive; absent means open-ended.",
+            "example": "2026-11-01T00:00:00+01:00",
+            "nullable": true
+          },
+          "priority": {
+            "type": "number",
+            "description": "Higher wins between competing rules.",
+            "minimum": 0,
+            "maximum": 1000,
+            "default": 0,
+            "example": 50
+          },
+          "stackable": {
+            "type": "boolean",
+            "default": false,
+            "example": false
+          },
+          "timeWindows": {
+            "description": "Weekly slots (Europe/Paris) the rule is limited to; none means at any time.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TimeWindowDto"
+            }
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "percentage"
+            ]
+          },
+          "percentageOff": {
+            "type": "number",
+            "description": "In ]0, 100], at most 2 decimals.",
+            "example": 10
+          }
+        },
+        "required": [
+          "name",
+          "validFrom",
+          "kind",
+          "percentageOff"
+        ]
+      },
+      "CreateFixedAmountRuleDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Coffee -10 % on Saturday evenings",
+            "maxLength": 120
+          },
+          "description": {
+            "type": "string",
+            "example": "Loyalty week",
+            "maxLength": 1000,
+            "nullable": true
+          },
+          "productId": {
+            "type": "number",
+            "nullable": true,
+            "maximum": 9007199254740991,
+            "description": "Targeted product; exactly one of productId and categoryId.",
+            "example": 12
+          },
+          "categoryId": {
+            "type": "number",
+            "nullable": true,
+            "maximum": 32767,
+            "description": "Targeted category; exactly one of productId and categoryId.",
+            "example": 3
+          },
+          "segmentCode": {
+            "type": "string",
+            "description": "Restricts the rule to one customer segment; absent means every customer.",
+            "example": "loyalty",
+            "nullable": true
+          },
+          "validFrom": {
+            "type": "string",
+            "description": "Start of validity, inclusive.",
+            "example": "2026-10-01T00:00:00+02:00"
+          },
+          "validUntil": {
+            "type": "string",
+            "description": "End of validity, exclusive; absent means open-ended.",
+            "example": "2026-11-01T00:00:00+01:00",
+            "nullable": true
+          },
+          "priority": {
+            "type": "number",
+            "description": "Higher wins between competing rules.",
+            "minimum": 0,
+            "maximum": 1000,
+            "default": 0,
+            "example": 50
+          },
+          "stackable": {
+            "type": "boolean",
+            "default": false,
+            "example": false
+          },
+          "timeWindows": {
+            "description": "Weekly slots (Europe/Paris) the rule is limited to; none means at any time.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TimeWindowDto"
+            }
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "fixed_amount"
+            ]
+          },
+          "amountOffCents": {
+            "type": "number",
+            "description": "Whole number of cents, greater than 0.",
+            "example": 150
+          }
+        },
+        "required": [
+          "name",
+          "validFrom",
+          "kind",
+          "amountOffCents"
+        ]
+      },
+      "CreateBuyXGetYRuleDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Coffee -10 % on Saturday evenings",
+            "maxLength": 120
+          },
+          "description": {
+            "type": "string",
+            "example": "Loyalty week",
+            "maxLength": 1000,
+            "nullable": true
+          },
+          "productId": {
+            "type": "number",
+            "nullable": true,
+            "maximum": 9007199254740991,
+            "description": "Targeted product; exactly one of productId and categoryId.",
+            "example": 12
+          },
+          "categoryId": {
+            "type": "number",
+            "nullable": true,
+            "maximum": 32767,
+            "description": "Targeted category; exactly one of productId and categoryId.",
+            "example": 3
+          },
+          "segmentCode": {
+            "type": "string",
+            "description": "Restricts the rule to one customer segment; absent means every customer.",
+            "example": "loyalty",
+            "nullable": true
+          },
+          "validFrom": {
+            "type": "string",
+            "description": "Start of validity, inclusive.",
+            "example": "2026-10-01T00:00:00+02:00"
+          },
+          "validUntil": {
+            "type": "string",
+            "description": "End of validity, exclusive; absent means open-ended.",
+            "example": "2026-11-01T00:00:00+01:00",
+            "nullable": true
+          },
+          "priority": {
+            "type": "number",
+            "description": "Higher wins between competing rules.",
+            "minimum": 0,
+            "maximum": 1000,
+            "default": 0,
+            "example": 50
+          },
+          "stackable": {
+            "type": "boolean",
+            "default": false,
+            "example": false
+          },
+          "timeWindows": {
+            "description": "Weekly slots (Europe/Paris) the rule is limited to; none means at any time.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TimeWindowDto"
+            }
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "buy_x_get_y"
+            ]
+          },
+          "buyQuantity": {
+            "type": "number",
+            "description": "Units to buy, at least 1.",
+            "example": 2
+          },
+          "getQuantity": {
+            "type": "number",
+            "description": "Units offered on top, at least 1.",
+            "example": 1
+          }
+        },
+        "required": [
+          "name",
+          "validFrom",
+          "kind",
+          "buyQuantity",
+          "getQuantity"
+        ]
+      },
+      "UpdatePricingRuleBaseDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "description": "The version last read; 409 if the rule changed since.",
+            "example": 1
+          },
+          "name": {
+            "type": "string",
+            "example": "Coffee -15 % on Saturday evenings",
+            "maxLength": 120
+          },
+          "description": {
+            "type": "string",
+            "example": "Loyalty week, extended",
+            "maxLength": 1000,
+            "nullable": true
+          },
+          "productId": {
+            "type": "number",
+            "nullable": true,
+            "maximum": 9007199254740991,
+            "description": "Retargets the rule to this product.",
+            "example": 12
+          },
+          "categoryId": {
+            "type": "number",
+            "nullable": true,
+            "maximum": 32767,
+            "description": "Retargets the rule to this category.",
+            "example": 3
+          },
+          "segmentCode": {
+            "type": "string",
+            "example": "pass",
+            "nullable": true
+          },
+          "validFrom": {
+            "type": "string",
+            "example": "2026-10-01T00:00:00+02:00"
+          },
+          "validUntil": {
+            "type": "string",
+            "example": "2026-11-15T00:00:00+01:00",
+            "nullable": true
+          },
+          "priority": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000,
+            "example": 80
+          },
+          "stackable": {
+            "type": "boolean",
+            "example": true
+          },
+          "timeWindows": {
+            "description": "Replaces every window; [] clears.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TimeWindowDto"
+            }
+          }
+        },
+        "required": [
+          "version"
+        ]
+      },
+      "UpdatePercentageRuleDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "description": "The version last read; 409 if the rule changed since.",
+            "example": 1
+          },
+          "name": {
+            "type": "string",
+            "example": "Coffee -15 % on Saturday evenings",
+            "maxLength": 120
+          },
+          "description": {
+            "type": "string",
+            "example": "Loyalty week, extended",
+            "maxLength": 1000,
+            "nullable": true
+          },
+          "productId": {
+            "type": "number",
+            "nullable": true,
+            "maximum": 9007199254740991,
+            "description": "Retargets the rule to this product.",
+            "example": 12
+          },
+          "categoryId": {
+            "type": "number",
+            "nullable": true,
+            "maximum": 32767,
+            "description": "Retargets the rule to this category.",
+            "example": 3
+          },
+          "segmentCode": {
+            "type": "string",
+            "example": "pass",
+            "nullable": true
+          },
+          "validFrom": {
+            "type": "string",
+            "example": "2026-10-01T00:00:00+02:00"
+          },
+          "validUntil": {
+            "type": "string",
+            "example": "2026-11-15T00:00:00+01:00",
+            "nullable": true
+          },
+          "priority": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000,
+            "example": 80
+          },
+          "stackable": {
+            "type": "boolean",
+            "example": true
+          },
+          "timeWindows": {
+            "description": "Replaces every window; [] clears.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TimeWindowDto"
+            }
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "percentage"
+            ]
+          },
+          "percentageOff": {
+            "type": "number",
+            "example": 15
+          }
+        },
+        "required": [
+          "version",
+          "kind",
+          "percentageOff"
+        ]
+      },
+      "UpdateFixedAmountRuleDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "description": "The version last read; 409 if the rule changed since.",
+            "example": 1
+          },
+          "name": {
+            "type": "string",
+            "example": "Coffee -15 % on Saturday evenings",
+            "maxLength": 120
+          },
+          "description": {
+            "type": "string",
+            "example": "Loyalty week, extended",
+            "maxLength": 1000,
+            "nullable": true
+          },
+          "productId": {
+            "type": "number",
+            "nullable": true,
+            "maximum": 9007199254740991,
+            "description": "Retargets the rule to this product.",
+            "example": 12
+          },
+          "categoryId": {
+            "type": "number",
+            "nullable": true,
+            "maximum": 32767,
+            "description": "Retargets the rule to this category.",
+            "example": 3
+          },
+          "segmentCode": {
+            "type": "string",
+            "example": "pass",
+            "nullable": true
+          },
+          "validFrom": {
+            "type": "string",
+            "example": "2026-10-01T00:00:00+02:00"
+          },
+          "validUntil": {
+            "type": "string",
+            "example": "2026-11-15T00:00:00+01:00",
+            "nullable": true
+          },
+          "priority": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000,
+            "example": 80
+          },
+          "stackable": {
+            "type": "boolean",
+            "example": true
+          },
+          "timeWindows": {
+            "description": "Replaces every window; [] clears.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TimeWindowDto"
+            }
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "fixed_amount"
+            ]
+          },
+          "amountOffCents": {
+            "type": "number",
+            "example": 200
+          }
+        },
+        "required": [
+          "version",
+          "kind",
+          "amountOffCents"
+        ]
+      },
+      "UpdateBuyXGetYRuleDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "description": "The version last read; 409 if the rule changed since.",
+            "example": 1
+          },
+          "name": {
+            "type": "string",
+            "example": "Coffee -15 % on Saturday evenings",
+            "maxLength": 120
+          },
+          "description": {
+            "type": "string",
+            "example": "Loyalty week, extended",
+            "maxLength": 1000,
+            "nullable": true
+          },
+          "productId": {
+            "type": "number",
+            "nullable": true,
+            "maximum": 9007199254740991,
+            "description": "Retargets the rule to this product.",
+            "example": 12
+          },
+          "categoryId": {
+            "type": "number",
+            "nullable": true,
+            "maximum": 32767,
+            "description": "Retargets the rule to this category.",
+            "example": 3
+          },
+          "segmentCode": {
+            "type": "string",
+            "example": "pass",
+            "nullable": true
+          },
+          "validFrom": {
+            "type": "string",
+            "example": "2026-10-01T00:00:00+02:00"
+          },
+          "validUntil": {
+            "type": "string",
+            "example": "2026-11-15T00:00:00+01:00",
+            "nullable": true
+          },
+          "priority": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000,
+            "example": 80
+          },
+          "stackable": {
+            "type": "boolean",
+            "example": true
+          },
+          "timeWindows": {
+            "description": "Replaces every window; [] clears.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TimeWindowDto"
+            }
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "buy_x_get_y"
+            ]
+          },
+          "buyQuantity": {
+            "type": "number",
+            "example": 3
+          },
+          "getQuantity": {
+            "type": "number",
+            "example": 1
+          }
+        },
+        "required": [
+          "version",
+          "kind",
+          "buyQuantity",
+          "getQuantity"
+        ]
+      },
+      "PricingRulePageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/PercentageRuleResponseDto"
+                },
+                {
+                  "$ref": "#/components/schemas/FixedAmountRuleResponseDto"
+                },
+                {
+                  "$ref": "#/components/schemas/BuyXGetYRuleResponseDto"
+                }
+              ],
+              "discriminator": {
+                "propertyName": "kind",
+                "mapping": {
+                  "percentage": "#/components/schemas/PercentageRuleResponseDto",
+                  "fixed_amount": "#/components/schemas/FixedAmountRuleResponseDto",
+                  "buy_x_get_y": "#/components/schemas/BuyXGetYRuleResponseDto"
+                }
+              }
+            }
+          },
+          "page": {
+            "type": "number",
+            "example": 1
+          },
+          "pageSize": {
+            "type": "number",
+            "example": 20
+          },
+          "total": {
+            "type": "number",
+            "description": "Rules matching the filters, all pages together.",
+            "example": 30
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "total"
+        ]
+      },
+      "ChangePricingRuleStatusDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "description": "The version last read; 409 if the rule changed since.",
+            "example": 1
+          }
+        },
+        "required": [
+          "version"
         ]
       }
     }

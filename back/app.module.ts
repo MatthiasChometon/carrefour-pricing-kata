@@ -5,6 +5,7 @@ import { LoggerModule } from 'nestjs-pino';
 import { LOGIN_THROTTLERS } from './auth/application/auth-rate-limit.constants.ts';
 import { AuthModule } from './auth/module.ts';
 import { HealthModule } from './health/module.ts';
+import { PricingRuleModule } from './pricing-rule/module.ts';
 import { pinoHttpOptions } from './shared/application/http/logging/pino-http-options.ts';
 import { AppThrottlerGuard } from './shared/application/http/security/app-throttler.guard.ts';
 import { DEFAULT_RATE_LIMIT } from './shared/application/http/security/http-security.constants.ts';
@@ -34,6 +35,7 @@ export class AppModule {
         DatabaseModule,
         HealthModule,
         AuthModule,
+        PricingRuleModule,
       ],
       providers: [{ provide: APP_GUARD, useClass: AppThrottlerGuard }],
     };

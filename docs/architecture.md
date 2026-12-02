@@ -50,7 +50,7 @@ Each significant choice is recorded as an **Architecture Decision Record** in [`
 | **PostgreSQL, hand-written SQL, no ORM**                       | `pg` driver, parameterised SQL in repositories — [ADR-0003](adr/0003-hand-written-sql-no-orm.md)                        |
 | JWT authentication, error-handling middleware, Swagger/OpenAPI | §9 Security, §9 Errors, `/docs`                                                                                         |
 | Unit **and** integration tests                                 | §9 Testing strategy                                                                                                     |
-| SQL setup scripts, README, optimisation explained              | `back/db/`, [`docs/data-model.md`](data-model.md), [`docs/sql-optimisation.md`](sql-optimisation.md) _(planned)_        |
+| SQL setup scripts, README, optimisation explained              | `back/db/`, [`docs/data-model.md`](data-model.md), [`docs/sql-optimisation.md`](sql-optimisation.md)                    |
 
 Chosen constraints (not imposed): TypeScript strict, pnpm monorepo, Next.js front-end (the Good Price job description asks for React), Docker for every dependency.
 
@@ -93,6 +93,7 @@ _The checkout and BigQuery are outside the kata's scope: the checkout is simulat
 | Two roles, a browser front-end                        | JWT with roles; the front is a BFF that keeps the token in an httpOnly cookie                           | [0008](adr/0008-jwt-roles-and-bff.md)                  |
 | Errors must be consistent and useful                  | One global exception filter answering RFC 9457 `application/problem+json`                               | [0009](adr/0009-problem-details-errors.md)             |
 | Accessible, fast back-office UI                       | Next.js App Router + shadcn/ui on Radix primitives + Tailwind CSS                                       | [0010](adr/0010-nextjs-and-shadcn-ui.md)               |
+| Sales must keep pointing at their rule                | Hard-delete only a draft no sale refers to; anything else is archived                                   | [0012](adr/0012-delete-only-unused-drafts.md)          |
 
 ## 5. Building blocks — C4 levels 2 and 3
 
@@ -139,8 +140,8 @@ flowchart LR
     subgraph api["Pricing API"]
         direction TB
         subgraph rule["pricing-rule"]
-            rc["RulesController<br/><i>CRUD, archive</i>"]
-            ruc["Use cases<br/><i>create, update, archive, list</i>"]
+            rc["RulesController<br/><i>CRUD, activate, archive</i>"]
+            ruc["Use cases<br/><i>create, get, list, update,<br/>change status, delete</i>"]
             rr["PgPricingRuleRepository"]
         end
         subgraph quote["quote"]
@@ -185,14 +186,14 @@ flowchart LR
 
 _Colours match the layers of §5.3: **blue** = application (HTTP edge), **yellow** = domain (pure business code), **grey** = infrastructure (PostgreSQL adapters)._
 
-| Slice          | Responsibility                                                                | Endpoints                                                                                    |
-| -------------- | ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `pricing-rule` | US1 — lifecycle of a rule (draft → active → archived), validation, versioning | `GET/POST /pricing-rules`, `GET/PATCH /pricing-rules/:id`, `POST /pricing-rules/:id/archive` |
-| `quote`        | Price a basket for a segment at an instant, explain which rules applied       | `POST /quotes`                                                                               |
-| `report`       | US2 — effectiveness per rule, top/flop, daily trend                           | `GET /reports/...`                                                                           |
-| `auth`         | Issue JWTs, guard every route by role                                         | `POST /auth/token`                                                                           |
-| `health`       | Liveness and readiness probes                                                 | `GET /health/live`, `GET /health/ready`                                                      |
-| `shared`       | Cross-cutting: DB pool, migrations, config, error filter, HTTP bootstrap      | —                                                                                            |
+| Slice          | Responsibility                                                                | Endpoints                                                                                                                                                                                                               |
+| -------------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pricing-rule` | US1 — lifecycle of a rule (draft → active → archived), validation, versioning | `GET/POST /pricing-rules`, `GET/PATCH/DELETE /pricing-rules/:id` (delete: unused drafts only, [ADR 0012](adr/0012-delete-only-unused-drafts.md)), `POST /pricing-rules/:id/activate`, `POST /pricing-rules/:id/archive` |
+| `quote`        | Price a basket for a segment at an instant, explain which rules applied       | `POST /quotes`                                                                                                                                                                                                          |
+| `report`       | US2 — effectiveness per rule, top/flop, daily trend                           | `GET /reports/...`                                                                                                                                                                                                      |
+| `auth`         | Issue JWTs, guard every route by role                                         | `POST /auth/token`                                                                                                                                                                                                      |
+| `health`       | Liveness and readiness probes                                                 | `GET /health/live`, `GET /health/ready`                                                                                                                                                                                 |
+| `shared`       | Cross-cutting: DB pool, migrations, config, error filter, HTTP bootstrap      | —                                                                                                                                                                                                                       |
 
 ### 5.3 Inside a slice — the dependency rule (level 4)
 
@@ -241,7 +242,7 @@ sequenceDiagram
     autonumber
     participant M as 👤 Pricing manager
     participant F as Next.js (BFF)
-    participant A as API — RulesController
+    participant A as API — PricingRuleController
     participant U as CreatePricingRule (domain)
     participant R as PgPricingRuleRepository
     participant D as PostgreSQL
@@ -249,20 +250,23 @@ sequenceDiagram
     M->>F: Submits the form
     F->>F: zod validation (same rules as the API)
     F->>A: POST /pricing-rules + Bearer JWT (from httpOnly cookie)
-    A->>A: JwtGuard → RolesGuard(pricing_manager) → ValidationPipe
-    A->>U: execute(command, actor)
-    U->>U: Builds a PricingRule (invariants: target, kind values, period)
-    U->>R: save(rule)
-    R->>D: Transaction: set_config(oneprice.actor), INSERT … RETURNING
-    D-->>D: CHECK constraints + audit trigger writes audit_log
+    A->>A: AppThrottlerGuard → JwtGuard → RolesGuard(pricing_manager)
+    A->>A: DiscriminatedBodyPipe('kind') → CreatePricingRuleDto, @Actor() = JWT subject
+    A->>U: execute(toDefinitionInput(body), actor)
+    U->>U: definePricingRule (invariants: target, kind values, period, windows)
+    U->>R: create(definition, actor)
+    R->>D: inAuditedTransaction: begin, set_config(oneprice.actor)
+    R->>D: INSERT pricing_rule … RETURNING id, INSERT pricing_rule_time_window
+    D-->>D: CHECK and foreign keys + audit_row_change() writes audit_log
+    R->>D: SELECT the rule back (mustFind), commit
     D-->>R: row
     R-->>U: PricingRule
     U-->>A: PricingRule
-    A-->>F: 201 Created + Location
+    A-->>F: 201 Created + Location (toPricingRuleResponse)
     F-->>M: Redirect to the rule, toast announced (aria-live)
 ```
 
-If anything fails, the error travels back as a typed domain error or a PostgreSQL error code, and the global filter turns it into `application/problem+json` (§9).
+If anything fails, the transaction is rolled back, the error travels back as a typed domain error or a PostgreSQL error code, and the global `ProblemDetailsFilter` turns it into `application/problem+json` (§9).
 
 ### 6.2 The checkout prices a basket
 
@@ -451,7 +455,8 @@ flowchart TB
 
 - Tests describe behaviour (Arrange / Act / Assert), never implementation details.
 - Builders, fixtures and harnesses live in a `testing/` folder of each slice — never next to production code.
-- Each acceptance criterion of [`docs/acceptance-criteria.md`](acceptance-criteria.md) _(planned)_ links to the test that proves it.
+- File suffixes pick the runner: `*.test.ts` are unit tests (`pnpm test`, no database); `*.int.test.ts` are integration tests of an adapter against PostgreSQL without HTTP (repositories, migrations, constraints, triggers) and `*.e2e.test.ts` go through the HTTP app. Both of the latter run with `pnpm --filter @oneprice/back test:e2e` (`vitest.config.e2e.mts`) on the dedicated test database, one file at a time.
+- Each acceptance criterion of [`docs/acceptance-criteria.md`](acceptance-criteria.md) links to the test that proves it.
 
 ## 10. Quality requirements
 

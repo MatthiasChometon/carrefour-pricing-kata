@@ -7,7 +7,7 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['**/*.test.ts'],
-    exclude: ['**/*.e2e.test.ts', 'node_modules/**', 'dist/**'],
+    exclude: ['**/*.e2e.test.ts', '**/*.int.test.ts', 'node_modules/**', 'dist/**'],
     execArgv: ['--max-old-space-size=512'],
     maxWorkers: 4,
   },

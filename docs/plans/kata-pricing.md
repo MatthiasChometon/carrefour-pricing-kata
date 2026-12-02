@@ -73,7 +73,7 @@ Good Price team, head-office tool “OnePrice”: a **pricing manager** sets up 
 - [x] L1 — Monorepo foundation: pnpm, TS, ESLint (layer rules), Prettier, Vitest, Postgres compose, CI, README skeleton.
 - [x] L2 — Database: SQL migrations (schema, constraints, indexes, audit trigger), runner, realistic seed, test database.
 - [x] L3 — Back foundation: config validation, pg pool, problem+json filter, logs, health, Swagger, JWT auth + roles, security.
-- [ ] L4 — US1 rules CRUD: domain + use cases (TDD), SQL repository, controllers + DTOs, Supertest e2e.
+- [x] L4 — US1 rules CRUD: domain + use cases (TDD), SQL repository, controllers + DTOs, Supertest e2e.
 - [ ] L5 — Price engine `quotes`: SQL candidate selection, conflict resolution in the domain, time windows, segments, e2e.
 - [ ] L6 — US2 reports: views + materialized view + refresh function, endpoints, documented `EXPLAIN ANALYZE`.
 - [ ] L7 — Front foundation: Next 16 + shadcn/ui + i18n + BFF auth + OpenAPI types.
