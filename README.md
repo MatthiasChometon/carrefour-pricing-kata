@@ -109,7 +109,8 @@ Set in `back/.env` ([ADR 0015](docs/adr/0015-sentry-turnstile-cloudflare.md)); `
 
 | Variable                                | Default                              | Purpose                                                                                                         |
 | --------------------------------------- | ------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
-| `TRUST_PROXY`                           | `0`                                  | Proxy hops in front of the API whose `X-Forwarded-For` is believed                                              |
+| `TRUST_PROXY`                           | `0`                                  | Legacy proxy hop count, only without ranges (refused with `TRUSTED_PROXY_RANGES` or `TRUST_CF_CONNECTING_IP`)   |
+| `TRUSTED_PROXY_RANGES`                  | empty                                | Comma separated CIDRs of the BFF's egress addresses, whose `X-Forwarded-For` is believed hop by hop             |
 | `TRUST_CF_CONNECTING_IP`                | `false`                              | Trust Cloudflare's IP ranges as proxies and take the visitor IP from `CF-Connecting-IP` (needs `TRUST_PROXY=0`) |
 | `CLOUDFLARE_IP_RANGES`                  | committed copy of cloudflare.com/ips | Comma separated CIDRs replacing Cloudflare's published ranges                                                   |
 | `TURNSTILE_ENABLED`                     | `true`                               | Require a Turnstile `captchaToken` on `POST /auth/token`                                                        |

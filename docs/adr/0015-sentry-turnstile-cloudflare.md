@@ -1,4 +1,4 @@
-# 0015 — Sentry error reporting, Cloudflare Turnstile on login, client IP from Cloudflare
+# 0015 — Sentry error reporting, Cloudflare Turnstile on login, client IP from Cloudflare and the BFF
 
 - Status: Accepted
 - Date: 2026-12-02
@@ -9,7 +9,7 @@ The API is meant to run on the internet behind Cloudflare (proxy, WAF, rate limi
 
 - **Know about crashes.** A `500` is logged with a correlation id (ADR 0009), but nobody reads logs until a user complains.
 - **Stop bots on `POST /auth/token`.** The throttler (ADR 0011) slows password guessing per IP; a botnet with many IPs still gets through.
-- **Know who the visitor is.** Behind Cloudflare, the TCP peer is a Cloudflare edge server. Throttling and the captcha need the visitor's IP, which Cloudflare sends in `CF-Connecting-IP`.
+- **Know who the visitor is.** Behind Cloudflare, the TCP peer is a Cloudflare edge server; behind the BFF (ADR 0008), it is the front's server. Throttling and the captcha need the visitor's IP, which Cloudflare sends in `CF-Connecting-IP` and the BFF in `X-Forwarded-For`.
 
 ## Decision
 
@@ -25,18 +25,21 @@ The API is meant to run on the internet behind Cloudflare (proxy, WAF, rate limi
 
 - **A `CaptchaVerifier` port in the auth domain**, answering `passed`, `rejected` (with Cloudflare's reasons) or `unavailable`. `IssueAccessToken` checks it before the credentials: a bot learns nothing about the accounts.
 - **The Turnstile adapter** posts `secret`, `response` and `remoteip` (left out when the client IP is unknown) to `siteverify`, with a 3 s timeout. One call per login and no retry, so no `idempotency_key`.
-- **A token Cloudflare accepted must also be ours**: its `action` must be `login` (the front gives the login widget that action), and its `hostname` must be in `TURNSTILE_EXPECTED_HOSTNAMES` when that allow-list is set (empty skips the check, for local runs). Otherwise `422 captcha_failed`. Cloudflare's test secrets answer without an `action`; only those answers (`metadata.result_with_testing_key`) skip the action check.
+- **A token Cloudflare accepted must also be ours**: its `action` must be `login` (the front gives the login widget that action), and its `hostname` must be in `TURNSTILE_EXPECTED_HOSTNAMES` when that allow-list is set (empty skips the check, for local runs). Otherwise `422 captcha_failed`. Cloudflare's test secrets answer without an `action` and with the hostname `example.com`; only those answers (`metadata.result_with_testing_key`) skip the action check, and they need an empty allow-list. A success **without** `action` from a real secret means the widget was set up without one: a deployment mistake, answered `503 captcha_unavailable` rather than blaming the visitor with a `422`.
 - **Fail closed**: an invalid, expired or reused token is `422 captcha_failed`; Cloudflare unreachable, slow, answering garbage or refusing our secret is `503 captcha_unavailable` with `Retry-After: 30`. Logins stop rather than letting bots through.
 - **Production cannot weaken it**: with `NODE_ENV=production` the API refuses to start on `TURNSTILE_ENABLED=false` or on one of Cloudflare's public test secrets (`1x`/`2x`/`3x…AA`).
 - **Order: throttle → captcha → credentials.** The throttler guard runs first, so a bot burning tokens still ends up with `429` and costs no `siteverify` call.
 - The browser sends the token in the body field `captchaToken`. `TURNSTILE_ENABLED=false` turns the check off (a warning is logged at startup); `.env.example` holds Cloudflare's public always-passes test secret, never a real key. The test app swaps the verifier for a fake through DI.
 
-### Client IP from `CF-Connecting-IP`, only from a Cloudflare peer
+### Client IP: trusted proxies by IP range, `CF-Connecting-IP` only from a Cloudflare peer
 
-- **`TRUST_CF_CONNECTING_IP=true` makes Cloudflare's published IP ranges the trusted proxies**: Express `trust proxy` becomes a function of the peer address, matching the IPv4 and IPv6 CIDRs of <https://www.cloudflare.com/ips-v4> and `/ips-v6`, committed with their source and date (`cloudflare-ip-ranges.constants.ts`) and replaceable with `CLOUDFLARE_IP_RANGES`. It requires `TRUST_PROXY=0`: a hop count would trust whatever peer connects.
-- **`CF-Connecting-IP` is read only when the TCP peer is inside those ranges** and the header holds a single valid IP. A client reaching the origin directly is keyed on its socket address, whatever `CF-Connecting-IP` or `X-Forwarded-For` it forges.
+- **Express `trust proxy` is a function of the address: Cloudflare's ranges ∪ `TRUSTED_PROXY_RANGES`.** Express walks `X-Forwarded-For` from the socket and stops at the first address outside them, so a chain browser → Cloudflare → BFF → API resolves to the browser and anything a visitor prepends is ignored.
+- **`TRUSTED_PROXY_RANGES`** (CIDRs, default empty) lists the BFF's egress addresses. **Precedence:** as soon as a range is configured (BFF or Cloudflare), the ranges are the only trusted proxies; the `TRUST_PROXY` hop count is a legacy setting used only without ranges, and the API refuses to start when both are set. Ranges must be `/8` or narrower in IPv4, `/16` in IPv6, without zone id.
+- **`TRUST_CF_CONNECTING_IP=true` adds Cloudflare's published IP ranges to the trusted proxies**, matching the IPv4 and IPv6 CIDRs of <https://www.cloudflare.com/ips-v4> and `/ips-v6`, committed with their source and date (`cloudflare-ip-ranges.constants.ts`) and replaceable with `CLOUDFLARE_IP_RANGES`. It requires `TRUST_PROXY=0`: a hop count would trust whatever peer connects.
+- **`CF-Connecting-IP` is read only when the immediate TCP peer is inside Cloudflare's ranges** and the header holds a single valid IP; behind the BFF, the visitor comes from `X-Forwarded-For` instead. A client reaching the origin directly is keyed on its socket address, whatever `CF-Connecting-IP` or `X-Forwarded-For` it forges.
 - The same client IP keys the throttler and becomes Turnstile's `remoteip`.
-- **The firewall in front of the API should still accept only Cloudflare's ranges**, so nobody bypasses the WAF and the edge rate limits. The committed list must be refreshed when Cloudflare publishes a change (rare, announced).
+- **The firewall in front of the API should accept only Cloudflare's ranges and the BFF's egress IPs**, so nobody bypasses the WAF and the edge rate limits. The committed list must be refreshed when Cloudflare publishes a change (rare, announced).
+- **Authenticated Origin Pulls (mTLS) are recommended in production.** Cloudflare's ranges are shared by every Cloudflare customer: someone else's zone could point at our origin from those addresses and set `CF-Connecting-IP`. With Authenticated Origin Pulls, the origin's TLS terminator only accepts connections presenting Cloudflare's client certificate for our zone (a per-zone certificate rather than the shared one), which closes that gap.
 
 ## Alternatives considered
 
@@ -58,4 +61,4 @@ The API is meant to run on the internet behind Cloudflare (proxy, WAF, rate limi
 - The front must render the Turnstile widget and send `captchaToken` with the login (lot L7).
 - `pnpm dev` does not load Sentry; `pnpm start` does.
 - The front's login widget must use the action `login`, or every token is refused.
-- Deployment checklist: firewall restricted to Cloudflare's ranges, `TRUST_CF_CONNECTING_IP=true` with `TRUST_PROXY=0`, a real `TURNSTILE_SECRET_KEY`, `TURNSTILE_EXPECTED_HOSTNAMES` set to the front's host, `SENTRY_DSN` and `SENTRY_RELEASE` from the CI secrets.
+- Deployment checklist: firewall restricted to Cloudflare's ranges and the BFF's egress IPs, Authenticated Origin Pulls on, `TRUST_CF_CONNECTING_IP=true` and `TRUSTED_PROXY_RANGES` with `TRUST_PROXY=0`, a real `TURNSTILE_SECRET_KEY`, `TURNSTILE_EXPECTED_HOSTNAMES` set to the front's host, `SENTRY_DSN` and `SENTRY_RELEASE` from the CI secrets.
