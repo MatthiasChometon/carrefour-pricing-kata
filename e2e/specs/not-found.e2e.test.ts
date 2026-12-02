@@ -22,9 +22,8 @@ test.describe('signed in', () => {
     await expect(page.getByRole('heading', { name: 'Page introuvable' })).toBeVisible();
   });
 
-  // Known gap of L7: app/[locale]/loading.tsx streams the shell before notFound() runs, so the
-  // status line is already 200 (a "soft 404"). Remove `fail` once the status is 404.
-  test.fail('answers the HTTP status 404', async ({ page }) => {
+  // No loading boundary above [...rest]: notFound() runs before anything streams (no soft 404).
+  test('answers the HTTP status 404', async ({ page }) => {
     const response = await page.goto('/en/no-such-page');
 
     expect(response?.status()).toBe(404);
