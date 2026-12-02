@@ -10,7 +10,9 @@ import { PricingRuleRepository } from './domain/pricing-rule-repository.ts';
 import { UpdatePricingRule } from './domain/update-pricing-rule.use-case.ts';
 import { PgPricingRuleRepository } from './infrastructure/pg-pricing-rule-repository.ts';
 
-/** Each use case only needs the repository; factories keep the domain free of Nest decorators. */
+const systemClock = (): Date => new Date();
+
+/** Use cases get the repository (and the clock); factories keep the domain free of Nest decorators. */
 @Module({
   controllers: [PricingRuleController],
   providers: [
@@ -36,7 +38,8 @@ import { PgPricingRuleRepository } from './infrastructure/pg-pricing-rule-reposi
     },
     {
       provide: UpdatePricingRule,
-      useFactory: (rules: PricingRuleRepository): UpdatePricingRule => new UpdatePricingRule(rules),
+      useFactory: (rules: PricingRuleRepository): UpdatePricingRule =>
+        new UpdatePricingRule(rules, systemClock),
       inject: [PricingRuleRepository],
     },
     {

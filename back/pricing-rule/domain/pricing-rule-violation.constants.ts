@@ -9,6 +9,7 @@ export const PRICING_RULE_VIOLATIONS = {
   quantity_below_one: 'The bought and offered quantities are whole numbers of at least 1.',
   single_target: 'A pricing rule targets exactly one product or one category.',
   period_reversed: 'The end of the validity period must be after its start.',
+  validity_end_past: 'The end of validity of an active rule cannot be moved into the past.',
   priority_out_of_range: 'The priority is a whole number between 0 and 1000.',
   window_weekday_invalid: 'A time window weekday goes from 1 (Monday) to 7 (Sunday).',
   window_time_invalid: 'A time window bound is a HH:MM time between 00:00 and 24:00.',

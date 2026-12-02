@@ -1,9 +1,13 @@
 import { ArchivedRuleImmutableError } from './archived-rule-immutable.error.ts';
+import type { PricingRuleChange } from './pricing-rule-change.type.ts';
 import { validateDiscount } from './discount.ts';
+import { InvalidPricingRuleError } from './invalid-pricing-rule.error.ts';
 import type {
   PricingRuleDefinition,
   PricingRuleDefinitionInput,
 } from './pricing-rule-definition.type.ts';
+import { PricingRuleFrozenError } from './pricing-rule-frozen.error.ts';
+import { frozenChangesOf } from './pricing-rule-lifecycle.ts';
 import type { PricingRulePatch } from './pricing-rule-patch.type.ts';
 import type { PricingRule } from './pricing-rule.type.ts';
 import { assertPriority } from './priority.ts';
@@ -32,12 +36,14 @@ export const definePricingRule = (input: PricingRuleDefinitionInput): PricingRul
 };
 
 /**
- * The definition a patch leads to. Archived rules are frozen and the patch must be based on the
- * current version; the merged result goes through the same checks as a new rule.
+ * The definition a patch leads to. Archived rules are immutable, active rules partly frozen (see
+ * the lifecycle) and the patch must be based on the current version; the merged result goes
+ * through the same checks as a new rule.
  */
 export const patchPricingRule = (
   rule: PricingRule,
   { version, ...changes }: PricingRulePatch,
+  now: Date,
 ): PricingRuleDefinition => {
   if (rule.status === 'archived') {
     throw new ArchivedRuleImmutableError(rule.id);
@@ -45,7 +51,25 @@ export const patchPricingRule = (
   if (rule.version !== version) {
     throw new StaleVersionError(rule.id, version);
   }
+  if (rule.status === 'active') {
+    assertActiveRuleChanges(rule.id, changes, now);
+  }
   return definePricingRule({ ...toDefinitionInput(rule), ...changes });
+};
+
+/** Only the changeable fields, and an end of validity that does not cut the rule in the past. */
+const assertActiveRuleChanges = (
+  id: number,
+  changes: Omit<PricingRulePatch, 'version'>,
+  now: Date,
+): void => {
+  const frozen = frozenChangesOf('active', Object.keys(changes) as PricingRuleChange[]);
+  if (frozen.length > 0) {
+    throw new PricingRuleFrozenError(id, frozen);
+  }
+  if (changes.validUntil !== undefined && changes.validUntil.getTime() <= now.getTime()) {
+    throw new InvalidPricingRuleError('validity_end_past');
+  }
 };
 
 const toDefinitionInput = (rule: PricingRule): PricingRuleDefinitionInput => ({

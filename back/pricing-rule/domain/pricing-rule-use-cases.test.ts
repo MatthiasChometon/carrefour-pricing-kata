@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { InMemoryPricingRuleRepository } from '../testing/in-memory-pricing-rule-repository.ts';
 import { buildDefinitionInput, buildPricingRule } from '../testing/pricing-rule.builder.ts';
+import { testClock } from '../testing/test-clock.ts';
 import { ArchivedRuleImmutableError } from './archived-rule-immutable.error.ts';
 import { ChangePricingRuleStatus } from './change-pricing-rule-status.use-case.ts';
 import { CreatePricingRule } from './create-pricing-rule.use-case.ts';
@@ -74,7 +75,7 @@ describe('UpdatePricingRule', () => {
   it('writes the patched definition at the next version', async () => {
     const rules = new InMemoryPricingRuleRepository([buildPricingRule({ id: 1, version: 2 })]);
 
-    const updated = await new UpdatePricingRule(rules).execute(
+    const updated = await new UpdatePricingRule(rules, testClock).execute(
       1,
       { version: 2, priority: 99 },
       MANAGER,
@@ -85,7 +86,7 @@ describe('UpdatePricingRule', () => {
   });
 
   it('fails when the rule does not exist', async () => {
-    const attempt = new UpdatePricingRule(new InMemoryPricingRuleRepository()).execute(
+    const attempt = new UpdatePricingRule(new InMemoryPricingRuleRepository(), testClock).execute(
       1,
       { version: 1 },
       MANAGER,
@@ -97,7 +98,11 @@ describe('UpdatePricingRule', () => {
   it('fails when the client read an older version', async () => {
     const rules = new InMemoryPricingRuleRepository([buildPricingRule({ id: 1, version: 2 })]);
 
-    const attempt = new UpdatePricingRule(rules).execute(1, { version: 1, priority: 3 }, MANAGER);
+    const attempt = new UpdatePricingRule(rules, testClock).execute(
+      1,
+      { version: 1, priority: 3 },
+      MANAGER,
+    );
 
     await expect(attempt).rejects.toThrow(StaleVersionError);
   });
@@ -107,7 +112,11 @@ describe('UpdatePricingRule', () => {
     const rules = new InMemoryPricingRuleRepository([rule]);
     rules.overwriteBeforeNextUpdate({ ...rule, version: 2 });
 
-    const attempt = new UpdatePricingRule(rules).execute(1, { version: 1, priority: 3 }, MANAGER);
+    const attempt = new UpdatePricingRule(rules, testClock).execute(
+      1,
+      { version: 1, priority: 3 },
+      MANAGER,
+    );
 
     await expect(attempt).rejects.toThrow(StaleVersionError);
   });
@@ -117,7 +126,11 @@ describe('UpdatePricingRule', () => {
     const rules = new InMemoryPricingRuleRepository([rule]);
     rules.overwriteBeforeNextUpdate({ ...rule, status: 'archived', version: 2 });
 
-    const attempt = new UpdatePricingRule(rules).execute(1, { version: 1, priority: 3 }, MANAGER);
+    const attempt = new UpdatePricingRule(rules, testClock).execute(
+      1,
+      { version: 1, priority: 3 },
+      MANAGER,
+    );
 
     await expect(attempt).rejects.toThrow(ArchivedRuleImmutableError);
   });
@@ -126,7 +139,11 @@ describe('UpdatePricingRule', () => {
     const rules = new InMemoryPricingRuleRepository([buildPricingRule({ id: 1 })]);
     rules.overwriteBeforeNextUpdate({ deletedId: 1 });
 
-    const attempt = new UpdatePricingRule(rules).execute(1, { version: 1, priority: 3 }, MANAGER);
+    const attempt = new UpdatePricingRule(rules, testClock).execute(
+      1,
+      { version: 1, priority: 3 },
+      MANAGER,
+    );
 
     await expect(attempt).rejects.toThrow(PricingRuleNotFoundError);
   });

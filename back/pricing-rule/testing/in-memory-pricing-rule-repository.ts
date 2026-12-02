@@ -5,8 +5,7 @@ import type { PricingRuleQuery } from '../domain/pricing-rule-query.type.ts';
 import { PricingRuleRepository } from '../domain/pricing-rule-repository.ts';
 import type { PricingRuleStatus } from '../domain/pricing-rule-status.ts';
 import type { PricingRule } from '../domain/pricing-rule.type.ts';
-
-const FIXED_NOW = new Date('2026-10-15T10:00:00Z');
+import { TEST_NOW } from './test-clock.ts';
 
 /**
  * Keeps rules in a map and records the actor of each write. Only the filters the use cases rely
@@ -34,8 +33,8 @@ export class InMemoryPricingRuleRepository extends PricingRuleRepository {
       id: this.nextId++,
       status: 'draft',
       version: 1,
-      createdAt: FIXED_NOW,
-      updatedAt: FIXED_NOW,
+      createdAt: TEST_NOW,
+      updatedAt: TEST_NOW,
     };
     return Promise.resolve(this.store(rule, actor));
   }

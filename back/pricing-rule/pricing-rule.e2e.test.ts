@@ -263,17 +263,66 @@ describe('/pricing-rules', () => {
       expect(problemOf(response).code).toBe('archived_rule_immutable');
     });
 
-    it('lets an active rule be patched', async () => {
+    it('lets an active rule change its name, description, priority and end of validity', async () => {
       const created = await create();
       await transition(created.id, 'activate');
 
       const response = await request(server())
         .patch(`/pricing-rules/${String(created.id)}`)
         .set('Authorization', as('pricing_manager'))
-        .send({ version: 2, name: 'Renamed' })
+        .send({
+          version: 2,
+          name: 'Renamed',
+          description: 'Extended',
+          priority: 70,
+          validUntil: '2099-01-01T00:00:00Z',
+        })
         .expect(200);
 
-      expect(response.body).toMatchObject({ status: 'active', name: 'Renamed', version: 3 });
+      expect(response.body).toMatchObject({
+        status: 'active',
+        name: 'Renamed',
+        description: 'Extended',
+        priority: 70,
+        validUntil: '2099-01-01T00:00:00.000Z',
+        version: 3,
+      });
+    });
+
+    it.each<[string, RuleBody]>([
+      ['discount', { kind: 'percentage', percentageOff: 20 }],
+      ['target', { categoryId: 1 }],
+      ['validFrom', { validFrom: '2026-10-02T00:00:00Z' }],
+      ['timeWindows', { timeWindows: [] }],
+    ])(
+      'answers 409 pricing_rule_frozen to a change of the %s of an active rule',
+      async (_field, change) => {
+        const created = await create();
+        await transition(created.id, 'activate');
+
+        const response = await request(server())
+          .patch(`/pricing-rules/${String(created.id)}`)
+          .set('Authorization', as('pricing_manager'))
+          .send({ version: 2, ...change });
+
+        expect(response.status).toBe(409);
+        expect(response.headers['content-type']).toMatch(PROBLEM_JSON);
+        expect(problemOf(response).code).toBe('pricing_rule_frozen');
+        expect(problemOf(response).detail).toMatch(/Archive it and create a new rule/);
+      },
+    );
+
+    it('answers 422 to moving the end of validity of an active rule into the past', async () => {
+      const created = await create();
+      await transition(created.id, 'activate');
+
+      const response = await request(server())
+        .patch(`/pricing-rules/${String(created.id)}`)
+        .set('Authorization', as('pricing_manager'))
+        .send({ version: 2, validUntil: '2026-10-02T00:00:00Z' });
+
+      expect(response.status).toBe(422);
+      expect(problemOf(response).code).toBe('validity_end_past');
     });
   });
 

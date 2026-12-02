@@ -1,3 +1,4 @@
+import type { Clock } from '../../shared/domain/clock.type.ts';
 import { ArchivedRuleImmutableError } from './archived-rule-immutable.error.ts';
 import { PricingRuleNotFoundError } from './pricing-rule-not-found.error.ts';
 import type { PricingRulePatch } from './pricing-rule-patch.type.ts';
@@ -11,14 +12,17 @@ import { StaleVersionError } from './stale-version.error.ts';
  * nobody changed it in between (the repository guards on the version inside the UPDATE).
  */
 export class UpdatePricingRule {
-  constructor(private readonly rules: PricingRuleRepository) {}
+  constructor(
+    private readonly rules: PricingRuleRepository,
+    private readonly clock: Clock,
+  ) {}
 
   async execute(id: number, patch: PricingRulePatch, actor: string): Promise<PricingRule> {
     const current = await this.rules.findById(id);
     if (current === undefined) {
       throw new PricingRuleNotFoundError(id);
     }
-    const definition = patchPricingRule(current, patch);
+    const definition = patchPricingRule(current, patch, this.clock());
     const updated = await this.rules.update(id, patch.version, definition, actor);
     return updated ?? (await this.failureOfConcurrentUpdate(id, patch.version));
   }

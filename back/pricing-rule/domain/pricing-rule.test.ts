@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { buildDefinitionInput, buildPricingRule } from '../testing/pricing-rule.builder.ts';
+import { TEST_NOW } from '../testing/test-clock.ts';
 import { ArchivedRuleImmutableError } from './archived-rule-immutable.error.ts';
 import { InvalidPricingRuleError } from './invalid-pricing-rule.error.ts';
 import type { PricingRuleDefinitionInput } from './pricing-rule-definition.type.ts';
+import { PricingRuleFrozenError } from './pricing-rule-frozen.error.ts';
+import type { PricingRulePatch } from './pricing-rule-patch.type.ts';
 import type { PricingRuleViolation } from './pricing-rule-violation.constants.ts';
 import { definePricingRule, patchPricingRule } from './pricing-rule.ts';
 import { StaleVersionError } from './stale-version.error.ts';
@@ -171,7 +174,11 @@ describe('patchPricingRule', () => {
   it('changes the given fields and keeps the others', () => {
     const rule = buildPricingRule({ segmentCode: 'loyalty', priority: 10 });
 
-    const definition = patchPricingRule(rule, { version: 1, name: 'Coffee -15 %', priority: 50 });
+    const definition = patchPricingRule(
+      rule,
+      { version: 1, name: 'Coffee -15 %', priority: 50 },
+      TEST_NOW,
+    );
 
     expect(definition).toMatchObject({
       name: 'Coffee -15 %',
@@ -183,11 +190,15 @@ describe('patchPricingRule', () => {
   it('clears a nullable field given as undefined', () => {
     const rule = buildPricingRule({ segmentCode: 'loyalty', validUntil: new Date('2026-12-01') });
 
-    const definition = patchPricingRule(rule, {
-      version: 1,
-      segmentCode: undefined,
-      validUntil: undefined,
-    });
+    const definition = patchPricingRule(
+      rule,
+      {
+        version: 1,
+        segmentCode: undefined,
+        validUntil: undefined,
+      },
+      TEST_NOW,
+    );
 
     expect(definition.segmentCode).toBeUndefined();
     expect(definition.validUntil).toBeUndefined();
@@ -196,11 +207,15 @@ describe('patchPricingRule', () => {
   it('replaces the discount and the target as a whole', () => {
     const rule = buildPricingRule();
 
-    const definition = patchPricingRule(rule, {
-      version: 1,
-      discount: { kind: 'buy_x_get_y', buyQuantity: 2, getQuantity: 1 },
-      target: { productId: undefined, categoryId: 4 },
-    });
+    const definition = patchPricingRule(
+      rule,
+      {
+        version: 1,
+        discount: { kind: 'buy_x_get_y', buyQuantity: 2, getQuantity: 1 },
+        target: { productId: undefined, categoryId: 4 },
+      },
+      TEST_NOW,
+    );
 
     expect(definition.discount).toEqual({ kind: 'buy_x_get_y', buyQuantity: 2, getQuantity: 1 });
     expect(definition.target).toEqual({ type: 'category', categoryId: 4 });
@@ -210,21 +225,91 @@ describe('patchPricingRule', () => {
     const rule = buildPricingRule({ validFrom: new Date('2026-10-01T00:00:00Z') });
 
     const patch = (): unknown =>
-      patchPricingRule(rule, { version: 1, validUntil: new Date('2026-09-01T00:00:00Z') });
+      patchPricingRule(
+        rule,
+        { version: 1, validUntil: new Date('2026-09-01T00:00:00Z') },
+        TEST_NOW,
+      );
 
     expect(patch).toThrow(new InvalidPricingRuleError('period_reversed'));
   });
 
-  it('can change an active rule', () => {
+  it('lets an active rule change its name, description, priority and end of validity', () => {
     const rule = buildPricingRule({ status: 'active', version: 3 });
 
-    expect(patchPricingRule(rule, { version: 3, stackable: true }).stackable).toBe(true);
+    const definition = patchPricingRule(
+      rule,
+      {
+        version: 3,
+        name: 'Coffee -10 % (extended)',
+        description: 'Until Christmas',
+        priority: 70,
+        validUntil: new Date('2026-12-25T23:00:00Z'),
+      },
+      TEST_NOW,
+    );
+
+    expect(definition).toMatchObject({
+      name: 'Coffee -10 % (extended)',
+      description: 'Until Christmas',
+      priority: 70,
+      validUntil: new Date('2026-12-25T23:00:00Z'),
+    });
+  });
+
+  it.each<[string, Omit<PricingRulePatch, 'version'>]>([
+    ['discount', { discount: { kind: 'percentage', percentageOff: 20 } }],
+    ['target', { target: { productId: undefined, categoryId: 4 } }],
+    ['segmentCode', { segmentCode: 'loyalty' }],
+    ['validFrom', { validFrom: new Date('2026-10-02T00:00:00Z') }],
+    ['windows', { windows: [{ isoWeekday: 6, startsAt: '18:00', endsAt: '20:00' }] }],
+    ['stackable', { stackable: true }],
+  ])('freezes the %s of an active rule', (field, changes) => {
+    const rule = buildPricingRule({ status: 'active', version: 3 });
+
+    const patch = (): unknown => patchPricingRule(rule, { version: 3, ...changes }, TEST_NOW);
+
+    expect(patch).toThrow(PricingRuleFrozenError);
+    expect(patch).toThrow(field);
+  });
+
+  it('refuses to end an active rule in the past', () => {
+    const rule = buildPricingRule({ status: 'active', version: 3 });
+
+    const patch = (): unknown =>
+      patchPricingRule(
+        rule,
+        { version: 3, validUntil: new Date('2026-10-15T09:00:00Z') },
+        TEST_NOW,
+      );
+
+    expect(patch).toThrow(new InvalidPricingRuleError('validity_end_past'));
+  });
+
+  it('lets a draft change everything, even end in the past', () => {
+    const rule = buildPricingRule();
+
+    const definition = patchPricingRule(
+      rule,
+      {
+        version: 1,
+        stackable: true,
+        windows: [{ isoWeekday: 6, startsAt: '18:00', endsAt: '20:00' }],
+        validUntil: new Date('2026-10-02T00:00:00Z'),
+      },
+      TEST_NOW,
+    );
+
+    expect(definition).toMatchObject({
+      stackable: true,
+      validUntil: new Date('2026-10-02T00:00:00Z'),
+    });
   });
 
   it('refuses to change an archived rule', () => {
     const rule = buildPricingRule({ status: 'archived', version: 2 });
 
-    expect(() => patchPricingRule(rule, { version: 2, name: 'Revived' })).toThrow(
+    expect(() => patchPricingRule(rule, { version: 2, name: 'Revived' }, TEST_NOW)).toThrow(
       ArchivedRuleImmutableError,
     );
   });
@@ -232,6 +317,8 @@ describe('patchPricingRule', () => {
   it('refuses a patch based on another version', () => {
     const rule = buildPricingRule({ version: 4 });
 
-    expect(() => patchPricingRule(rule, { version: 3, name: 'Late' })).toThrow(StaleVersionError);
+    expect(() => patchPricingRule(rule, { version: 3, name: 'Late' }, TEST_NOW)).toThrow(
+      StaleVersionError,
+    );
   });
 });
