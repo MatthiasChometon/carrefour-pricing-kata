@@ -1,3 +1,4 @@
+import { join } from 'node:path';
 import { withSentryConfig } from '@sentry/nextjs/config';
 import type { NextConfig } from 'next';
 import createNextIntlPlugin from 'next-intl/plugin';
@@ -5,7 +6,14 @@ import { securityHeaders } from './security/security-headers';
 
 const withNextIntl = createNextIntlPlugin('./i18n/request.ts');
 
+// The Docker image runs the standalone server (front/Dockerfile); `next start` keeps the default.
+const standalone: NextConfig =
+  process.env.NEXT_STANDALONE === 'true'
+    ? { output: 'standalone', outputFileTracingRoot: join(import.meta.dirname, '..') }
+    : {};
+
 const nextConfig: NextConfig = {
+  ...standalone,
   reactStrictMode: true,
   poweredByHeader: false,
   headers: () =>
