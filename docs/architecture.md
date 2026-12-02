@@ -299,8 +299,8 @@ flowchart LR
     rule -- "published views pricing_rule_offer, pricing_rule_offer_window<br/>+ offerInForceAt (public.ts)" --> quote
     catalog -- "published views catalog_product,<br/>catalog_customer_segment" --> quote
     rule -. "rule kinds (public.ts, contract test only)" .-> report
-    rule -. "tables pricing_rule, pricing_rule_time_window<br/>(temporary exception)" .-> report
-    catalog -. "tables product, customer_segment<br/>(temporary exception)" .-> report
+    rule -- "published views pricing_rule_reported,<br/>pricing_rule_offer_window" --> report
+    catalog -- "published views catalog_product,<br/>catalog_customer_segment" --> report
     auth -- "@Roles (public.ts)" --> rule & quote & report
 
     classDef core fill:#fff4d6,stroke:#b8860b,color:#0f172a
@@ -309,7 +309,7 @@ flowchart LR
     class catalog,report,auth support
 ```
 
-_Arrows go from the upstream context to its downstream consumer. Yellow = core domain, grey = supporting. Every solid arrow is an open-host contract: a `public.ts` ([ADR 0021](adr/0021-slice-public-entry-points.md)) or a published SQL view ([ADR 0023](adr/0023-published-read-models.md)). `quote` reads no table of another context. **One named, temporary exception, the dotted arrows:** `report` still reads the `pricing_rule` and `customer_segment` tables in its code (`PgRuleReportReader.ruleExists` and `segmentExists`, `RULE_STATS_SQL`), and its reporting SQL from migrations 0009, 0011 and 0012 reads `pricing_rule`, `pricing_rule_time_window` and `product`. Those migrations are immutable history; the code reads will move to published views in a follow-up._
+_Arrows go from the upstream context to its downstream consumer. Yellow = core domain, grey = supporting. Every solid arrow is an open-host contract: a `public.ts` ([ADR 0021](adr/0021-slice-public-entry-points.md)) or a published SQL view ([ADR 0023](adr/0023-published-read-models.md)). The dotted arrow is the one contract checked only by a test: `report` keeps its own words for the rule kinds and statuses. Neither `quote` nor `report` reads a table of another context: the report code (`PgReportedRuleDirectory`, `RULE_STATS_SQL`) and the reporting SQL functions and views, redefined by migration 0014 over published views, read of other contexts only `pricing_rule_reported`, `pricing_rule_offer_window`, `catalog_product` and `catalog_customer_segment` ([ADR 0026](adr/0026-report-reads-published-views.md)). An integration test fails if a report function or view reads a private table again._
 
 **Ubiquitous language.**
 
