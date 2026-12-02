@@ -234,6 +234,46 @@ describe('schema constraints', () => {
           client.release();
         }
       });
+
+      it('rejects at commit the delete of one of the applied rules of a line', async () => {
+        let lineId = '';
+        await inTransaction(async (client) => {
+          lineId = await insertLine(client, 80);
+          await applyRule(client, lineId, 1, 50);
+          await applyRule(client, lineId, 2, 30);
+        });
+
+        const commit = inTransaction(async (client) => {
+          await client.query(
+            'delete from sale_line_applied_rule where sale_line_id = $1 and rank = 2',
+            [lineId],
+          );
+        });
+
+        await expect(commit).rejects.toMatchObject({
+          code: '23514',
+          constraint: 'sale_line_applied_discount_ck',
+        });
+      });
+
+      it('accepts the delete of a line, its applied rules deleted by cascade', async () => {
+        let lineId = '';
+        await inTransaction(async (client) => {
+          lineId = await insertLine(client, 80);
+          await applyRule(client, lineId, 1, 50);
+          await applyRule(client, lineId, 2, 30);
+        });
+
+        await inTransaction(async (client) => {
+          await client.query('delete from sale_line where id = $1', [lineId]);
+        });
+
+        const { rows } = await pool.query(
+          'select 1 from sale_line_applied_rule where sale_line_id = $1',
+          [lineId],
+        );
+        expect(rows).toEqual([]);
+      });
     });
   });
 });
