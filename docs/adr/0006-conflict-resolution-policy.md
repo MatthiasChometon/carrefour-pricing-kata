@@ -1,6 +1,6 @@
 # 0006 — Pricing rule conflict resolution policy
 
-- Status: Accepted
+- Status: Superseded by [0013](0013-quote-rounding-and-stacking.md) (stacking and rounding); candidate selection still holds
 - Date: 2026-12-02
 
 ## Context
