@@ -14,7 +14,7 @@ import type { Response } from 'express';
 import { Roles } from '../../auth/public.ts';
 import { ApiIdParam } from '../../shared/application/http/openapi/api-id-param.decorator.ts';
 import { ApiProblemResponses } from '../../shared/application/http/openapi/api-problem-responses.decorator.ts';
-import { IdParam } from '../../shared/application/http/validation/id-param.decorator.ts';
+import { IdParam } from '../../shared/application/http/validation/id-param/id-param.decorator.ts';
 import { ExportRuleDailyStats } from '../domain/export/export-rule-daily-stats.use-case.ts';
 import { RefreshRuleDailyStats } from '../domain/daily-stats/refresh-rule-daily-stats.use-case.ts';
 import { ReportRuleDailyStats } from '../domain/daily-stats/report-rule-daily-stats.use-case.ts';

@@ -1,4 +1,4 @@
-import type { ProblemDraft } from './problem-details.type.ts';
+import type { ProblemDraft } from '../problem-document/problem-details.type.ts';
 
 /** The members of the `http-errors` error raised by the Express body parser. */
 type BodyParserError = Error & { type: string; status: number; expose: true };

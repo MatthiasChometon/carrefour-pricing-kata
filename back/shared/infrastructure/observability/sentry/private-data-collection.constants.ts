@@ -1,5 +1,5 @@
 import type { NodeOptions } from '@sentry/nestjs';
-import { SENSITIVE_HEADERS } from './sensitive-headers.constants.ts';
+import { SENSITIVE_HEADERS } from '../sensitive-headers.constants.ts';
 
 /**
  * What the SDK may collect: the strict equivalent of the former `sendDefaultPii: false`. No user

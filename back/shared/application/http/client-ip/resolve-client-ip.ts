@@ -1,6 +1,6 @@
 import { isIP } from 'node:net';
 import type { ClientAddress } from './client-address.type.ts';
-import type { ClientIpTrust } from './client-ip-trust.type.ts';
+import type { ClientIpTrust } from './trusted-proxies/client-ip-trust.type.ts';
 
 /**
  * The visitor's address. CF-Connecting-IP is taken only when the deployment trusts Cloudflare,

@@ -1,8 +1,8 @@
-import { AppConfig } from './app-config.ts';
-import { CLOUDFLARE_IP_RANGES } from './cloudflare-ip-ranges.constants.ts';
+import { AppConfig } from '../app-config.ts';
+import { CLOUDFLARE_IP_RANGES } from '../defaults/cloudflare-ip-ranges.constants.ts';
 import { environmentSchema } from './environment.schema.ts';
 import { InvalidConfigError } from './invalid-config.error.ts';
-import { RATE_LIMIT_PER_MINUTE_BY_PROFILE } from './rate-limit-profile.constants.ts';
+import { RATE_LIMIT_PER_MINUTE_BY_PROFILE } from '../defaults/rate-limit-profile.constants.ts';
 
 export const loadConfig = (environment: NodeJS.ProcessEnv): AppConfig => {
   const parsed = environmentSchema.safeParse(environment);

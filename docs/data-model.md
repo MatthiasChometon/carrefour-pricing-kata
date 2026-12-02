@@ -211,7 +211,7 @@ are not indexed: three reference segments are never deleted.
 ## Migrations: plain SQL files and a tiny runner
 
 The kata forbids an ORM; a migration library would add a DSL to learn and to defend for very
-little. The runner ([`migration-runner.ts`](../back/shared/infrastructure/database/migration-runner.ts),
+little. The runner ([`migration-runner.ts`](../back/shared/infrastructure/database/migrations/migration-runner.ts),
 ~70 lines) does exactly what matters:
 
 - files `NNNN_snake_case.sql`, applied in lexical order;

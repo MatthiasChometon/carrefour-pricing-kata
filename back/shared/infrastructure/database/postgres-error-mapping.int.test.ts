@@ -1,6 +1,6 @@
 import type { Pool } from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { toProblem } from '../../application/http/problem-details/to-problem.ts';
+import { toProblem } from '../../application/http/problem-details/to-problem/to-problem.ts';
 import { clearTestData, createTestPool } from '../testing/test-pool.ts';
 
 /** Raw SQL on purpose: shared imports no slice, not even its test builders. */

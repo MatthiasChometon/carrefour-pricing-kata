@@ -6,7 +6,7 @@ import { seedDirectory } from '../db/paths.ts';
 import { toSeedInstant } from '../db/testing/to-seed-instant.ts';
 import { issueTestToken } from '../auth/testing/public.ts';
 import type { Role } from '../auth/public.ts';
-import { runSqlFiles } from '../shared/infrastructure/database/run-sql-files.ts';
+import { runSqlFiles } from '../shared/infrastructure/database/migrations/run-sql-files.ts';
 import { insertCategory, insertProduct, validEan } from '../catalog/testing/public.ts';
 import { createTestApp } from '../testing/create-test-app.ts';
 import { buildPricingRule, insertPricingRule } from '../pricing-rule/testing/public.ts';

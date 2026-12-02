@@ -24,7 +24,7 @@ import { Roles } from '../../auth/public.ts';
 import { ApiIdParam } from '../../shared/application/http/openapi/api-id-param.decorator.ts';
 import { ApiProblemResponses } from '../../shared/application/http/openapi/api-problem-responses.decorator.ts';
 import { DiscriminatedBodyPipe } from '../../shared/application/http/validation/discriminated-body.pipe.ts';
-import { IdParam } from '../../shared/application/http/validation/id-param.decorator.ts';
+import { IdParam } from '../../shared/application/http/validation/id-param/id-param.decorator.ts';
 import { ChangePricingRuleStatus } from '../domain/status/change-pricing-rule-status.use-case.ts';
 import { CreatePricingRule } from '../domain/create-pricing-rule.use-case.ts';
 import { DeletePricingRule } from '../domain/delete-pricing-rule.use-case.ts';

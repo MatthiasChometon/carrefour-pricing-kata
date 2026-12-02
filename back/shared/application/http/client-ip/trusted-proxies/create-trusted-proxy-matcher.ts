@@ -1,4 +1,4 @@
-import { createIpRangeMatcher } from './create-ip-range-matcher.ts';
+import { createIpRangeMatcher } from '../ip-ranges/create-ip-range-matcher.ts';
 import type { IsTrustedPeer } from './is-trusted-peer.type.ts';
 
 /**

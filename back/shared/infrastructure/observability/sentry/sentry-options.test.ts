@@ -1,7 +1,7 @@
 import { NotFoundException } from '@nestjs/common';
 import type { ErrorEvent } from '@sentry/nestjs';
 import { describe, expect, it } from 'vitest';
-import { DomainError } from '../../domain/domain-error.ts';
+import { DomainError } from '../../../domain/domain-error.ts';
 import { beforeSend, buildSentryOptions } from './sentry-options.ts';
 
 class RuleBrokenError extends DomainError {

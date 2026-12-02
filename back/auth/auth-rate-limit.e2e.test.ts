@@ -2,7 +2,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import { afterEach, describe, expect, it } from 'vitest';
 import { ProbeModule } from '../testing/probe/probe.module.ts';
-import { CLOUDFLARE_IP_RANGES } from '../shared/infrastructure/config/cloudflare-ip-ranges.constants.ts';
+import { CLOUDFLARE_IP_RANGES } from '../shared/infrastructure/config/defaults/cloudflare-ip-ranges.constants.ts';
 import { createTestApp } from '../testing/create-test-app.ts';
 import { CaptchaVerifier } from './domain/captcha/captcha-verifier.ts';
 import {

@@ -5,9 +5,9 @@ import { AppModule } from '../../app.module.ts';
 import { toExportSummaryResponse } from '../application/to-report-response.ts';
 import { ExportRuleDailyStats } from '../domain/export/export-rule-daily-stats.use-case.ts';
 import { DomainError } from '../../shared/domain/domain-error.ts';
-import { InvalidConfigError } from '../../shared/infrastructure/config/invalid-config.error.ts';
-import { loadConfig } from '../../shared/infrastructure/config/load-config.ts';
-import { loadEnvFileIfPresent } from '../../shared/infrastructure/config/load-env-file.ts';
+import { InvalidConfigError } from '../../shared/infrastructure/config/loading/invalid-config.error.ts';
+import { loadConfig } from '../../shared/infrastructure/config/loading/load-config.ts';
+import { loadEnvFileIfPresent } from '../../shared/infrastructure/config/loading/load-env-file.ts';
 import { InvalidExportArgumentError } from './invalid-export-argument.error.ts';
 import { parseExportArgs } from './parse-export-args.ts';
 

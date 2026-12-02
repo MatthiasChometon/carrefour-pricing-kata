@@ -1,9 +1,9 @@
 import { existsSync } from 'node:fs';
 import { z } from 'zod';
-import { parseCidr } from '../../application/http/client-ip/parse-cidr.ts';
-import { LOG_LEVELS } from './log-level.type.ts';
-import { RATE_LIMIT_PROFILES } from './rate-limit-profile.constants.ts';
-import { TURNSTILE_TEST_SECRET_KEYS } from './turnstile-test-secret-keys.constants.ts';
+import { parseCidr } from '../../../application/http/client-ip/ip-ranges/parse-cidr.ts';
+import { LOG_LEVELS } from '../log-level.type.ts';
+import { RATE_LIMIT_PROFILES } from '../defaults/rate-limit-profile.constants.ts';
+import { TURNSTILE_TEST_SECRET_KEYS } from '../defaults/turnstile-test-secret-keys.constants.ts';
 
 const JWT_SECRET_MIN_LENGTH = 32;
 const ONE_DAY_IN_SECONDS = 86_400;

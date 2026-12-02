@@ -5,8 +5,8 @@ import {
 } from '@nestjs/common';
 import { ThrottlerException } from '@nestjs/throttler';
 import { describe, expect, it } from 'vitest';
-import { DomainError } from '../../../domain/domain-error.ts';
-import { RequestValidationException } from '../validation/request-validation.exception.ts';
+import { DomainError } from '../../../../domain/domain-error.ts';
+import { RequestValidationException } from '../../validation/request-validation.exception.ts';
 import { INTERNAL_ERROR_DETAIL } from './internal-error.constants.ts';
 import { toProblem } from './to-problem.ts';
 

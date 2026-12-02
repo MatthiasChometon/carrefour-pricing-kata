@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ParseIdPipe } from './parse-id.pipe.ts';
-import { RequestValidationException } from './request-validation.exception.ts';
+import { RequestValidationException } from '../request-validation.exception.ts';
 
 describe('ParseIdPipe', () => {
   const pipe = new ParseIdPipe();

@@ -1,8 +1,8 @@
 import type { HttpException } from '@nestjs/common';
 import { ThrottlerException } from '@nestjs/throttler';
-import { RequestValidationException } from '../validation/request-validation.exception.ts';
+import { RequestValidationException } from '../../validation/request-validation.exception.ts';
 import { INTERNAL_ERROR_DETAIL } from './internal-error.constants.ts';
-import type { ProblemDraft } from './problem-details.type.ts';
+import type { ProblemDraft } from '../problem-document/problem-details.type.ts';
 import {
   STATUS_INTERNAL_SERVER_ERROR,
   STATUS_SERVICE_UNAVAILABLE,

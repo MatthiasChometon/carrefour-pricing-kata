@@ -1,5 +1,5 @@
 import { migrationsDirectory } from '../../../db/paths.ts';
-import { runMigrations } from '../database/migration-runner.ts';
+import { runMigrations } from '../database/migrations/migration-runner.ts';
 import { createPool } from '../database/pool.ts';
 import { recreateDatabase } from './scratch-database.ts';
 import { testDatabaseName, testDatabaseUrl } from './test-database-url.ts';

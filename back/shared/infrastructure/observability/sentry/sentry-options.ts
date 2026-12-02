@@ -1,8 +1,8 @@
 import type { ErrorEvent, EventHint, NodeOptions } from '@sentry/nestjs';
-import { isExpectedError } from '../../application/http/error-reporting/is-expected-error.ts';
-import type { SentryConfig } from '../config/sentry-config.type.ts';
+import { isExpectedError } from '../../../application/http/error-reporting/is-expected-error.ts';
+import type { SentryConfig } from '../../config/sentry-config.type.ts';
 import { PRIVATE_DATA_COLLECTION } from './private-data-collection.constants.ts';
-import { scrubEvent } from './scrub-event.ts';
+import { scrubEvent } from '../scrub-event.ts';
 
 type EnabledSentryConfig = Extract<SentryConfig, { enabled: true }>;
 

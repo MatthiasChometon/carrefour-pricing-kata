@@ -1,4 +1,4 @@
-import type { DomainErrorExtensions } from '../../../domain/domain-error-extensions.type.ts';
+import type { DomainErrorExtensions } from '../../../../domain/domain-error-extensions.type.ts';
 import type { FieldError } from './field-error.type.ts';
 
 /** RFC 9457 Problem Details, plus the extension members used by OnePrice. */

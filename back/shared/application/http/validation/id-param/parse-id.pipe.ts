@@ -1,5 +1,5 @@
 import { type PipeTransform } from '@nestjs/common';
-import { RequestValidationException } from './request-validation.exception.ts';
+import { RequestValidationException } from '../request-validation.exception.ts';
 
 /** Digits only, no leading zero: rejects `1e3`, `0x10`, ` 5`, `+5` and `1.0` that `Number()` accepts. */
 const ID_PATTERN = /^[1-9]\d*$/;

@@ -2,7 +2,7 @@ import { HttpStatus } from '@nestjs/common';
 import { CONSTRAINT_CODES } from './constraint-codes.constants.ts';
 import { CONSTRAINT_MESSAGES } from './constraint-messages.constants.ts';
 import type { PostgresError } from './postgres-error.type.ts';
-import type { ProblemDraft } from './problem-details.type.ts';
+import type { ProblemDraft } from '../problem-document/problem-details.type.ts';
 
 const UNIQUE_VIOLATION = '23505';
 const FOREIGN_KEY_VIOLATION = '23503';

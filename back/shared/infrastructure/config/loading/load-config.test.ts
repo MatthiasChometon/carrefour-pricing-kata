@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CLOUDFLARE_IP_RANGES } from './cloudflare-ip-ranges.constants.ts';
+import { CLOUDFLARE_IP_RANGES } from '../defaults/cloudflare-ip-ranges.constants.ts';
 import { InvalidConfigError } from './invalid-config.error.ts';
 import { loadConfig } from './load-config.ts';
 
