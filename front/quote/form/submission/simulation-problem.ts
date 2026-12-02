@@ -6,6 +6,7 @@ export const SIMULATION_ERROR_BY_CODE = {
   unknown_products: 'unknownProducts',
   unknown_segment: 'unknownSegment',
   api_unreachable: 'unavailable',
+  unexpected_api_response: 'unavailable',
 } as const satisfies Partial<Record<ProblemCode, SimulationError>>;
 
 const BY_STATUS: Readonly<Record<number, SimulationError>> = {

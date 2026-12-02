@@ -18,6 +18,7 @@ describe('simulationProblemToError', () => {
     ['a forbidden role', problem(403), 'forbidden'],
     ['too many requests', problem(429), 'rateLimited'],
     ['an unreachable API', unreachableProblem(), 'unavailable'],
+    ['an unexpected API answer', problem(200, 'unexpected_api_response'), 'unavailable'],
     ['any other refusal', problem(422, 'something_new'), 'rejected'],
   ])('maps %s', (_case, refused, expected) => {
     expect(simulationProblemToError(refused)).toBe(expected);
