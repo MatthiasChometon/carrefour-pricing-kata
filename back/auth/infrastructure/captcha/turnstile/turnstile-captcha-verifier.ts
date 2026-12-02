@@ -4,15 +4,8 @@ import type { CaptchaVerdict } from '../../../domain/captcha/captcha-verdict.typ
 import { CaptchaVerifier } from '../../../domain/captcha/captcha-verifier.ts';
 import { describeSiteverifyFailure } from './describe-siteverify-failure.ts';
 import { toCaptchaVerdict } from './to-captcha-verdict.ts';
+import type { TurnstileOptions } from './turnstile-options.type.ts';
 import { TURNSTILE_SITEVERIFY_URL, TURNSTILE_TIMEOUT_MS } from './turnstile.constants.ts';
-
-export type TurnstileOptions = {
-  readonly secretKey: string;
-  /** Host names the widget may be solved on; empty accepts any. */
-  readonly expectedHostnames: readonly string[];
-  readonly fetch?: typeof fetch;
-  readonly timeoutMs?: number;
-};
 
 /**
  * Cloudflare Turnstile server-side validation (siteverify), one call per login and no retry, so

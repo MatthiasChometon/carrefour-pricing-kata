@@ -1,23 +1,11 @@
-import { scrypt } from 'node:crypto';
 import { SCRYPT_LIMITS } from './scrypt-parameters.constants.ts';
+import { type ScryptOptions, scryptOptions } from './scrypt-options.ts';
 
-export type ScryptOptions = { N: number; r: number; p: number; maxmem: number };
-
+/** A stored hash once decoded: the cost it was made with, its salt and its key. */
 export type ScryptHash = { options: ScryptOptions; salt: Buffer; key: Buffer };
 
 const SEPARATOR = '$';
 const HASH_FORMAT = /^scrypt\$(\d+)\$(\d+)\$(\d+)\$([A-Za-z0-9+/=]+)\$([A-Za-z0-9+/=]+)$/;
-
-export const scryptOptions = (
-  cost: number,
-  blockSize: number,
-  parallelization: number,
-): ScryptOptions => ({
-  N: cost,
-  r: blockSize,
-  p: parallelization,
-  maxmem: 256 * cost * blockSize,
-});
 
 /** Encoded as `scrypt$N$r$p$<salt base64>$<key base64>`: the cost travels with the hash. */
 export const encodeScryptHash = ({ options, salt, key }: ScryptHash): string =>
@@ -55,19 +43,3 @@ export const decodeScryptHash = (hash: string): ScryptHash | undefined => {
   };
   return hasSafeCost(decoded.options) && hasSafeLengths(decoded) ? decoded : undefined;
 };
-
-export const deriveScryptKey = (
-  password: string | Buffer,
-  salt: Buffer,
-  keyLength: number,
-  options: ScryptOptions,
-): Promise<Buffer> =>
-  new Promise((resolve, reject) => {
-    scrypt(password, salt, keyLength, options, (error, key) => {
-      if (error === null) {
-        resolve(key);
-      } else {
-        reject(error);
-      }
-    });
-  });

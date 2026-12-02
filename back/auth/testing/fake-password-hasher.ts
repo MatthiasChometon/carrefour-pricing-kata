@@ -5,6 +5,10 @@ export class FakePasswordHasher extends PasswordHasher {
   readonly decoyHash = 'hashed:decoy';
   readonly verifiedHashes: string[] = [];
 
+  hash(password: string): Promise<string> {
+    return Promise.resolve(`hashed:${password}`);
+  }
+
   verify(password: string, hash: string): Promise<boolean> {
     this.verifiedHashes.push(hash);
     return Promise.resolve(hash === `hashed:${password}`);
