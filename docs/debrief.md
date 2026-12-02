@@ -67,15 +67,15 @@ pnpm --filter @oneprice/back dev                          # API on http://localh
 Scenario, from Swagger UI at `http://localhost:4010/docs` (or `curl`):
 
 1. **Log in** (30 s). `POST /auth/token` as `manager@oneprice.example` / `demo-manager-password`, any `captchaToken` (Turnstile test secret). Authorise Swagger with the `accessToken`. Show a wrong password: `401` problem+json, same answer as an unknown e-mail.
-2. **US1** (1 min 30). `GET /pricing-rules?status=active&pageSize=5`: paging and total. `POST /pricing-rules` a 15 % loyalty rule on a category → `201` draft, `Location`. Post it again with `percentageOff: 101` → `422 percentage_out_of_range`. `POST …/activate` with the version, then `PATCH` its `percentageOff` → `409 pricing_rule_frozen`: archive and recreate instead.
-3. **Price engine** (1 min 30). `POST /quotes` with a few product ids from the active rules, once for `standard` and once for `loyalty`, then with `at` on a weekday at 17:30 and at 20:00 Paris time on a happy-hour product: the rules applied change, each line shows base, discount, total and the rules.
+2. **US1** (1 min 30). `GET /pricing-rules?status=active&pageSize=5`: paging and total. `POST /pricing-rules` a 15 % loyalty rule on a category → `201` draft, `Location`. Post it again with `percentageOff: 101` → `422 percentage_out_of_range`. `POST …/activate` with the version, then `PATCH` it with `{ "version": 2, "kind": "percentage", "percentageOff": 20 }` (without `version` and `kind` it is a `400`) → `409 pricing_rule_frozen`: archive and recreate instead. A `409 stale_version` needs a stale `version`, e.g. `1` after the activation.
+3. **Price engine** (1 min 30). `POST /quotes` with a few product ids from the active rules, once for `standard` and once for `loyalty`, then on a happy-hour product (Monday to Saturday, 17:00–19:00 Paris time) without `at`, i.e. now, and with `at` set to 17:30 and 20:00 of a weekday: the rules applied change, each line shows base, discount, total and the rules.
 4. **US2** (1 min). Log in as `analyst@oneprice.example` / `demo-analyst-password`. `GET /reports/rules/top?metric=revenue&limit=5`, then `GET /reports/rules/{id}/daily` and `/uplift` for the winner. Send the daily trend's `ETag` back in `If-None-Match` → `304`. Try `POST /reports/refresh` → `403` (manager only).
 5. **Proof** (30 s). `pnpm test` (unit, seconds) and point at the CI workflow and [`acceptance-criteria.md`](acceptance-criteria.md): every criterion names its test.
 
 ## 6. Likely questions, short answers
 
 **Why SQL without an ORM, and how do you avoid injection?**
-The kata grades the SQL. Every value is a `$n` parameter; the only dynamic SQL (sort column) is picked from an allow-list. Rows are mapped to domain objects by small tested mappers. Invariants live twice: in the domain for clear messages, as named constraints in PostgreSQL as the last line of defence.
+The kata grades the SQL. Every value is a `$n` parameter; the dynamic parts are allow-listed columns or `$n`-parameterised filters. Rows are mapped to domain objects by small tested mappers. Invariants live twice: in the domain for clear messages, as named constraints in PostgreSQL as the last line of defence.
 
 **Where are the Clean Architecture boundaries, and what enforces them?**
 Each slice has `domain/` (entities, use cases, ports as abstract classes; no Nest, no `pg`), `application/` (controllers, DTOs, mappers) and `infrastructure/` (`pg` adapters). Dependencies point inwards. ESLint `no-restricted-imports` fails CI on a wrong import. Domain tests run with in-memory fakes, no Nest and no database.
