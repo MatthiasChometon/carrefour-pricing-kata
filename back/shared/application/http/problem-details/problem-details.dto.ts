@@ -27,4 +27,11 @@ export class ProblemDetailsDto implements ProblemDetails {
 
   @ApiPropertyOptional({ type: [FieldErrorDto] })
   readonly errors?: FieldErrorDto[];
+
+  @ApiPropertyOptional({
+    type: [Number],
+    description: 'Extension member of `unknown_products`: every requested id that does not exist.',
+    example: [999998, 999999],
+  })
+  readonly productIds?: number[];
 }

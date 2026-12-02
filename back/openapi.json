@@ -1183,6 +1183,17 @@
             "items": {
               "$ref": "#/components/schemas/FieldErrorDto"
             }
+          },
+          "productIds": {
+            "description": "Extension member of `unknown_products`: every requested id that does not exist.",
+            "example": [
+              999998,
+              999999
+            ],
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
           }
         },
         "required": [

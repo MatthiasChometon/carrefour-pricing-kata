@@ -12,5 +12,13 @@ export type ProblemDetails = {
   errors?: FieldError[];
 };
 
-/** What the mapping decides; the filter adds the request-bound members. */
-export type ProblemDraft = Omit<ProblemDetails, 'type' | 'title' | 'instance' | 'correlationId'>;
+/** Extension members of one error (RFC 9457 §3.2), such as `productIds`. */
+export type ProblemExtensions = Readonly<Record<string, unknown>>;
+
+/**
+ * What the mapping decides; the filter adds the request-bound members. `extensions` are spread
+ * into the document, under the standard members, which always win.
+ */
+export type ProblemDraft = Omit<ProblemDetails, 'type' | 'title' | 'instance' | 'correlationId'> & {
+  extensions?: ProblemExtensions;
+};

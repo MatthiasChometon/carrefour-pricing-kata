@@ -16,8 +16,9 @@ export class ProblemDetailsFilter implements ExceptionFilter {
     const http = host.switchToHttp();
     const request = http.getRequest<Request>();
     const response = http.getResponse<Response>();
-    const draft = toProblem(exception);
+    const { extensions, ...draft } = toProblem(exception);
     const problem: ProblemDetails = {
+      ...extensions,
       type: 'about:blank',
       title: STATUS_CODES[draft.status] ?? 'Error',
       instance: request.path,

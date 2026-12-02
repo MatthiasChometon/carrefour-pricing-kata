@@ -357,7 +357,7 @@ describe('/quotes', () => {
       expect(body.lines).toHaveLength(100);
     });
 
-    it('answers 422 unknown_products, listing every unknown id', async () => {
+    it('answers 422 unknown_products, listing every unknown id in the detail and in productIds', async () => {
       const coffee = await product(drinks, 1, 400);
 
       const response = await post({
@@ -374,6 +374,7 @@ describe('/quotes', () => {
         status: 422,
         code: 'unknown_products',
         detail: 'No product has the id 999998, 999999.',
+        productIds: [999_998, 999_999],
       });
     });
 
@@ -386,6 +387,7 @@ describe('/quotes', () => {
       }).expect(422);
 
       expect(problemOf(response)).toMatchObject({ status: 422, code: 'unknown_segment' });
+      expect(problemOf(response)).not.toHaveProperty('productIds');
     });
   });
 

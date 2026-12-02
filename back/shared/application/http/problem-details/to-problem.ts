@@ -6,7 +6,7 @@ import { isBodyParserError, mapBodyParserError } from './map-body-parser-error.t
 import { mapHttpException } from './map-http-exception.ts';
 import { mapPostgresError } from './map-postgres-error.ts';
 import { isPostgresError } from './postgres-error.type.ts';
-import type { ProblemDraft } from './problem-details.type.ts';
+import type { ProblemDraft, ProblemExtensions } from './problem-details.type.ts';
 
 /** Single place where any thrown value becomes an HTTP problem. Unknown errors never leak. */
 export const toProblem = (exception: unknown): ProblemDraft => {
@@ -15,6 +15,7 @@ export const toProblem = (exception: unknown): ProblemDraft => {
       status: DOMAIN_ERROR_STATUS[exception.kind],
       detail: exception.message,
       code: exception.code,
+      ...withExtensions(exception.extensions),
     };
   }
   if (exception instanceof HttpException) {
@@ -28,6 +29,10 @@ export const toProblem = (exception: unknown): ProblemDraft => {
   }
   return internalError();
 };
+
+/** Only errors that carry extensions get the key, so the others keep their exact shape. */
+const withExtensions = (extensions: ProblemExtensions): { extensions?: ProblemExtensions } =>
+  Object.keys(extensions).length > 0 ? { extensions } : {};
 
 const internalError = (): ProblemDraft => ({
   status: HttpStatus.INTERNAL_SERVER_ERROR,
