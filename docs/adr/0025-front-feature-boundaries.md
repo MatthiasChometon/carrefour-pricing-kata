@@ -31,4 +31,4 @@ Rejected: per-feature `public.ts` as in the back. Every shared part found was re
 
 - A feature can be read, moved or deleted without opening another one; a new cross-feature need shows up as a change under `shared/`.
 - `shared/` grows with reference vocabulary. Anything there must make sense without a feature's context; behaviour stays in its feature.
-- Sub-folders must not be named after a feature, or the boundary zones would match them.
+- The zones are folders resolved from `front/` (`./pricing-rule`, `./shared`…), not name patterns: a sub-folder may share a feature's name without being taken for it, and a new feature must be added to the `FEATURES` list of `eslint.config.mts` to be checked.
