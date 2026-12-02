@@ -43,7 +43,7 @@ type Audience = { name: string; urls: string[]; extraHeaders?: Record<string, st
 
 /**
  * One form factor: the sign-in page as a visitor, then (`--additive`, so the first results stay)
- * the signed-in pages with the session cookie, three runs each; then one upload and one assert
+ * the home and business pages signed in as a pricing manager, three runs each; then one upload and one assert
  * over every URL against lighthouse/budgets.ts.
  */
 const audit = (formFactor: FormFactor, audiences: Audience[]): void => {
@@ -78,7 +78,14 @@ const main = async (): Promise<void> => {
       { name: 'visitor', urls: [`${settings.frontOrigin}/en/sign-in`] },
       {
         name: 'signed-in',
-        urls: [`${settings.frontOrigin}/en`, `${settings.frontOrigin}/fr`],
+        urls: [
+          `${settings.frontOrigin}/en`,
+          `${settings.frontOrigin}/fr`,
+          `${settings.frontOrigin}/en/rules`,
+          `${settings.frontOrigin}/en/rules/1`,
+          `${settings.frontOrigin}/en/simulator`,
+          `${settings.frontOrigin}/en/reports?from=2026-11-01&to=2026-11-30`,
+        ],
         extraHeaders: { Cookie: await signedInCookieHeader(settings.frontOrigin) },
       },
     ];
