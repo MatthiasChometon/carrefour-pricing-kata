@@ -1,7 +1,7 @@
 import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { migrationsDirectory } from '../../../db/paths.ts';
 import { createScratchDatabase, type ScratchDatabase } from '../testing/scratch-database.ts';
 import { MigrationChecksumError } from './migration-checksum-error.ts';
@@ -20,6 +20,10 @@ describe('migration runner', () => {
     await database.pool.query('create schema public');
     directory = await mkdtemp(join(tmpdir(), 'oneprice-migrations-'));
     await cp(migrationsDirectory(), directory, { recursive: true });
+  });
+
+  afterEach(async () => {
+    await rm(directory, { recursive: true });
   });
 
   afterAll(async () => {
@@ -68,6 +72,5 @@ describe('migration runner', () => {
     );
     expect(rows).toEqual([]);
     expect(table.rows[0]?.found).toBeNull();
-    await rm(directory, { recursive: true });
   });
 });
