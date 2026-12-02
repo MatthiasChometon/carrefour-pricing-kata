@@ -1,10 +1,21 @@
-import { Controller, Get, HttpCode, HttpStatus, Post, Query, Res, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Post,
+  Query,
+  Res,
+  UseGuards,
+} from '@nestjs/common';
 import { ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import type { Response } from 'express';
 import { Roles } from '../../shared/application/auth/roles.decorator.ts';
 import { ApiIdParam } from '../../shared/application/http/openapi/api-id-param.decorator.ts';
 import { ApiProblemResponses } from '../../shared/application/http/openapi/api-problem-responses.decorator.ts';
 import { IdParam } from '../../shared/application/http/validation/id-param.decorator.ts';
+import { ExportRuleDailyStats } from '../domain/export-rule-daily-stats.use-case.ts';
 import { RefreshRuleDailyStats } from '../domain/refresh-rule-daily-stats.use-case.ts';
 import { ReportRuleDailyStats } from '../domain/report-rule-daily-stats.use-case.ts';
 import { ReportRuleEffectiveness } from '../domain/report-rule-effectiveness.use-case.ts';
@@ -14,15 +25,19 @@ import { dailyStatsEtag } from './daily-stats-etag.ts';
 import { DailyStatsQueryDto } from './dto/daily-stats-query.dto.ts';
 import { EffectivenessPageDto } from './dto/effectiveness-page.dto.ts';
 import { EffectivenessQueryDto } from './dto/effectiveness-query.dto.ts';
+import { ExportRequestDto } from './dto/export-request.dto.ts';
+import { ExportSummaryDto } from './dto/export-summary.dto.ts';
 import { RuleDailyStatsDto } from './dto/rule-daily-stats.dto.ts';
 import { RuleUpliftDto } from './dto/rule-uplift.dto.ts';
 import { TopRulesQueryDto } from './dto/top-rules-query.dto.ts';
 import { TopRulesDto } from './dto/top-rules.dto.ts';
 import { UpliftQueryDto } from './dto/uplift-query.dto.ts';
+import { ExportRateLimitGuard } from './export-rate-limit.guard.ts';
 import { RefreshRateLimitGuard } from './refresh-rate-limit.guard.ts';
 import { ReportCacheHeaders } from './report-cache-headers.decorator.ts';
 import type {
   EffectivenessPageResponse,
+  ExportSummaryResponse,
   RuleDailyStatsResponse,
   RuleUpliftResponse,
   TopRulesResponse,
@@ -30,11 +45,13 @@ import type {
 import {
   toDailyStatsRequest,
   toEffectivenessRequest,
+  toExportRequest,
   toTopRulesRequest,
   toUpliftRequest,
 } from './to-report-request.ts';
 import {
   toEffectivenessPageResponse,
+  toExportSummaryResponse,
   toRuleDailyStatsResponse,
   toRuleUpliftResponse,
   toTopRulesResponse,
@@ -55,6 +72,7 @@ export class ReportController {
     private readonly dailyStats: ReportRuleDailyStats,
     private readonly uplift: ReportRuleUplift,
     private readonly refreshDailyStats: RefreshRuleDailyStats,
+    private readonly exportDailyStats: ExportRuleDailyStats,
   ) {}
 
   @Get('rules/effectiveness')
@@ -158,5 +176,29 @@ export class ReportController {
   })
   async refresh(): Promise<void> {
     await this.refreshDailyStats.execute();
+  }
+
+  @Post('exports')
+  @Roles('pricing_manager')
+  @UseGuards(ExportRateLimitGuard)
+  @HttpCode(HttpStatus.OK)
+  @ApiOkResponse({
+    description:
+      'Each closed Paris day of the period replaces its partition of the BigQuery table whole ' +
+      '(an empty day empties it): exporting the same days again changes nothing but ' +
+      '`exported_at`. Synchronous, one load job per day.',
+    type: ExportSummaryDto,
+  })
+  @ApiProblemResponses({
+    400: 'Invalid date, `from` not before `to`, or more than 31 days.',
+    403: 'Only a pricing manager exports.',
+    409:
+      'A day the daily statistics do not cover in full yet (export_period_not_closed): refresh ' +
+      'them or wait; `closedUntil` is the first day not exportable.',
+    429: 'Two exports a minute at most, per user.',
+    503: 'BigQuery is not configured on this server (report_export_disabled).',
+  })
+  async export(@Body() body: ExportRequestDto | undefined): Promise<ExportSummaryResponse> {
+    return toExportSummaryResponse(await this.exportDailyStats.execute(toExportRequest(body)));
   }
 }
