@@ -29,7 +29,7 @@ const CHANGEABLE_WHEN_ACTIVE: readonly PricingRuleChange[] = [
   'validUntil',
 ];
 
-/** The requested changes the status of the rule forbids (archived rules are refused upstream). */
+/** The changed fields the status of the rule forbids (archived rules are refused upstream). */
 export const frozenChangesOf = (
   status: PricingRuleStatus,
   changes: readonly PricingRuleChange[],

@@ -24,6 +24,9 @@ const OTHER_MANAGER_ID = '9';
 type RuleBody = Record<string, unknown>;
 type RuleView = { id: number; version: number; status: string } & Record<string, unknown>;
 
+/** What GET shows but a PATCH does not take. */
+const READ_ONLY = ['id', 'status', 'createdAt', 'updatedAt'];
+
 describe('/pricing-rules', () => {
   let app: NestExpressApplication;
   let pool: Pool;
@@ -71,6 +74,15 @@ describe('/pricing-rules', () => {
       .post(`/pricing-rules/${String(id)}/${action}`)
       .set('Authorization', as('pricing_manager'))
       .send({ version: version ?? (await currentVersion(id)) });
+
+  /** Moves the end of an active rule into the past, as time passing would. */
+  const endInThePast = async (id: number, validUntil: string): Promise<void> => {
+    await pool.query(
+      `update pricing_rule set valid_until = $2, valid_from = $2::timestamptz - interval '1 month'
+       where id = $1`,
+      [id, validUntil],
+    );
+  };
 
   beforeAll(() => {
     pool = createTestPool();
@@ -320,6 +332,48 @@ describe('/pricing-rules', () => {
       expect(problemOf(response).code).toBe('archived_rule_immutable');
     });
 
+    it.each<[string, string | undefined]>([
+      ['in force', undefined],
+      ['already past its end', '2020-02-01T00:00:00Z'],
+    ])(
+      'accepts an active rule %s echoed whole from GET with only its name changed',
+      async (_case, pastEnd) => {
+        const created = await create(
+          percentageRule({
+            validFrom: '2020-01-01T00:00:00Z',
+            validUntil: '2099-01-01T00:00:00Z',
+            timeWindows: [
+              { isoWeekday: 1, startsAt: '08:00', endsAt: '10:00' },
+              { isoWeekday: 6, startsAt: '18:00', endsAt: '20:00' },
+            ],
+          }),
+        );
+        expect((await transition(created.id, 'activate')).status).toBe(200);
+        if (pastEnd !== undefined) {
+          await endInThePast(created.id, pastEnd);
+        }
+        const read = await request(server())
+          .get(`/pricing-rules/${String(created.id)}`)
+          .set('Authorization', as('pricing_manager'))
+          .expect(200);
+        const echo = Object.fromEntries(
+          Object.entries(read.body as RuleView).filter(([field]) => !READ_ONLY.includes(field)),
+        );
+
+        const response = await request(server())
+          .patch(`/pricing-rules/${String(created.id)}`)
+          .set('Authorization', as('pricing_manager'))
+          .send({
+            ...echo,
+            timeWindows: [...(echo.timeWindows as unknown[])].reverse(),
+            name: 'Renamed',
+          });
+
+        expect(response.status).toBe(200);
+        expect(response.body).toMatchObject({ status: 'active', name: 'Renamed', version: 3 });
+      },
+    );
+
     it('lets an active rule change its name, description, priority and end of validity', async () => {
       const created = await create();
       await transition(created.id, 'activate');
@@ -350,7 +404,7 @@ describe('/pricing-rules', () => {
       ['discount', { kind: 'percentage', percentageOff: 20 }],
       ['target', { categoryId: 1 }],
       ['validFrom', { validFrom: '2026-10-02T00:00:00Z' }],
-      ['timeWindows', { timeWindows: [] }],
+      ['timeWindows', { timeWindows: [{ isoWeekday: 6, startsAt: '18:00', endsAt: '20:00' }] }],
     ])(
       'answers 409 pricing_rule_frozen to a change of the %s of an active rule',
       async (_field, change) => {

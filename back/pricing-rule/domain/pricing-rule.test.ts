@@ -273,6 +273,59 @@ describe('patchPricingRule', () => {
     expect(patch).toThrow(field);
   });
 
+  it('accepts an active rule echoed whole, already past its end, with only its name changed', () => {
+    const rule = buildPricingRule({
+      status: 'active',
+      version: 3,
+      validUntil: new Date('2026-10-15T09:00:00Z'),
+      windows: [
+        { isoWeekday: 1, startsAt: '08:00', endsAt: '10:00' },
+        { isoWeekday: 6, startsAt: '18:00', endsAt: '20:00' },
+      ],
+    });
+
+    const definition = patchPricingRule(
+      rule,
+      {
+        version: 3,
+        name: 'Coffee -10 % (renamed)',
+        description: undefined,
+        discount: { kind: 'percentage', percentageOff: 10 },
+        target: { productId: 1, categoryId: undefined },
+        segmentCode: undefined,
+        validFrom: new Date('2026-09-30T22:00:00Z'),
+        validUntil: new Date('2026-10-15T09:00:00Z'),
+        priority: 10,
+        stackable: false,
+        windows: [
+          { isoWeekday: 6, startsAt: '18:00', endsAt: '20:00' },
+          { isoWeekday: 1, startsAt: '08:00', endsAt: '10:00' },
+        ],
+      },
+      TEST_NOW,
+    );
+
+    expect(definition.name).toBe('Coffee -10 % (renamed)');
+  });
+
+  it.each<[string, Omit<PricingRulePatch, 'version'>]>([
+    ['discount value', { discount: { kind: 'percentage', percentageOff: 11 } }],
+    ['discount kind', { discount: { kind: 'fixed_amount', amountOffCents: 10 } }],
+    ['target', { target: { productId: 2, categoryId: undefined } }],
+    ['validFrom', { validFrom: new Date('2026-09-30T22:00:01Z') }],
+    ['windows', { windows: [{ isoWeekday: 1, startsAt: '08:00', endsAt: '10:30' }] }],
+  ])('still freezes a %s that really differs from the stored one', (_case, changes) => {
+    const rule = buildPricingRule({
+      status: 'active',
+      version: 3,
+      windows: [{ isoWeekday: 1, startsAt: '08:00', endsAt: '10:00' }],
+    });
+
+    expect(() => patchPricingRule(rule, { version: 3, ...changes }, TEST_NOW)).toThrow(
+      PricingRuleFrozenError,
+    );
+  });
+
   it('refuses to end an active rule in the past', () => {
     const rule = buildPricingRule({ status: 'active', version: 3 });
 

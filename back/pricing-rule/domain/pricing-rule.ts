@@ -1,5 +1,5 @@
 import { ArchivedRuleImmutableError } from './archived-rule-immutable.error.ts';
-import type { PricingRuleChange } from './pricing-rule-change.type.ts';
+import { changedFieldsOf } from './changed-fields.ts';
 import { validateDiscount } from './discount.ts';
 import { InvalidPricingRuleError } from './invalid-pricing-rule.error.ts';
 import type {
@@ -52,22 +52,26 @@ export const patchPricingRule = (
     throw new StaleVersionError(rule.id, version);
   }
   if (rule.status === 'active') {
-    assertActiveRuleChanges(rule.id, changes, now);
+    assertActiveRuleChanges(rule, { version, ...changes }, now);
   }
   return definePricingRule({ ...toDefinitionInput(rule), ...changes });
 };
 
-/** Only the changeable fields, and an end of validity that does not cut the rule in the past. */
-const assertActiveRuleChanges = (
-  id: number,
-  changes: Omit<PricingRulePatch, 'version'>,
-  now: Date,
-): void => {
-  const frozen = frozenChangesOf('active', Object.keys(changes) as PricingRuleChange[]);
+/**
+ * Only the changeable fields may differ from the stored rule, and a new end of validity must not
+ * cut the rule in the past. An unchanged end, even already past, is left alone.
+ */
+const assertActiveRuleChanges = (rule: PricingRule, patch: PricingRulePatch, now: Date): void => {
+  const changed = changedFieldsOf(rule, patch);
+  const frozen = frozenChangesOf('active', changed);
   if (frozen.length > 0) {
-    throw new PricingRuleFrozenError(id, frozen);
+    throw new PricingRuleFrozenError(rule.id, frozen);
   }
-  if (changes.validUntil !== undefined && changes.validUntil.getTime() <= now.getTime()) {
+  if (
+    changed.includes('validUntil') &&
+    patch.validUntil !== undefined &&
+    patch.validUntil.getTime() <= now.getTime()
+  ) {
     throw new InvalidPricingRuleError('validity_end_past');
   }
 };
