@@ -3,7 +3,13 @@ import type { Request, Response } from 'express';
 import { describe, expect, it } from 'vitest';
 import type { DomainErrorExtensions } from '../../../domain/domain-error-extensions.type.ts';
 import { DomainError } from '../../../domain/domain-error.ts';
+import { RecordingErrorReporter } from '../../testing/recording-error-reporter.ts';
 import { ProblemDetailsFilter } from './problem-details.filter.ts';
+
+class DependencyDownError extends DomainError {
+  readonly kind = 'unavailable';
+  readonly code = 'dependency_down';
+}
 
 class HijackingError extends DomainError {
   readonly kind = 'unprocessable';
@@ -15,12 +21,14 @@ class HijackingError extends DomainError {
   }
 }
 
-type Sent = { status: number; body: Record<string, unknown> };
+type Sent = { status: number; body: Record<string, unknown>; headers: Record<string, string> };
 
-const send = (exception: unknown): Sent => {
-  const sent: Sent = { status: 0, body: {} };
+const send = (exception: unknown, reporter = new RecordingErrorReporter()): Sent => {
+  const sent: Sent = { status: 0, body: {}, headers: {} };
   const response = {
-    setHeader: (): void => undefined,
+    setHeader: (name: string, value: string): void => {
+      sent.headers[name] = value;
+    },
     status(code: number) {
       sent.status = code;
       return this;
@@ -33,7 +41,7 @@ const send = (exception: unknown): Sent => {
       return this;
     },
   };
-  const request = { path: '/quotes', headers: {}, id: 'req-1' };
+  const request = { method: 'POST', path: '/quotes', headers: {}, id: 'req-1' };
   const host = {
     switchToHttp: () => ({
       getRequest: (): Request => request as unknown as Request,
@@ -41,7 +49,7 @@ const send = (exception: unknown): Sent => {
     }),
   } as unknown as ArgumentsHost;
 
-  new ProblemDetailsFilter().catch(exception, host);
+  new ProblemDetailsFilter(reporter).catch(exception, host);
   return sent;
 };
 
@@ -60,5 +68,37 @@ describe('ProblemDetailsFilter', () => {
       code: 'hijacking',
       productIds: [7],
     });
+  });
+
+  it('tells the client when to retry a dependency that is unavailable', () => {
+    const { status, headers } = send(new DependencyDownError('Down.'));
+
+    expect(status).toBe(503);
+    expect(headers['Retry-After']).toBe('30');
+  });
+
+  it('sends no Retry-After on other errors', () => {
+    expect(send(new HijackingError('Hijacked.')).headers).not.toHaveProperty('Retry-After');
+  });
+
+  it('reports an unexpected error with the id the problem carries as correlationId', () => {
+    const reporter = new RecordingErrorReporter();
+    const bug = new TypeError('cannot read price of undefined');
+
+    const { status, body } = send(bug, reporter);
+
+    expect(status).toBe(500);
+    expect(reporter.reports).toEqual([
+      { error: bug, context: { requestId: 'req-1', method: 'POST', path: '/quotes' } },
+    ]);
+    expect(body['correlationId']).toBe('req-1');
+  });
+
+  it('does not report a domain error', () => {
+    const reporter = new RecordingErrorReporter();
+
+    send(new HijackingError('Hijacked.'), reporter);
+
+    expect(reporter.reports).toEqual([]);
   });
 });

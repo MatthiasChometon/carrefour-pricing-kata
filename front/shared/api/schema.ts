@@ -304,6 +304,11 @@ export interface components {
             email: string;
             /** @example demo-manager-password */
             password: string;
+            /**
+             * @description Cloudflare Turnstile response token produced by the sign-in widget, single use, checked before the credentials.
+             * @example XXXX.DUMMY.TOKEN.XXXX
+             */
+            captchaToken: string;
         };
         TokenResponseDto: {
             /** @description HS256 JWT, sent back as "Authorization: Bearer <token>". */
@@ -1158,7 +1163,7 @@ export interface operations {
                     "application/json": components["schemas"]["TokenResponseDto"];
                 };
             };
-            /** @description Malformed credentials. */
+            /** @description Malformed credentials, or no captcha token. */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -1169,6 +1174,15 @@ export interface operations {
             };
             /** @description Invalid email or password. */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description The captcha token was refused (`captcha_failed`): solve the challenge again. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1187,6 +1201,15 @@ export interface operations {
             };
             /** @description Unexpected error. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description The captcha check is unavailable (`captcha_unavailable`, with `Retry-After`); the login fails closed. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

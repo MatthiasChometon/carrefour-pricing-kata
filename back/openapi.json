@@ -85,7 +85,7 @@
             }
           },
           "400": {
-            "description": "Malformed credentials.",
+            "description": "Malformed credentials, or no captcha token.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -96,6 +96,16 @@
           },
           "401": {
             "description": "Invalid email or password.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The captcha token was refused (`captcha_failed`): solve the challenge again.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -116,6 +126,16 @@
           },
           "500": {
             "description": "Unexpected error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The captcha check is unavailable (`captcha_unavailable`, with `Retry-After`); the login fails closed.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2045,11 +2065,19 @@
             "example": "demo-manager-password",
             "minLength": 1,
             "maxLength": 128
+          },
+          "captchaToken": {
+            "type": "string",
+            "description": "Cloudflare Turnstile response token produced by the sign-in widget, single use, checked before the credentials.",
+            "example": "XXXX.DUMMY.TOKEN.XXXX",
+            "minLength": 1,
+            "maxLength": 2048
           }
         },
         "required": [
           "email",
-          "password"
+          "password",
+          "captchaToken"
         ]
       },
       "TokenResponseDto": {
