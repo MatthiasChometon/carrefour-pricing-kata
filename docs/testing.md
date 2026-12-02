@@ -79,8 +79,10 @@ The container reaches the dev Postgres through `host.docker.internal:5440`. To r
 
 ```bash
 pnpm e2e:build
-pnpm lighthouse     # after `pnpm e2e`: sign-in as a visitor; home, rules, a rule, simulator and reports with its saved session; reports in e2e/lighthouse-reports/<form factor>/
+pnpm lighthouse     # sign-in as a visitor; home, rules, a rule, simulator and reports with the session `pnpm e2e` saved; reports in e2e/lighthouse-reports/<form factor>/
 ```
+
+Lighthouse reuses the pricing manager's session that the Playwright `setup` project saved (`e2e/.auth/`); run alone, or with an expired session, it runs that project first. The e2e API issues one-hour tokens (`JWT_TTL=3600`) so the session outlives a full Playwright run. A signed-in audit that ends on another page than requested (a refused session redirects to the sign-in page) fails the run before the budgets are asserted.
 
 Lighthouse uses Playwright's Chromium and runs every page twice: the **desktop preset gates** the budgets (errors), the default **mobile emulation** (slow 4G, 4× CPU slowdown) reports the same budgets as **warnings**, since on a shared runner the CPU slowdown multiplies the machine's own noise. Each form factor collects the visitor and signed-in pages (`--additive`), then asserts once over all of them.
 
