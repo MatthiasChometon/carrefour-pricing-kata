@@ -3,7 +3,7 @@
 Each criterion is written as Given / When / Then and points to the test that proves it. Paths are relative to `back/`.
 
 - **E2E**: `pricing-rule/pricing-rule.e2e.test.ts` (HTTP through Supertest, real PostgreSQL test database).
-- **Repo**: `pricing-rule/infrastructure/pg-pricing-rule-repository.e2e.test.ts` (repository against PostgreSQL).
+- **Repo**: `pricing-rule/infrastructure/pg-pricing-rule-repository.int.test.ts` (repository against PostgreSQL).
 - **Domain**: `pricing-rule/domain/pricing-rule.test.ts`, `pricing-rule-lifecycle.test.ts`, `pricing-rule-use-cases.test.ts` (plain unit tests).
 
 The test name follows the `describe › it` path.
