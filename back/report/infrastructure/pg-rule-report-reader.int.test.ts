@@ -701,5 +701,71 @@ describe('PgRuleReportReader', () => {
         refreshing.release();
       }
     });
+
+    describe('what the export reads', () => {
+      const closedUntilAfterRefreshAt = async (refreshedAt: string): Promise<string> => {
+        await pool.query(
+          `update materialized_view_refresh set refreshed_at = $1
+           where view_name = 'rule_daily_stats_mv'`,
+          [refreshedAt],
+        );
+        return reader.dailyStatsClosedUntil();
+      };
+
+      it('closes a day only once a refresh ran more than 15 minutes after its Paris midnight', async () => {
+        // Act
+        const at0010 = await closedUntilAfterRefreshAt('2026-11-16 00:10 Europe/Paris');
+        const at0016 = await closedUntilAfterRefreshAt('2026-11-16 00:16 Europe/Paris');
+
+        // Assert: closedUntil is the first day not closed.
+        expect(at0010).toBe('2026-11-15');
+        expect(at0016).toBe('2026-11-16');
+      });
+
+      it('places the boundary on Paris midnights across both changes of time', async () => {
+        // Act: 00:10 / 00:16 in Paris on the day after each change, given in UTC.
+        const springBefore = await closedUntilAfterRefreshAt('2026-03-29T22:10:00Z'); // UTC+2
+        const springAfter = await closedUntilAfterRefreshAt('2026-03-29T22:16:00Z');
+        const autumnBefore = await closedUntilAfterRefreshAt('2026-10-25T23:10:00Z'); // UTC+1
+        const autumnAfter = await closedUntilAfterRefreshAt('2026-10-25T23:16:00Z');
+
+        // Assert: a fixed offset or UTC days would get one of the four wrong.
+        expect([springBefore, springAfter]).toEqual(['2026-03-29', '2026-03-30']);
+        expect([autumnBefore, autumnAfter]).toEqual(['2026-10-25', '2026-10-26']);
+      });
+
+      it('reads the daily rows of the period by Paris day, `to` excluded', async () => {
+        // Act
+        const rows = await reader.dailyActivity('2026-10-24', '2026-10-26');
+
+        // Assert
+        expect(rows).toEqual([
+          {
+            day: '2026-10-24',
+            ruleId: tenPercent,
+            segmentCode: 'standard',
+            lines: 1,
+            units: 1,
+            revenueCents: 405,
+            discountCents: 45,
+            sales: 1,
+            basketCents: 405,
+            eligibleSales: 1,
+          },
+          {
+            day: '2026-10-25',
+            ruleId: tenPercent,
+            segmentCode: 'standard',
+            lines: 2,
+            units: 2,
+            revenueCents: 810,
+            discountCents: 90,
+            sales: 2,
+            basketCents: 810,
+            eligibleSales: 2,
+          },
+        ]);
+      });
+    });
   });
 });
