@@ -92,3 +92,4 @@ Good Price team, head-office tool “OnePrice”: a **pricing manager** sets up 
   - [ ] Faster uplift report (the bottleneck at ~80 journeys/s, `docs/performance.md`).
 - [ ] L11 — README, acceptance criteria linked to tests, `docs/`, debrief notes; one full run of every long test.
 - [ ] L12 — BigQuery bonus if time allows _(done: ADR 0019)_; final push to GitLab.
+  - [x] `.gitlab-ci.yml` equivalent to the GitHub workflow (quality, tests, front e2e, manual `containers` on dind), optional CI/CD variables in the README.
