@@ -23,8 +23,8 @@ A pricing rule goes through `draft → active → archived` (US1). Pricing manag
 Deleting is not the only way to rewrite history: patching what an active rule does would make past discounts point at a rule that no longer explains them. So the same principle (archive, then create) applies to patches:
 
 - **A draft stays fully editable.**
-- **An active rule only accepts `name`, `description`, `priority` and `validUntil`.** These change neither which lines the rule matches nor how much it takes off, and ending a promotion early is a normal need. `validUntil` must stay after `validFrom` and after now (`422 validity_end_past`).
-- **Any other field present in the patch** (`kind` and its values, the target, the segment, `stackable`, `validFrom`, `timeWindows`) answers `409 pricing_rule_frozen`, with a detail saying to archive the rule and create a new one. The check looks at the fields sent, not at whether their value differs.
+- **An active rule only accepts `name`, `description`, `priority` and `validUntil`.** These change neither which lines the rule matches nor how much it takes off, and ending a promotion early is a normal need. A new `validUntil` must stay after `validFrom` and after now (`422 validity_end_past`); an unchanged one is not checked again, so a rule already past its end can still be renamed.
+- **Any other field whose value differs from the stored rule** (`kind` and its values, the target, the segment, `stackable`, `validFrom`, `timeWindows`) answers `409 pricing_rule_frozen`, with a detail saying to archive the rule and create a new one. The check compares values, not the fields sent: a client that sends back the whole rule it read with only the name edited gets `200`. The discount and the target are compared field by field, the windows as a set (order does not matter), dates by instant.
 - **An archived rule accepts nothing** (`409 archived_rule_immutable`).
 
 ### Transitions are versioned too
