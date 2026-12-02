@@ -70,7 +70,13 @@ export default defineConfig(
         {
           patterns: [
             {
-              group: ['@/shared/api/client', '@/shared/env/server-env/**', 'openapi-fetch'],
+              group: [
+                '@/shared/api/client',
+                '**/api/client',
+                '@/shared/env/server-env/**',
+                '**/env/server-env/**',
+                'openapi-fetch',
+              ],
               message: 'Only Server Actions and server modules call the API or read server env.',
             },
           ],
@@ -86,6 +92,8 @@ export default defineConfig(
       'import/no-restricted-paths': [
         'error',
         {
+          // Zones resolve from front/, wherever ESLint runs (repository root, IDE, front/).
+          basePath: import.meta.dirname,
           zones: [
             ...FEATURES.map((feature) => ({
               target: `./${feature}`,
