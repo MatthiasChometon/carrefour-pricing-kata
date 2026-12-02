@@ -16,6 +16,22 @@ jobs:
   quality:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: oneprice
+          POSTGRES_PASSWORD: oneprice
+          POSTGRES_DB: oneprice
+        ports:
+          - 5440:5432
+        options: >-
+          --health-cmd "pg_isready -U oneprice -d oneprice"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
+    env:
+      DATABASE_URL: postgres://oneprice:oneprice@127.0.0.1:5440/oneprice
     steps:
       - uses: actions/checkout@v5
       - uses: pnpm/action-setup@v4
@@ -28,5 +44,7 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
+      - run: pnpm db:migrate
+      - run: pnpm --filter @oneprice/back test:e2e
       - run: pnpm build
       - run: pnpm audit --prod
