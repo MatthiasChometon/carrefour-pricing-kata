@@ -18,10 +18,12 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
     pnpm install --frozen-lockfile --filter @oneprice/back
 COPY back/ back/
 # --legacy: the API depends on no workspace package, so there is nothing to inject.
+# db:reset drops the schema: a development tool, removed from the runtime image.
 RUN pnpm --filter @oneprice/back build \
  && pnpm --filter @oneprice/back deploy --legacy --prod /out \
  && rm -rf /out/dist && cp -r back/dist /out/dist \
- && cp -r back/db/migrations back/db/seed /out/dist/db/
+ && cp -r back/db/migrations back/db/seed /out/dist/db/ \
+ && rm -f /out/dist/db/reset.js /out/dist/db/reset.js.map
 
 FROM ${NODE_IMAGE} AS runtime
 # npm, npx and corepack are not needed to run the app: fewer binaries, fewer CVEs.
