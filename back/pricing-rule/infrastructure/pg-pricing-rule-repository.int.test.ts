@@ -37,6 +37,8 @@ describe('PgPricingRuleRepository', () => {
   });
 
   const page = (filters: Partial<PricingRuleQuery> = {}): PricingRuleQuery => ({
+    sort: 'priority',
+    order: 'desc',
     page: 1,
     pageSize: 20,
     ...filters,
@@ -333,6 +335,30 @@ describe('PgPricingRuleRepository', () => {
       expect(first.items.map((rule) => rule.id)).toEqual([highA.id, highB.id]);
       expect(second.items.map((rule) => rule.id)).toEqual([low.id]);
       expect([first.total, second.total]).toEqual([3, 3]);
+    });
+
+    it.each([
+      ['name', 'asc', ['Apple', 'Banana', 'Cherry']],
+      ['name', 'desc', ['Cherry', 'Banana', 'Apple']],
+      ['priority', 'asc', ['Banana', 'Cherry', 'Apple']],
+      ['validFrom', 'desc', ['Cherry', 'Apple', 'Banana']],
+    ] as const)('sorts by %s %s', async (sort, order, expected) => {
+      await repository.create(
+        definition({ name: 'Apple', priority: 30, validFrom: new Date('2026-09-02T00:00:00Z') }),
+        MANAGER,
+      );
+      await repository.create(
+        definition({ name: 'Banana', priority: 10, validFrom: new Date('2026-09-01T00:00:00Z') }),
+        MANAGER,
+      );
+      await repository.create(
+        definition({ name: 'Cherry', priority: 20, validFrom: new Date('2026-09-03T00:00:00Z') }),
+        MANAGER,
+      );
+
+      const result = await repository.list(page({ sort, order }));
+
+      expect(result.items.map((rule) => rule.name)).toEqual(expected);
     });
 
     it('still counts the matches past the last page', async () => {

@@ -92,7 +92,7 @@ describe('toProblem', () => {
   it.each([
     ['23505', 'product_ean_uq', 409, 'A product with this EAN already exists.'],
     ['23505', 'unknown_uq', 409, 'The resource conflicts with existing data.'],
-    ['23503', 'pricing_rule_product_fk', 422, 'The targeted product does not exist.'],
+    ['23503', 'unknown_fk', 422, 'The request breaks a data integrity rule.'],
     [
       '23514',
       'pricing_rule_period_ck',
@@ -103,6 +103,14 @@ describe('toProblem', () => {
     ['22003', undefined, 422, 'A number is too large to be stored.'],
   ])('maps SQLSTATE %s on %s to %i with a readable message', (code, constraint, status, detail) => {
     expect(toProblem(postgresError(code, constraint))).toEqual({ status, detail });
+  });
+
+  it.each([
+    ['pricing_rule_product_fk', 'unknown_product', 'The targeted product does not exist.'],
+    ['pricing_rule_category_fk', 'unknown_category', 'The targeted category does not exist.'],
+    ['pricing_rule_segment_fk', 'unknown_segment', 'The customer segment does not exist.'],
+  ])('gives the missing reference of %s the stable code %s', (constraint, code, detail) => {
+    expect(toProblem(postgresError('23503', constraint))).toEqual({ status: 422, detail, code });
   });
 
   it('hides any other database error behind a 500', () => {

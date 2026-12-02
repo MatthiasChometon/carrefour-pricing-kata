@@ -230,6 +230,37 @@ flowchart TB
 - **Arrows point inwards only.** `domain/` imports nothing from `application/`, `infrastructure/`, NestJS, Express or `pg`; `application/` never imports `infrastructure/`. Both rules are **ESLint errors** (`no-restricted-imports` in [`back/eslint.config.mts`](../back/eslint.config.mts)), so CI fails if a layer leaks.
 - Use cases and entities carry **no decorators**: they are plain classes/functions, unit-tested without Nest or a database. The `module.ts` of the slice wires them with `useFactory` providers; the port (an abstract class) doubles as the injection token.
 
+### 5.4 Components of the back-office (level 3)
+
+The front follows the same vertical slices as the API: `pricing-rule/`, `quote/`, `report/`, `catalog/`, `auth/`, `shell/`, with `shared/` for the API client, formatting and the shadcn/ui primitives. `app/` only holds the routes: each `page.tsx` parses its URL, calls a slice's server loader and hands the result to a view.
+
+```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'fontSize': '14px', 'primaryColor': '#eef4fb', 'primaryBorderColor': '#438dd5', 'primaryTextColor': '#1f2937', 'lineColor': '#64748b', 'clusterBkg': '#f8fafc', 'clusterBorder': '#cbd5e1', 'edgeLabelBackground': '#ffffff'}}}%%
+flowchart LR
+    browser["Browser"]
+    subgraph next["Next.js server (BFF)"]
+        direction TB
+        page["app/[locale]/(app)/…/page.tsx<br/><i>route: URL → params (zod)</i>"]
+        loader["&lt;slice&gt;/*-data.ts<br/><i>server-only loaders → ApiResult</i>"]
+        action["&lt;slice&gt;/*.action.ts<br/><i>Server Actions: role check,<br/>zod, problem → field errors</i>"]
+        view["&lt;slice&gt;/*-view.tsx<br/><i>server components:<br/>four states per block</i>"]
+        client["client islands<br/><i>forms (useActionState), confirm dialogs,<br/>refresh button, trend chart</i>"]
+        api_client["shared/api<br/><i>openapi-fetch + Bearer from the cookie</i>"]
+    end
+    api["Pricing API"]
+
+    browser -- "GET with search params" --> page
+    page --> loader --> api_client
+    page --> view --> client
+    browser -- "form post" --> action --> api_client
+    api_client -- "REST/JSON" --> api
+```
+
+- **Server first.** Lists, details and the dashboard are server components: no data fetching in the browser, no client cache to keep in sync. A mutation ends with a redirect or `router.refresh()`, which renders the page again on the server.
+- **One-way imports.** `.tsx` files outside `app/` never import the API client or the server env (an ESLint rule); loaders are `.ts` files marked `server-only`.
+- **Each block fails on its own.** A loader returns `ApiResult<T>` (`{ ok, data }` or `{ ok: false, problem }`), so the dashboard shows its top/flop while the trend shows an error with its correlation id and a retry.
+- **State in the URL**, charts with a data table: [ADR 0017](adr/0017-dashboard-charts-and-url-state.md).
+
 ## 6. Runtime view
 
 ### 6.1 A pricing manager creates a rule (US1)
@@ -526,7 +557,7 @@ flowchart TB
 
 - Tests describe behaviour (Arrange / Act / Assert), never implementation details.
 - Builders, fixtures and harnesses live in a `testing/` folder of each slice — never next to production code.
-- File suffixes pick the runner: `*.test.ts` are unit tests (`pnpm test`, no database); `*.int.test.ts` are integration tests of an adapter against PostgreSQL without HTTP (repositories, migrations, constraints, triggers) and `*.e2e.test.ts` go through the HTTP app. Both of the latter run with `pnpm --filter @oneprice/back test:e2e` (`vitest.config.e2e.mts`) on the dedicated test database, one file at a time.
+- File suffixes pick the runner: `*.test.ts` are unit tests (`pnpm test`, no database); `*.int.test.ts` are integration tests of an adapter against PostgreSQL without HTTP (repositories, migrations, constraints, triggers) and `*.e2e.test.ts` go through the HTTP app. Both of the latter run with `pnpm --filter @oneprice/back test:e2e` (`vitest.config.e2e.mts`) on the dedicated test database (`oneprice_test`, or `TEST_DATABASE_NAME` so that two checkouts can run side by side), one file at a time.
 - Each acceptance criterion of [`docs/acceptance-criteria.md`](acceptance-criteria.md) links to the test that proves it.
 
 ## 10. Quality requirements

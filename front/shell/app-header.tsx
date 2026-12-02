@@ -16,7 +16,7 @@ export const AppHeader = async ({ role }: { role: Role }): Promise<React.JSX.Ele
         <Link href="/" className="text-lg font-semibold tracking-tight">
           {t('appName')}
         </Link>
-        <MainNav />
+        <MainNav role={role} />
         <div className="ml-auto flex flex-wrap items-center gap-3">
           <RoleBadge role={role} />
           <LocaleSwitch />

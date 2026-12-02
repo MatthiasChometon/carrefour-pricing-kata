@@ -1,4 +1,5 @@
 import { HttpStatus } from '@nestjs/common';
+import { CONSTRAINT_CODES } from './constraint-codes.constants.ts';
 import { CONSTRAINT_MESSAGES } from './constraint-messages.constants.ts';
 import type { PostgresError } from './postgres-error.type.ts';
 import type { ProblemDraft } from './problem-details.type.ts';
@@ -21,6 +22,7 @@ export const mapPostgresError = (error: PostgresError): ProblemDraft | undefined
       return {
         status: HttpStatus.UNPROCESSABLE_ENTITY,
         detail: messageFor(error, 'The request breaks a data integrity rule.'),
+        ...codeFor(error),
       };
     case NUMERIC_VALUE_OUT_OF_RANGE:
       return {
@@ -34,3 +36,9 @@ export const mapPostgresError = (error: PostgresError): ProblemDraft | undefined
 
 const messageFor = (error: PostgresError, fallback: string): string =>
   (error.constraint === undefined ? undefined : CONSTRAINT_MESSAGES[error.constraint]) ?? fallback;
+
+/** Only the constraints with a stable code get the key, so the others keep their exact shape. */
+const codeFor = (error: PostgresError): { code?: string } => {
+  const code = error.constraint === undefined ? undefined : CONSTRAINT_CODES[error.constraint];
+  return code === undefined ? {} : { code };
+};

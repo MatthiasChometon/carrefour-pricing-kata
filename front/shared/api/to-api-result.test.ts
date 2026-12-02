@@ -13,6 +13,12 @@ describe('toApiResult', () => {
     expect(result).toEqual({ ok: true, data: { id: 1 } });
   });
 
+  it('takes a 204 as a success without data', async () => {
+    const result = await toApiResult(() => Promise.resolve({ response: emptyResponse(204) }));
+
+    expect(result).toEqual({ ok: true, data: undefined });
+  });
+
   it('maps an error answer to its problem', async () => {
     const error = { title: 'Unauthorized', detail: 'Invalid email or password.', status: 401 };
 
