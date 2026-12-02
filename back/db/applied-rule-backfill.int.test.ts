@@ -1,14 +1,7 @@
 import type { Pool } from 'pg';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import {
-  insertCategory,
-  insertProduct,
-  insertSale,
-} from '../shared/infrastructure/testing/catalog.builder.ts';
-import {
-  buildPricingRule,
-  insertPricingRule,
-} from '../shared/infrastructure/testing/pricing-rule.builder.ts';
+import { insertCategory, insertProduct, insertSale } from '../catalog/testing/public.ts';
+import { buildPricingRule, insertPricingRule } from '../pricing-rule/testing/public.ts';
 import { type MigratedBefore, migrateBefore } from './testing/migrated-before.ts';
 
 type AppliedRow = {

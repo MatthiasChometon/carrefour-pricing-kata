@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Post } from '@nestjs/common';
-import { Roles } from '../auth/roles.decorator.ts';
+import { Roles } from '../../auth/public.ts';
 import { ProbePayloadDto } from './probe-payload.dto.ts';
 
 /** Test-only routes that exercise the global guards, pipe and filter. Never imported by the app. */

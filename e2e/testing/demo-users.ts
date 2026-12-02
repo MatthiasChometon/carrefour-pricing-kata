@@ -1,4 +1,4 @@
-/** The two roles of the API's tokens (back/shared/domain/role.ts). */
+/** The two roles of the API's tokens (back/auth/domain/role.ts). */
 export type Role = 'pricing_manager' | 'data_analyst';
 
 export type DemoUser = { role: Role; email: string; password: string };

@@ -1,5 +1,5 @@
 import type { Pool } from 'pg';
-import type { Role } from '../../shared/domain/role.ts';
+import type { Role } from '../domain/role.ts';
 import { UserAccountRepository } from '../domain/user-account-repository.ts';
 import type { UserAccount } from '../domain/user-account.type.ts';
 

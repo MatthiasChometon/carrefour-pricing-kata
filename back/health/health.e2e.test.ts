@@ -1,7 +1,7 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import { afterEach, describe, expect, it } from 'vitest';
-import { createTestApp } from '../shared/infrastructure/testing/create-test-app.ts';
+import { createTestApp } from '../testing/create-test-app.ts';
 import { problemOf } from '../shared/infrastructure/testing/response-body.ts';
 import { testDatabaseUrl } from '../shared/infrastructure/testing/test-database-url.ts';
 import { DatabaseProbe } from './domain/database-probe.ts';

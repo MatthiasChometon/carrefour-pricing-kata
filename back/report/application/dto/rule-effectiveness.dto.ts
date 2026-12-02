@@ -1,6 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { PRICING_RULE_KINDS } from '../../../pricing-rule/domain/pricing-rule-kind.ts';
-import { PRICING_RULE_STATUSES } from '../../../pricing-rule/domain/pricing-rule-status.ts';
+import { PRICING_RULE_KINDS, PRICING_RULE_STATUSES } from '../../../pricing-rule/public.ts';
 
 /** What one rule did over the period; money in integer cents. */
 export class RuleEffectivenessDto {

@@ -20,7 +20,7 @@ import {
 } from '@nestjs/swagger';
 import type { Response } from 'express';
 import { Actor } from '../../shared/application/auth/actor.decorator.ts';
-import { Roles } from '../../shared/application/auth/roles.decorator.ts';
+import { Roles } from '../../auth/public.ts';
 import { ApiIdParam } from '../../shared/application/http/openapi/api-id-param.decorator.ts';
 import { ApiProblemResponses } from '../../shared/application/http/openapi/api-problem-responses.decorator.ts';
 import { DiscriminatedBodyPipe } from '../../shared/application/http/validation/discriminated-body.pipe.ts';

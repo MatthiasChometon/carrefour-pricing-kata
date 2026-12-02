@@ -1,5 +1,5 @@
 import { jwtVerify } from 'jose';
-import { isRole } from '../../shared/domain/role.ts';
+import { isRole } from '../domain/role.ts';
 import type { AuthenticatedUser } from '../domain/authenticated-user.type.ts';
 import { TokenVerifier } from '../domain/token-verifier.ts';
 import { JWT_ALGORITHM, JWT_AUDIENCE, JWT_ISSUER, JWT_TYPE } from './jwt.constants.ts';

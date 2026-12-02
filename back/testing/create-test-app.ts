@@ -1,13 +1,12 @@
 import type { DynamicModule, Type } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test, type TestingModuleBuilder } from '@nestjs/testing';
-import { AppModule } from '../../../app.module.ts';
-import { CaptchaVerifier } from '../../../auth/domain/captcha-verifier.ts';
-import { FakeCaptchaVerifier } from '../../../auth/testing/fake-captcha-verifier.ts';
-import { configureApp } from '../../application/http/configure.ts';
-import { NEST_APPLICATION_OPTIONS } from '../../application/http/security/http-security.constants.ts';
-import type { AppConfigValues } from '../config/app-config-values.type.ts';
-import { buildTestConfig } from './test-config.builder.ts';
+import { AppModule } from '../app.module.ts';
+import { withFakeCaptcha } from '../auth/testing/public.ts';
+import { configureApp } from '../shared/application/http/configure.ts';
+import { NEST_APPLICATION_OPTIONS } from '../shared/application/http/security/http-security.constants.ts';
+import type { AppConfigValues } from '../shared/infrastructure/config/app-config-values.type.ts';
+import { buildTestConfig } from '../shared/infrastructure/testing/test-config.builder.ts';
 
 type TestAppOptions = {
   /** Test-only modules (probe routes) mounted next to the real ones. */
@@ -32,9 +31,9 @@ export const createTestApp = async ({
 }: TestAppOptions = {}): Promise<NestExpressApplication> => {
   const config = buildTestConfig(overrides);
   const moduleRef = await override(
-    Test.createTestingModule({ imports: [AppModule.register(config), ...imports] })
-      .overrideProvider(CaptchaVerifier)
-      .useValue(new FakeCaptchaVerifier()),
+    withFakeCaptcha(
+      Test.createTestingModule({ imports: [AppModule.register(config), ...imports] }),
+    ),
   ).compile();
   const app = moduleRef.createNestApplication<NestExpressApplication>(NEST_APPLICATION_OPTIONS);
   configureApp(app, config.values);

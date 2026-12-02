@@ -3,7 +3,7 @@ import { InMemoryRuleReportReader } from '../testing/in-memory-rule-report-reade
 import { REPORT_NOW, reportClock } from '../testing/report-clock.ts';
 import { buildRuleEffectiveness } from '../testing/rule-effectiveness.builder.ts';
 import type { EffectivenessRequest } from './effectiveness-request.type.ts';
-import { UnknownSegmentError } from '../../shared/domain/unknown-segment.error.ts';
+import { UnknownSegmentError } from './unknown-segment.error.ts';
 import { InvalidReportPeriodError } from './invalid-report-period.error.ts';
 import { ReportRuleEffectiveness } from './report-rule-effectiveness.use-case.ts';
 

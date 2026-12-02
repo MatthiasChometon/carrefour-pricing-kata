@@ -82,7 +82,7 @@ export default defineConfig(
       'main.ts',
       'scripts/export-reports.ts',
       'scripts/generate-openapi.ts',
-      'shared/infrastructure/testing/create-test-app.ts',
+      'testing/create-test-app.ts',
     ],
     rules: { '@typescript-eslint/no-unsafe-class-instance-assignment': 'off' },
   },

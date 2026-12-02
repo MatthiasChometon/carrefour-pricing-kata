@@ -8,7 +8,7 @@ import type { QuoteRequest } from './quote-request.type.ts';
 import type { Quote } from './quote.type.ts';
 import { sumLines } from './sum-lines.ts';
 import { UnknownProductsError } from './unknown-products.error.ts';
-import { UnknownSegmentError } from '../../shared/domain/unknown-segment.error.ts';
+import { UnknownSegmentError } from './unknown-segment.error.ts';
 
 /**
  * Prices a basket for a segment at an instant. Read-only: nothing is stored, nothing audited.

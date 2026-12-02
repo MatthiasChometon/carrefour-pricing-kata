@@ -7,9 +7,9 @@ import {
   UNAVAILABLE_CAPTCHA_TOKEN,
 } from './auth/testing/fake-captcha-verifier.ts';
 import { ErrorReporter } from './shared/application/http/error-reporting/error-reporter.ts';
-import { ProbeModule } from './shared/application/testing/probe.module.ts';
+import { ProbeModule } from './testing/probe/probe.module.ts';
 import { RecordingErrorReporter } from './shared/application/testing/recording-error-reporter.ts';
-import { createTestApp } from './shared/infrastructure/testing/create-test-app.ts';
+import { createTestApp } from './testing/create-test-app.ts';
 import { problemOf } from './shared/infrastructure/testing/response-body.ts';
 
 describe('error reporting (Sentry port)', () => {

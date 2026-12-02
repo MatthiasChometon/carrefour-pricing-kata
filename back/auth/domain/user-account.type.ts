@@ -1,4 +1,4 @@
-import type { Role } from '../../shared/domain/role.ts';
+import type { Role } from './role.ts';
 
 export type UserAccount = {
   id: string;

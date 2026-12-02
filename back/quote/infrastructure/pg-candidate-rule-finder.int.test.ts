@@ -1,15 +1,11 @@
 import type { Pool } from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  insertCategory,
-  insertProduct,
-  validEan,
-} from '../../shared/infrastructure/testing/catalog.builder.ts';
+import { insertCategory, insertProduct, validEan } from '../../catalog/testing/public.ts';
 import {
   buildPricingRule,
   insertPricingRule,
   type PricingRuleRow,
-} from '../../shared/infrastructure/testing/pricing-rule.builder.ts';
+} from '../../pricing-rule/testing/public.ts';
 import { clearTestData, createTestPool } from '../../shared/infrastructure/testing/test-pool.ts';
 import type { CandidateQuery } from '../domain/candidate-query.type.ts';
 import { QUOTE_NOW } from '../testing/test-clock.ts';

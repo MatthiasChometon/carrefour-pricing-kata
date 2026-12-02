@@ -1,8 +1,11 @@
 import type { Pool } from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { toProblem } from '../../application/http/problem-details/to-problem.ts';
-import { insertCategory } from '../testing/catalog.builder.ts';
 import { clearTestData, createTestPool } from '../testing/test-pool.ts';
+
+/** Raw SQL on purpose: shared imports no slice, not even its test builders. */
+const insertCategory = (pool: Pool, code: string): Promise<unknown> =>
+  pool.query('insert into category (code, label) values ($1, $2)', [code, `Category ${code}`]);
 
 const caught = async (query: Promise<unknown>): Promise<unknown> =>
   query.then(

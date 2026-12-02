@@ -1,10 +1,7 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsIn, IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
-import {
-  PRICING_RULE_KINDS,
-  type PricingRuleKind,
-} from '../../../pricing-rule/domain/pricing-rule-kind.ts';
+import { PRICING_RULE_KINDS, type PricingRuleKind } from '../../../pricing-rule/public.ts';
 import {
   EFFECTIVENESS_SORTS,
   type EffectivenessSort,

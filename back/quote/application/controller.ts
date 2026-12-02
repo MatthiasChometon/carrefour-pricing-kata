@@ -1,6 +1,6 @@
 import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
-import { Roles } from '../../shared/application/auth/roles.decorator.ts';
+import { Roles } from '../../auth/public.ts';
 import { ApiProblemResponses } from '../../shared/application/http/openapi/api-problem-responses.decorator.ts';
 import { QuoteBasket } from '../domain/quote-basket.use-case.ts';
 import { QuoteRequestDto } from './dto/quote-request.dto.ts';

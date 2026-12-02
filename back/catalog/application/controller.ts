@@ -1,6 +1,6 @@
 import { Controller, Get, Query } from '@nestjs/common';
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
-import { Roles } from '../../shared/application/auth/roles.decorator.ts';
+import { Roles } from '../../auth/public.ts';
 import { ApiProblemResponses } from '../../shared/application/http/openapi/api-problem-responses.decorator.ts';
 import { BrowseCatalog } from '../domain/browse-catalog.use-case.ts';
 import type { CatalogCategory } from '../domain/catalog-category.type.ts';
