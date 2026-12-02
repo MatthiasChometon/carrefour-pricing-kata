@@ -12,6 +12,7 @@
   "scripts": {
     "build": "nest build",
     "start": "node dist/main.js",
+    "openapi:generate": "nest build && node dist/scripts/generate-openapi.js",
     "dev": "nest start --watch",
     "typecheck": "tsc --noEmit",
     "lint": "eslint --flag unstable_native_nodejs_ts_config .",

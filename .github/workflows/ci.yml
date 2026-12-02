@@ -47,4 +47,6 @@ jobs:
       - run: pnpm db:migrate
       - run: pnpm --filter @oneprice/back test:e2e
       - run: pnpm build
+      - name: OpenAPI document is up to date
+        run: pnpm --filter @oneprice/back openapi:generate && git diff --exit-code -- back/openapi.json
       - run: pnpm audit --prod
