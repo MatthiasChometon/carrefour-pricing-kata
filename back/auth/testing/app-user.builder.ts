@@ -1,6 +1,6 @@
 import type { Pool } from 'pg';
-import type { Role } from '../domain/role.ts';
-import { ScryptPasswordHasher } from '../infrastructure/scrypt-password-hasher.ts';
+import type { Role } from '../domain/account/role.ts';
+import { ScryptPasswordHasher } from '../infrastructure/password/scrypt-password-hasher.ts';
 
 export type TestUser = { id: string; email: string; password: string; role: Role };
 

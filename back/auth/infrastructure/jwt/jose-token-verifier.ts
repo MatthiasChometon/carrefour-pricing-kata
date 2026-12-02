@@ -1,7 +1,7 @@
 import { jwtVerify } from 'jose';
-import { isRole } from '../domain/role.ts';
-import type { AuthenticatedUser } from '../domain/authenticated-user.type.ts';
-import { TokenVerifier } from '../domain/token-verifier.ts';
+import { isRole } from '../../domain/account/role.ts';
+import type { AuthenticatedUser } from '../../domain/token/authenticated-user.type.ts';
+import { TokenVerifier } from '../../domain/token/token-verifier.ts';
 import { JWT_ALGORITHM, JWT_AUDIENCE, JWT_ISSUER, JWT_TYPE } from './jwt.constants.ts';
 
 export class JoseTokenVerifier extends TokenVerifier {

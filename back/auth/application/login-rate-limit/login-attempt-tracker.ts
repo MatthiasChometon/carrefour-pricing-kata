@@ -1,4 +1,4 @@
-import { readClientIp } from '../../shared/application/http/client-ip/client-ip.store.ts';
+import { readClientIp } from '../../../shared/application/http/client-ip/client-ip.store.ts';
 
 const UNKNOWN = 'unknown';
 

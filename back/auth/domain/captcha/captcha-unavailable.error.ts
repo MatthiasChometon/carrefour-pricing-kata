@@ -1,4 +1,4 @@
-import { DomainError } from '../../shared/domain/domain-error.ts';
+import { DomainError } from '../../../shared/domain/domain-error.ts';
 
 /** The captcha provider gave no answer: the login is refused (fail closed) until it is back. */
 export class CaptchaUnavailableError extends DomainError {

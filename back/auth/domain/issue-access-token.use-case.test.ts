@@ -3,13 +3,13 @@ import {
   FakeCaptchaVerifier,
   TEST_CAPTCHA_TOKEN,
   UNAVAILABLE_CAPTCHA_TOKEN,
-} from '../testing/fake-captcha-verifier.ts';
+} from '../testing/captcha/fake-captcha-verifier.ts';
 import { FakePasswordHasher } from '../testing/fake-password-hasher.ts';
 import { FakeTokenIssuer } from '../testing/fake-token-issuer.ts';
 import { InMemoryUserAccountRepository } from '../testing/in-memory-user-account-repository.ts';
 import { buildUserAccount } from '../testing/user-account.builder.ts';
-import { CaptchaFailedError } from './captcha-failed.error.ts';
-import { CaptchaUnavailableError } from './captcha-unavailable.error.ts';
+import { CaptchaFailedError } from './captcha/captcha-failed.error.ts';
+import { CaptchaUnavailableError } from './captcha/captcha-unavailable.error.ts';
 import { InvalidCredentialsError } from './invalid-credentials.error.ts';
 import { IssueAccessToken } from './issue-access-token.use-case.ts';
 import type { LoginAttempt } from './login-attempt.type.ts';

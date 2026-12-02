@@ -1,7 +1,7 @@
 import { Logger } from '@nestjs/common';
-import type { CaptchaChallenge } from '../domain/captcha-challenge.type.ts';
-import type { CaptchaVerdict } from '../domain/captcha-verdict.type.ts';
-import { CaptchaVerifier } from '../domain/captcha-verifier.ts';
+import type { CaptchaChallenge } from '../../../domain/captcha/captcha-challenge.type.ts';
+import type { CaptchaVerdict } from '../../../domain/captcha/captcha-verdict.type.ts';
+import { CaptchaVerifier } from '../../../domain/captcha/captcha-verifier.ts';
 import { describeSiteverifyFailure } from './describe-siteverify-failure.ts';
 import { toCaptchaVerdict } from './to-captcha-verdict.ts';
 import { TURNSTILE_SITEVERIFY_URL, TURNSTILE_TIMEOUT_MS } from './turnstile.constants.ts';

@@ -1,7 +1,7 @@
 import { type CanActivate, type ExecutionContext, UnauthorizedException } from '@nestjs/common';
 import type { Reflector } from '@nestjs/core';
-import { IS_PUBLIC_KEY } from '../../shared/application/auth/auth-metadata.constants.ts';
-import type { TokenVerifier } from '../domain/token-verifier.ts';
+import { IS_PUBLIC_KEY } from '../../../shared/application/auth/auth-metadata.constants.ts';
+import type { TokenVerifier } from '../../domain/token/token-verifier.ts';
 import type { AuthenticatedRequest } from './authenticated-request.type.ts';
 import { readBearerToken } from './read-bearer-token.ts';
 

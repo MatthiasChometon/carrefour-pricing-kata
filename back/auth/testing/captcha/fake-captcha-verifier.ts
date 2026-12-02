@@ -1,6 +1,6 @@
-import type { CaptchaChallenge } from '../domain/captcha-challenge.type.ts';
-import type { CaptchaVerdict } from '../domain/captcha-verdict.type.ts';
-import { CaptchaVerifier } from '../domain/captcha-verifier.ts';
+import type { CaptchaChallenge } from '../../domain/captcha/captcha-challenge.type.ts';
+import type { CaptchaVerdict } from '../../domain/captcha/captcha-verdict.type.ts';
+import { CaptchaVerifier } from '../../domain/captcha/captcha-verifier.ts';
 
 /** The only token the fake accepts; tests and the test app send it to sign in. */
 export const TEST_CAPTCHA_TOKEN = 'test-captcha-pass';

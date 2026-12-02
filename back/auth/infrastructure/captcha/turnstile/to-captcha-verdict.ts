@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { CaptchaVerdict } from '../domain/captcha-verdict.type.ts';
+import type { CaptchaVerdict } from '../../../domain/captcha/captcha-verdict.type.ts';
 import { readSuccessMismatches } from './read-success-mismatches.ts';
 import { TURNSTILE_MISSING_ACTION, TURNSTILE_SERVER_ERROR_CODES } from './turnstile.constants.ts';
 

@@ -1,5 +1,5 @@
 import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
-import { PasswordHasher } from '../domain/password-hasher.ts';
+import { PasswordHasher } from '../../domain/account/password-hasher.ts';
 import {
   type ScryptOptions,
   decodeScryptHash,

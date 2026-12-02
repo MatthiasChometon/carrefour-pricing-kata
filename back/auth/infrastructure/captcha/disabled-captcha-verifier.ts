@@ -1,5 +1,5 @@
-import type { CaptchaVerdict } from '../domain/captcha-verdict.type.ts';
-import { CaptchaVerifier } from '../domain/captcha-verifier.ts';
+import type { CaptchaVerdict } from '../../domain/captcha/captcha-verdict.type.ts';
+import { CaptchaVerifier } from '../../domain/captcha/captcha-verifier.ts';
 
 /**
  * TURNSTILE_ENABLED=false: every token passes. For a local run without network or a load test

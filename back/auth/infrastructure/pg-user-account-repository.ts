@@ -1,7 +1,7 @@
 import type { Pool } from 'pg';
-import type { Role } from '../domain/role.ts';
-import { UserAccountRepository } from '../domain/user-account-repository.ts';
-import type { UserAccount } from '../domain/user-account.type.ts';
+import type { Role } from '../domain/account/role.ts';
+import { UserAccountRepository } from '../domain/account/user-account-repository.ts';
+import type { UserAccount } from '../domain/account/user-account.type.ts';
 
 type UserAccountRow = { id: string; email: string; password_hash: string; role: Role };
 

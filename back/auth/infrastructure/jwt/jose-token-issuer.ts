@@ -1,7 +1,7 @@
 import { SignJWT } from 'jose';
-import type { AuthenticatedUser } from '../domain/authenticated-user.type.ts';
-import type { IssuedToken } from '../domain/issued-token.type.ts';
-import { TokenIssuer } from '../domain/token-issuer.ts';
+import type { AuthenticatedUser } from '../../domain/token/authenticated-user.type.ts';
+import type { IssuedToken } from '../../domain/token/issued-token.type.ts';
+import { TokenIssuer } from '../../domain/token/token-issuer.ts';
 import { JWT_ALGORITHM, JWT_AUDIENCE, JWT_ISSUER, JWT_TYPE } from './jwt.constants.ts';
 
 export class JoseTokenIssuer extends TokenIssuer {

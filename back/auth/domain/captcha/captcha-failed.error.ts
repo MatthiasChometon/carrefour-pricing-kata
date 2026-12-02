@@ -1,4 +1,4 @@
-import { DomainError } from '../../shared/domain/domain-error.ts';
+import { DomainError } from '../../../shared/domain/domain-error.ts';
 
 /** The captcha token was refused: the visitor solves the challenge again. */
 export class CaptchaFailedError extends DomainError {
