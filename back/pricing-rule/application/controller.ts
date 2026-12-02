@@ -19,7 +19,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import type { Response } from 'express';
-import { Actor } from '../../auth/application/actor.decorator.ts';
+import { Actor } from '../../shared/application/auth/actor.decorator.ts';
 import { Roles } from '../../shared/application/auth/roles.decorator.ts';
 import { ApiIdParam } from '../../shared/application/http/openapi/api-id-param.decorator.ts';
 import { ApiProblemResponses } from '../../shared/application/http/openapi/api-problem-responses.decorator.ts';
