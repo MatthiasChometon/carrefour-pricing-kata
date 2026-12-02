@@ -1,0 +1,28 @@
+import { CandidateRuleFinder } from '../domain/candidate-rule-finder.ts';
+import type { CandidateQuery } from '../domain/candidate-query.type.ts';
+import type { CandidateSearch } from '../domain/candidate-search.type.ts';
+import type { QuotableProduct } from '../domain/quotable-product.type.ts';
+
+/**
+ * Returns the products it was given among those asked, with their candidates as given: the SQL
+ * selection (validity, segment, time windows) is covered by the adapter integration tests.
+ * Records every query, to check what the use case asked for.
+ */
+export class InMemoryCandidateRuleFinder extends CandidateRuleFinder {
+  readonly queries: CandidateQuery[] = [];
+
+  constructor(
+    private readonly products: QuotableProduct[] = [],
+    private readonly segments: readonly string[] = ['standard', 'loyalty', 'pass'],
+  ) {
+    super();
+  }
+
+  find(query: CandidateQuery): Promise<CandidateSearch> {
+    this.queries.push(query);
+    return Promise.resolve({
+      segmentKnown: this.segments.includes(query.segmentCode),
+      products: this.products.filter((product) => query.productIds.includes(product.id)),
+    });
+  }
+}
