@@ -3,13 +3,23 @@ import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { Roles } from '../../auth/public.ts';
 import { ApiProblemResponses } from '../../shared/application/http/openapi/api-problem-responses.decorator.ts';
 import { BrowseCatalog } from '../domain/browse-catalog.use-case.ts';
-import type { CatalogCategory } from '../domain/catalog-category.type.ts';
-import type { CatalogProduct } from '../domain/catalog-product.type.ts';
-import type { CustomerSegment } from '../domain/customer-segment.type.ts';
-import { CategoryResponseDto } from './dto/category-response.dto.ts';
-import { CustomerSegmentResponseDto } from './dto/customer-segment-response.dto.ts';
-import { ProductResponseDto } from './dto/product-response.dto.ts';
+import {
+  MAX_PRODUCT_IDS,
+  MAX_PRODUCT_LIMIT,
+  MAX_SEARCH_LENGTH,
+} from './dto/catalog-limits.constants.ts';
 import { ProductSearchQueryDto } from './dto/product-search-query.dto.ts';
+import type {
+  CategoryResponse,
+  CustomerSegmentResponse,
+  ProductResponse,
+} from './responses/catalog-response.type.ts';
+import { CategoryResponseDto } from './responses/category-response.dto.ts';
+import { CustomerSegmentResponseDto } from './responses/customer-segment-response.dto.ts';
+import { ProductResponseDto } from './responses/product-response.dto.ts';
+import { toCategoryResponse } from './responses/to-category-response.ts';
+import { toCustomerSegmentResponse } from './responses/to-customer-segment-response.ts';
+import { toProductResponse } from './responses/to-product-response.ts';
 import { toProductSearch } from './to-product-search.ts';
 
 /**
@@ -29,20 +39,21 @@ export class CatalogController {
   })
   @ApiProblemResponses({
     400:
-      'A search over 100 characters, an id that is not a positive integer, more than 100 ids ' +
-      'or a limit out of 1..100.',
+      `A search over ${String(MAX_SEARCH_LENGTH)} characters, an id that is not a positive ` +
+      `integer, more than ${String(MAX_PRODUCT_IDS)} ids or a limit out of 1..${String(MAX_PRODUCT_LIMIT)}.`,
     429: 'Too many requests.',
   })
-  products(@Query() query: ProductSearchQueryDto): Promise<CatalogProduct[]> {
-    return this.catalog.searchProducts(toProductSearch(query));
+  async products(@Query() query: ProductSearchQueryDto): Promise<ProductResponse[]> {
+    const products = await this.catalog.searchProducts(toProductSearch(query));
+    return products.map(toProductResponse);
   }
 
   @Get('categories')
   @Roles('pricing_manager', 'data_analyst')
   @ApiOkResponse({ description: 'Every category, ordered by label.', type: [CategoryResponseDto] })
   @ApiProblemResponses({ 429: 'Too many requests.' })
-  categories(): Promise<CatalogCategory[]> {
-    return this.catalog.categories();
+  async categories(): Promise<CategoryResponse[]> {
+    return (await this.catalog.categories()).map(toCategoryResponse);
   }
 
   @Get('customer-segments')
@@ -52,7 +63,7 @@ export class CatalogController {
     type: [CustomerSegmentResponseDto],
   })
   @ApiProblemResponses({ 429: 'Too many requests.' })
-  customerSegments(): Promise<CustomerSegment[]> {
-    return this.catalog.customerSegments();
+  async customerSegments(): Promise<CustomerSegmentResponse[]> {
+    return (await this.catalog.customerSegments()).map(toCustomerSegmentResponse);
   }
 }
