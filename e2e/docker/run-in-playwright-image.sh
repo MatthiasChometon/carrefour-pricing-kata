@@ -6,7 +6,8 @@
 #   pnpm --filter @oneprice/e2e e2e:docker --update-snapshots    # rewrite the visual baselines
 #
 # The repository is mounted read-write (baselines land in e2e/specs/__screenshots__); node_modules
-# and build outputs stay in container volumes so the host's Windows/macOS binaries are untouched.
+# stay in container volumes so the host's native binaries are untouched; back/dist and front/.next
+# are rebuilt in place (run `pnpm e2e:build` again before a local run).
 # Postgres is the host's dev container (127.0.0.1:5440), reached through host.docker.internal.
 set -euo pipefail
 
@@ -23,12 +24,10 @@ MSYS_NO_PATHCONV=1 docker run --rm --init --ipc=host \
   --volume oneprice-e2e-back-node-modules:/work/back/node_modules \
   --volume oneprice-e2e-front-node-modules:/work/front/node_modules \
   --volume oneprice-e2e-e2e-node-modules:/work/e2e/node_modules \
-  --volume oneprice-e2e-back-dist:/work/back/dist \
-  --volume oneprice-e2e-front-next:/work/front/.next \
   --workdir /work \
   --env CI=1 \
   --env E2E_DATABASE_URL="${DATABASE_URL}" \
   "${IMAGE}" \
-  bash -c 'npm install --global --silent pnpm@11.9.0 && pnpm install --frozen-lockfile && pnpm e2e:build \
+  bash -c 'npm install --global --silent pnpm@11.9.0 && pnpm install --frozen-lockfile --store-dir /tmp/pnpm-store && pnpm e2e:build \
     && pnpm --filter @oneprice/e2e exec playwright test --project=chromium --project=visual "$@"' \
   bash "$@"

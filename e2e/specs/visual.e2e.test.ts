@@ -34,8 +34,12 @@ for (const [device, viewport] of Object.entries(VIEWPORTS)) {
 
       test('sign-in page with an error', async ({ page, signInPage }) => {
         await signInPage.goto();
-        await signInPage.signInAs({ email: 'nobody@oneprice.example', password: 'wrong-password' });
-        await expect(signInPage.error).toBeVisible();
+        // One e-mail per test: the per-account login throttler (5 a minute) must not answer instead.
+        await signInPage.signInAs({
+          email: `nobody-${device}-${colorScheme}@oneprice.example`,
+          password: 'wrong-password',
+        });
+        await expect(signInPage.error).toHaveText('Invalid e-mail or password.');
 
         await expect(page).toHaveScreenshot(`sign-in-error-${device}-${colorScheme}.png`, {
           fullPage: true,
