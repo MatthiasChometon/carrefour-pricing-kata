@@ -1,20 +1,29 @@
+import { BlockList, isIPv6 } from 'node:net';
 import { describe, expect, it } from 'vitest';
 import type { ClientAddress } from './client-address.type.ts';
 import type { ClientIpTrust } from './trusted-proxies/client-ip-trust.type.ts';
 import type { IsTrustedPeer } from './trusted-proxies/is-trusted-peer.type.ts';
 import { resolveClientIp } from './resolve-client-ip.ts';
 
-/** Range matching itself is tested in shared/infrastructure/network: prefixes are enough here. */
-const inside =
-  (prefix: string): IsTrustedPeer =>
-  (peer) =>
-    peer?.startsWith(prefix) === true;
+/**
+ * Real CIDR matching with node's BlockList. The application layer may not import the
+ * infrastructure matcher (ESLint); createIpRangeMatcher has its own tests.
+ */
+const inRanges =
+  (
+    ...ranges: readonly [address: string, prefix: number, family: 'ipv4' | 'ipv6'][]
+  ): IsTrustedPeer =>
+  (peer) => {
+    if (peer === undefined) return false;
+    const list = new BlockList();
+    for (const [address, prefix, family] of ranges) list.addSubnet(address, prefix, family);
+    return list.check(peer, isIPv6(peer) ? 'ipv6' : 'ipv4');
+  };
 
-/** Cloudflare's 172.64.0.0/13 and 2606:4700::/32, as seen in these examples. */
-const isCloudflarePeer: IsTrustedPeer = (peer) =>
-  inside('172.7')(peer) || inside('2606:4700:')(peer);
+/** Two of Cloudflare's published ranges. */
+const isCloudflarePeer = inRanges(['172.64.0.0', 13, 'ipv4'], ['2606:4700::', 32, 'ipv6']);
 
-const isBffPeer = inside('10.0.0.');
+const isBffPeer = inRanges(['10.0.0.0', 24, 'ipv4']);
 
 /** Cloudflare trusted, plus a BFF in 10.0.0.0/24. */
 const behindCloudflareAndBff: ClientIpTrust = {
