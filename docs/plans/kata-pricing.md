@@ -77,7 +77,7 @@ Good Price team, head-office tool “OnePrice”: a **pricing manager** sets up 
 - [x] L5 — Price engine `quotes`: SQL candidate selection, conflict resolution in the domain, time windows, segments, e2e.
 - [x] L6 — US2 reports: views + materialized view + refresh function, endpoints, documented `EXPLAIN ANALYZE`.
 - [x] L7 — Front foundation: Next 16 + shadcn/ui + i18n + BFF auth + OpenAPI types.
-  - [ ] When LS merges (API checks `captchaToken`): flip the front's `CAPTCHA_ENABLED` default to `true`.
+  - [x] When LS merges (API checks `captchaToken`): the front's `CAPTCHA_ENABLED` flag is removed, the token is always sent.
 - [ ] L8 — Front screens: rules list/form/archive, simulator, dashboard, four states, a11y.
 - [ ] L9 — Front tests: components, Playwright E2E, visual, axe, Lighthouse.
   - [ ] `e2e/` package (ADR 0020): production stack on a dedicated seeded database, Turnstile stub, hermetic network, sessions per role.

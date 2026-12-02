@@ -420,6 +420,24 @@ flowchart LR
 - Every port is bound to `127.0.0.1`; containers run as a non-root user with a healthcheck; secrets come from `.env` (never committed, never baked into an image).
 - The database uses **separate roles**: the API connects with a role that can read/write business tables; the analyst role can only `SELECT` the report views _(planned, lot L10)_.
 
+### 8.1 Production target, behind Cloudflare ([ADR 0015](adr/0015-sentry-turnstile-cloudflare.md))
+
+```mermaid
+flowchart LR
+    browser["Browser"] --> front["Front<br/>Next.js on its own host"]
+    browser -. "Turnstile widget" .-> ts["Cloudflare Turnstile"]
+    front -- "HTTPS" --> cf["Cloudflare<br/>proxy · WAF · rate limit"]
+    cf -- "X-Forwarded-For: visitor, BFF<br/>firewall: Cloudflare ranges + BFF egress IPs" --> api["Pricing API<br/>pnpm start, Sentry preloaded"]
+    api --> pg[("PostgreSQL<br/>private network")]
+    api -- "siteverify, 3 s, fail closed" --> ts
+    api -. "unexpected 5xx, scrubbed" .-> sentry["Sentry"]
+```
+
+- **Cloudflare** terminates TLS and filters at the edge (WAF, rate limiting). The origin firewall accepts only [Cloudflare's IP ranges](https://www.cloudflare.com/ips/) and the BFF's egress IPs, with Authenticated Origin Pulls (mTLS) recommended; PostgreSQL is never exposed.
+- **The API** runs with `TRUST_CF_CONNECTING_IP=true`, `TRUSTED_PROXY_RANGES` set to the BFF's egress addresses and `TRUST_PROXY=0`: only peers inside those ranges are trusted proxies. In this chain (browser → BFF → Cloudflare → API) Cloudflare's `CF-Connecting-IP` names the BFF, a trusted proxy, so the visitor comes from the `X-Forwarded-For` walk; `CF-Connecting-IP` gives the visitor only when the browser reaches Cloudflare directly. The other supported chains are listed in [ADR 0015](adr/0015-sentry-turnstile-cloudflare.md). The visitor IP keys the throttler and goes to Turnstile.
+- **Turnstile** guards `POST /auth/token`, after the throttler and before the credentials.
+- **Sentry** (on when `SENTRY_DSN` is set) receives only unexpected `5xx`, tagged with the problem's `correlationId`, without bodies, cookies, credentials or IPs.
+
 ## 9. Cross-cutting concepts
 
 ### Errors — RFC 9457 Problem Details
@@ -456,7 +474,7 @@ flowchart LR
 
 - **Authentication**: `POST /auth/token` checks the password with scrypt + `timingSafeEqual` and the same message for "unknown user" and "wrong password" (no account enumeration). It returns a short-lived HS256 JWT; the app refuses to start if the secret is shorter than 32 characters.
 - **Authorisation**: a global guard — every route is private unless marked public; `@Roles()` restricts writes to `pricing_manager` and reports to `data_analyst` / `pricing_manager`.
-- **Rate limiting** ([ADR 0011](adr/0011-rate-limiting.md)): throttler guard before the JWT guard, 100 requests/min per IP and route, plus 20 logins/min per IP and 5 per IP + e-mail; in-memory per instance (Redis store to scale out); `TRUST_PROXY` hop count decides which `X-Forwarded-For` to believe.
+- **Rate limiting** ([ADR 0011](adr/0011-rate-limiting.md)): throttler guard before the JWT guard, 100 requests/min per IP and route, plus 20 logins/min per IP and 5 per IP + e-mail; in-memory per instance (Redis store to scale out); trusted proxy ranges (`TRUSTED_PROXY_RANGES`, Cloudflare's) decide which `X-Forwarded-For` to believe.
 - **Swagger UI**: `SWAGGER_ENABLED`, on by default outside production and off in production; `back/openapi.json` stays the committed contract.
 - **Hardening**: helmet headers, CORS allow-list, JSON body ≤ 128 KiB, `whitelist` + `forbidNonWhitelisted` validation, parameterised SQL only, structured logs (pino) without tokens or bodies.
 - **Front (BFF)**: the JWT lives in an httpOnly, `SameSite=Lax`, `Secure` cookie set by a Server Action; the browser never reads it. `proxy.ts` verifies the token (HS256, shared secret, [ADR 0008](adr/0008-jwt-roles-and-bff.md)), redirects unauthenticated users, keeps only the X-Forwarded-For entry of the `TRUSTED_PROXY_HOPS` trusted proxies, sets a per-request nonce CSP (Turnstile allowed, Sentry ingest only when configured) and the locale; the API client (`openapi-fetch`, types generated from `openapi.json`) is `server-only`, forwards `X-Forwarded-For` and maps problem+json; a `401` clears the cookies and sends the user back to sign-in. Environment validated with zod, server and public variables apart; CI fails if a server-only value reaches `.next/static`.
