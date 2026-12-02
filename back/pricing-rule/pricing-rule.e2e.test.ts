@@ -552,6 +552,55 @@ describe('/pricing-rules', () => {
       expect(response.body).toEqual({ items: [], page: 1, pageSize: 20, total: 0 });
     });
 
+    it.each<[string, string]>([
+      ['sort=foo', 'sort'],
+      ['order=sideways', 'order'],
+      ['sort=id', 'sort'],
+    ])('answers 400 problem+json to %s', async (query, field) => {
+      const response = await request(server())
+        .get(`/pricing-rules?${query}`)
+        .set('Authorization', as('data_analyst'));
+
+      expect(response.status).toBe(400);
+      expect(response.headers['content-type']).toMatch(PROBLEM_JSON);
+      expect(problemOf(response).errors?.map((error) => error.field)).toEqual([field]);
+    });
+
+    it.each<[string, string]>([
+      ['name', 'asc'],
+      ['name', 'desc'],
+      ['validFrom', 'asc'],
+      ['updatedAt', 'desc'],
+    ])('sorts by %s %s and breaks ties by id, page after page', async (sort, order) => {
+      const created: RuleView[] = [];
+      for (const name of ['Same', 'Same', 'Other', 'Same', 'Other']) {
+        created.push(await create(percentageRule({ name })));
+      }
+      // Equal sort keys for every rule of a name: only the tie-break orders them.
+      await pool.query(
+        `update pricing_rule set updated_at = '2026-11-01T00:00:00Z' where id = any($1)`,
+        [created.map((rule) => rule.id)],
+      );
+      const pageOf = async (page: number): Promise<number[]> => {
+        const response = await request(server())
+          .get(`/pricing-rules?sort=${sort}&order=${order}&pageSize=2&page=${String(page)}`)
+          .set('Authorization', as('data_analyst'))
+          .expect(200);
+        return (response.body as { items: RuleView[] }).items.map((rule) => rule.id);
+      };
+
+      const seen = [...(await pageOf(1)), ...(await pageOf(2)), ...(await pageOf(3))];
+
+      const ids = (name: string): number[] =>
+        created.filter((rule) => rule.name === name).map((rule) => rule.id);
+      const byName = order === 'asc' ? ['Other', 'Same'] : ['Same', 'Other'];
+      const expected =
+        sort === 'name'
+          ? byName.flatMap(ids)
+          : created.map((rule) => rule.id).sort((a, b) => a - b);
+      expect(seen).toEqual(expected);
+    });
+
     it('combines the status, kind, target and segmentCode filters', async () => {
       const otherProductId = await insertProduct(pool, categoryId, { ean: validEan(2) });
       const wanted = await create(percentageRule({ segmentCode: 'loyalty' }));
@@ -748,23 +797,32 @@ describe('/pricing-rules', () => {
       expect(problemOf(response).code).toBe(code);
     });
 
-    it.each<[string, RuleBody, string]>([
-      ['product', { productId: 999 }, 'The targeted product does not exist.'],
+    it.each<[string, RuleBody, string, string]>([
+      ['product', { productId: 999 }, 'unknown_product', 'The targeted product does not exist.'],
       [
         'category',
         { productId: undefined, categoryId: 999 },
+        'unknown_category',
         'The targeted category does not exist.',
       ],
-      ['segment', { segmentCode: 'vip' }, 'The customer segment does not exist.'],
-    ])('answers 422 with a readable detail for an unknown %s', async (_case, overrides, detail) => {
-      const response = await request(server())
-        .post('/pricing-rules')
-        .set('Authorization', as('pricing_manager'))
-        .send(percentageRule(overrides));
+      [
+        'segment',
+        { segmentCode: 'vip' },
+        'unknown_segment',
+        'The customer segment does not exist.',
+      ],
+    ])(
+      'answers 422 with a stable code and a readable detail for an unknown %s',
+      async (_case, overrides, code, detail) => {
+        const response = await request(server())
+          .post('/pricing-rules')
+          .set('Authorization', as('pricing_manager'))
+          .send(percentageRule(overrides));
 
-      expect(response.status).toBe(422);
-      expect(problemOf(response).detail).toBe(detail);
-    });
+        expect(response.status).toBe(422);
+        expect(problemOf(response)).toMatchObject({ code, detail });
+      },
+    );
 
     it('rejects a patch that breaks a rule once merged', async () => {
       const created = await create(percentageRule({ validUntil: '2026-11-01T00:00:00Z' }));

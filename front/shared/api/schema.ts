@@ -52,6 +52,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CatalogController_products"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CatalogController_categories"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/customer-segments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CatalogController_customerSegments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/pricing-rules": {
         parameters: {
             query?: never;
@@ -272,6 +320,35 @@ export interface components {
              * @example 900
              */
             expiresIn: number;
+        };
+        ProductResponseDto: {
+            /** @example 12 */
+            id: number;
+            /** @example 3017620422003 */
+            ean: string;
+            /** @example Ground coffee 250 g */
+            label: string;
+            /** @example 3 */
+            categoryId: number;
+            /**
+             * @description Price before any rule, in cents.
+             * @example 450
+             */
+            basePriceCents: number;
+        };
+        CategoryResponseDto: {
+            /** @example 3 */
+            id: number;
+            /** @example drinks */
+            code: string;
+            /** @example Drinks */
+            label: string;
+        };
+        CustomerSegmentResponseDto: {
+            /** @example loyalty */
+            code: string;
+            /** @example Loyalty card holder */
+            label: string;
         };
         TimeWindowDto: {
             /**
@@ -1142,6 +1219,162 @@ export interface operations {
             };
         };
     };
+    CatalogController_products: {
+        parameters: {
+            query?: {
+                /** @description A part of the label (case-insensitive) or the start of the EAN. */
+                search?: string;
+                /** @description Comma-separated product ids to keep, at most 100. */
+                ids?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description At most `limit` products, ordered by label then id. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductResponseDto"][];
+                };
+            };
+            /** @description A search over 100 characters, an id that is not a positive integer, more than 100 ids or a limit out of 1..100. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description Missing or invalid token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description Requires: pricing_manager, data_analyst. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description Too many requests. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
+    CatalogController_categories: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Every category, ordered by label. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryResponseDto"][];
+                };
+            };
+            /** @description Missing or invalid token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description Requires: pricing_manager, data_analyst. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description Too many requests. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
+    CatalogController_customerSegments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Every customer segment, ordered by code. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerSegmentResponseDto"][];
+                };
+            };
+            /** @description Missing or invalid token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description Requires: pricing_manager, data_analyst. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description Too many requests. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
     PricingRuleController_list: {
         parameters: {
             query?: {
@@ -1155,6 +1388,9 @@ export interface operations {
                 segmentCode?: string;
                 /** @description Only the rules in force at this instant: active, within their validity period and, when they have time windows, within one of them (Europe/Paris). */
                 activeAt?: string;
+                /** @description Sort column; ties are broken by ascending id. */
+                sort?: "priority" | "name" | "validFrom" | "updatedAt";
+                order?: "asc" | "desc";
                 page?: number;
                 pageSize?: number;
             };
@@ -1259,7 +1495,7 @@ export interface operations {
                     "application/json": components["schemas"]["ProblemDetailsDto"];
                 };
             };
-            /** @description A value breaks a business rule, or the target or segment does not exist. */
+            /** @description A value breaks a business rule, or the target or segment does not exist (unknown_product, unknown_category, unknown_segment). */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -1488,7 +1724,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetailsDto"];
                 };
             };
-            /** @description A value breaks a business rule, or the target or segment does not exist. */
+            /** @description A value breaks a business rule, or the target or segment does not exist (unknown_product, unknown_category, unknown_segment). */
             422: {
                 headers: {
                     [name: string]: unknown;

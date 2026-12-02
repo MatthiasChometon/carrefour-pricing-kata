@@ -78,7 +78,7 @@ Good Price team, head-office tool “OnePrice”: a **pricing manager** sets up 
 - [x] L6 — US2 reports: views + materialized view + refresh function, endpoints, documented `EXPLAIN ANALYZE`.
 - [x] L7 — Front foundation: Next 16 + shadcn/ui + i18n + BFF auth + OpenAPI types.
   - [x] When LS merges (API checks `captchaToken`): the front's `CAPTCHA_ENABLED` flag is removed, the token is always sent.
-- [ ] L8 — Front screens: rules list/form/archive, simulator, dashboard, four states, a11y.
+- [x] L8 — Front screens: rules list/form/archive, simulator, dashboard, four states, a11y.
 - [ ] L9 — Front tests: components, Playwright E2E, visual, axe, Lighthouse.
 - [ ] L10 — k6 + budgets, full docker compose, final security pass.
 - [ ] L11 — README, acceptance criteria linked to tests, `docs/`, debrief notes; one full run of every long test.

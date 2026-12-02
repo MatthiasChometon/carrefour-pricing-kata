@@ -42,6 +42,7 @@ export class InMemoryPricingRuleRepository extends PricingRuleRepository {
     return Promise.resolve(this.rules.get(id));
   }
 
+  /** Filters on the status only and sorts by priority: the SQL ordering is the adapter's. */
   list({ status, page, pageSize }: PricingRuleQuery): Promise<PricingRulePage> {
     const matching = [...this.rules.values()]
       .filter((rule) => status === undefined || rule.status === status)

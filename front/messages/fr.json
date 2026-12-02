@@ -11,7 +11,7 @@
       "rules": "Règles",
       "simulator": "Simulateur",
       "reports": "Rapports",
-      "comingSoon": "bientôt"
+      "newRule": "Nouvelle règle"
     },
     "theme": {
       "toggle": "Changer le thème de couleurs",
@@ -35,7 +35,13 @@
     "signedInAs": "Connecté en tant que {email}",
     "role": "Rôle",
     "sessionEnds": "Votre session se termine à {time}.",
-    "nextSteps": "Les règles, le simulateur de panier et les rapports arrivent dans les prochains lots."
+    "sections": {
+      "title": "Par où commencer",
+      "rules": "Parcourir les règles de prix, les filtrer et ouvrir leur détail.",
+      "newRule": "Créer une règle : sa remise, sa cible, son segment et sa validité.",
+      "simulator": "Calculer le prix d’un panier à tout instant et voir quelle règle a gagné chaque ligne.",
+      "reports": "Comparer l’efficacité des règles sur une période."
+    }
   },
   "SignIn": {
     "title": "Connexion",
@@ -63,5 +69,410 @@
     "reference": "Référence : {digest}",
     "retry": "Réessayer",
     "loading": "Chargement…"
+  },
+  "Segments": {
+    "standard": "Clients standard",
+    "loyalty": "Porteurs de la carte de fidélité",
+    "pass": "Porteurs du Pass Carrefour",
+    "all": "Tous les clients"
+  },
+  "Pagination": {
+    "label": "Pages",
+    "previous": "Précédente",
+    "next": "Suivante",
+    "position": "Page {page} sur {pageCount}"
+  },
+  "ProductPicker": {
+    "search": "Rechercher un produit",
+    "searchHint": "Une partie du libellé, ou le début de l’EAN.",
+    "results": "{count, plural, =0 {Aucun produit trouvé.} one {# produit trouvé.} other {# produits trouvés.}}",
+    "searching": "Recherche…",
+    "failed": "La recherche a échoué. Réessayez.",
+    "chooseProduct": "Choisir {label}",
+    "chosen": "Choisi : {label}",
+    "none": "Aucun produit choisi pour l’instant.",
+    "change": "Changer"
+  },
+  "Rules": {
+    "title": "Règles de prix",
+    "description": "Les remises appliquées en caisse, de la plus prioritaire à la moins prioritaire.",
+    "newRule": "Nouvelle règle",
+    "count": "{total, plural, =0 {Aucune règle} one {# règle} other {# règles}}",
+    "status": {
+      "draft": "Brouillon",
+      "active": "Active",
+      "archived": "Archivée"
+    },
+    "kind": {
+      "percentage": "Pourcentage",
+      "fixed_amount": "Montant fixe",
+      "buy_x_get_y": "X achetés, Y offerts"
+    },
+    "discount": {
+      "percentage": "{value} de remise",
+      "fixedAmount": "{amount} de remise par unité",
+      "buyXGetY": "{buy} achetés, {get} offerts"
+    },
+    "target": {
+      "product": "Produit : {label}",
+      "productNumber": "produit n° {id}",
+      "category": "Catégorie : {label}"
+    },
+    "validity": {
+      "range": "Du {from} au {until}",
+      "openEnded": "À partir du {from}, sans fin"
+    },
+    "filters": {
+      "label": "Filtrer les règles",
+      "status": "Statut",
+      "kind": "Type de remise",
+      "segment": "Clients",
+      "any": "Tous",
+      "apply": "Appliquer",
+      "applying": "Application…",
+      "reset": "Réinitialiser"
+    },
+    "columns": {
+      "caption": "Règles de prix, triées par {column}, ordre {order}",
+      "name": "Nom",
+      "status": "Statut",
+      "discount": "Remise",
+      "target": "Cible",
+      "segment": "Clients",
+      "validity": "Validité (heure de Paris)",
+      "priority": "Priorité",
+      "validFrom": "Début",
+      "updatedAt": "Dernière modification",
+      "ascending": "croissant",
+      "descending": "décroissant",
+      "sortBy": "Trier par {column}"
+    },
+    "empty": {
+      "title": "Aucune règle pour l’instant",
+      "managerDescription": "Créez la première règle de prix : elle commence en brouillon.",
+      "analystDescription": "Aucune règle de prix n’a encore été créée.",
+      "filteredTitle": "Aucune règle ne correspond à ces filtres",
+      "filteredDescription": "Modifiez les filtres ou réinitialisez-les."
+    },
+    "loadError": {
+      "title": "Les règles n’ont pas pu être chargées",
+      "description": "L’API de prix n’a pas répondu comme prévu. Réessayez dans un instant."
+    },
+    "detail": {
+      "back": "Toutes les règles",
+      "edit": "Modifier",
+      "version": "Version {version}",
+      "description": "Description",
+      "noDescription": "Aucune description.",
+      "discount": "Remise",
+      "target": "Cible",
+      "segment": "Clients",
+      "validFrom": "Début (heure de Paris)",
+      "validUntil": "Fin (heure de Paris)",
+      "noEnd": "Sans fin",
+      "priority": "Priorité",
+      "stackable": "Cumul",
+      "stackableYes": "Se cumule avec les autres règles cumulables",
+      "stackableNo": "Concurrence les autres règles",
+      "windows": "Créneaux horaires (heure de Paris)",
+      "anyTime": "À tout moment de sa validité.",
+      "weekday": "Jour",
+      "from": "De",
+      "until": "À",
+      "updatedAt": "Dernière modification",
+      "readOnly": "Vous pouvez consulter les règles ; seul un responsable pricing peut les modifier.",
+      "notFoundTitle": "Règle introuvable",
+      "notFoundDescription": "Cette règle n’existe pas, ou elle a été supprimée.",
+      "loadErrorTitle": "La règle n’a pas pu être chargée"
+    },
+    "actions": {
+      "label": "Actions sur la règle",
+      "activate": "Activer",
+      "archive": "Archiver",
+      "delete": "Supprimer",
+      "cancel": "Annuler",
+      "working": "En cours…",
+      "activateTitle": "Activer cette règle ?",
+      "activateDescription": "Elle s’applique en caisse dès son début. Une fois active, sa remise, sa cible, ses clients, son début, son cumul et ses créneaux ne peuvent plus changer.",
+      "archiveTitle": "Archiver cette règle ?",
+      "archiveDescription": "Elle cesse de s’appliquer immédiatement et ne pourra plus être modifiée ni réactivée. Son historique de ventes reste dans les rapports.",
+      "deleteTitle": "Supprimer ce brouillon ?",
+      "deleteDescription": "Le brouillon est supprimé définitivement. Seul un brouillon qu’aucune vente n’a utilisé peut être supprimé.",
+      "activated": "Règle activée.",
+      "archived": "Règle archivée.",
+      "deleted": "Brouillon supprimé.",
+      "errors": {
+        "forbidden": "Seul un responsable pricing peut modifier une règle.",
+        "conflict": "Quelqu’un a modifié cette règle entre-temps : la page affiche maintenant la dernière version. Vérifiez-la, puis réessayez.",
+        "expired": "La fin de validité de cette règle est passée : elle ne peut plus être activée.",
+        "notDeletable": "Seul un brouillon qu’aucune vente n’a utilisé peut être supprimé. Archivez plutôt cette règle.",
+        "invalidTransition": "Ce changement n’est pas possible depuis le statut actuel.",
+        "notFound": "Cette règle n’existe plus.",
+        "unavailable": "L’API de prix est indisponible. Réessayez dans un instant.",
+        "failed": "Le changement a été refusé."
+      }
+    },
+    "form": {
+      "createTitle": "Nouvelle règle de prix",
+      "createDescription": "Une nouvelle règle commence en brouillon : elle ne s’applique qu’une fois activée.",
+      "editTitle": "Modifier « {name} »",
+      "general": "Général",
+      "name": "Nom",
+      "description": "Description (facultative)",
+      "discount": "Remise",
+      "kind": "Type de remise",
+      "percentageOff": "Pourcentage de remise",
+      "percentageHint": "Supérieur à 0, au plus 100, deux décimales au plus.",
+      "amountOff": "Remise par unité, en euros",
+      "amountHint": "Par exemple 1,50 ; une ligne ne descend jamais sous zéro.",
+      "buyQuantity": "Unités achetées",
+      "getQuantity": "Unités offertes",
+      "target": "Cible",
+      "targetType": "La règle s’applique à",
+      "targetProduct": "Un produit",
+      "targetCategory": "Une catégorie",
+      "product": "Produit",
+      "category": "Catégorie",
+      "chooseCategory": "Choisissez une catégorie",
+      "segment": "Clients",
+      "schedule": "Quand (heure de Paris)",
+      "validFrom": "Début",
+      "validUntil": "Fin (facultative)",
+      "validUntilHint": "Exclue. Laissez vide pour une règle sans fin.",
+      "windows": "Créneaux horaires",
+      "windowsHint": "Aucun : la règle s’applique à tout moment de sa validité.",
+      "addWindow": "Ajouter un créneau",
+      "removeWindow": "Retirer le créneau {index}",
+      "window": "Créneau {index}",
+      "weekday": "Jour",
+      "startsAt": "De",
+      "endsAt": "À (exclu)",
+      "ranking": "Classement",
+      "priority": "Priorité",
+      "priorityHint": "De 0 à 1000 : entre règles concurrentes, la plus haute l’emporte.",
+      "stackable": "Cumulable",
+      "stackableHint": "Se cumule avec les autres règles cumulables de la ligne au lieu de les concurrencer.",
+      "create": "Créer le brouillon",
+      "save": "Enregistrer les modifications",
+      "saving": "Enregistrement…",
+      "cancel": "Annuler",
+      "created": "Brouillon créé.",
+      "updated": "Modifications enregistrées.",
+      "reload": "Recharger la règle",
+      "frozenTitle": "Figé tant que la règle est active",
+      "frozenDescription": "La remise, la cible, les clients, le début, le cumul et les créneaux d’une règle active ne peuvent pas changer. Pour les modifier, archivez la règle et créez-en une nouvelle.",
+      "reference": "Référence : {reference}",
+      "errors": {
+        "nameBlank": "Saisissez un nom.",
+        "nameTooLong": "Le nom fait au plus 120 caractères.",
+        "descriptionTooLong": "La description fait au plus 1000 caractères.",
+        "percentageInvalid": "Saisissez un nombre, par exemple 12,5.",
+        "percentageOutOfRange": "Saisissez un pourcentage supérieur à 0 et au plus égal à 100.",
+        "percentageTooPrecise": "Utilisez deux décimales au plus.",
+        "amountInvalid": "Saisissez un montant en euros, par exemple 1,50.",
+        "amountNotPositive": "Saisissez un montant d’au moins 0,01 €.",
+        "quantityBelowOne": "Saisissez un nombre entier d’au moins 1.",
+        "productRequired": "Choisissez un produit.",
+        "categoryRequired": "Choisissez une catégorie.",
+        "targetInvalid": "Choisissez un seul produit ou une seule catégorie.",
+        "segmentUnknown": "Ce segment n’existe pas.",
+        "productUnknown": "Ce produit n’existe plus. Choisissez-en un autre.",
+        "categoryUnknown": "Cette catégorie n’existe plus. Choisissez-en une autre.",
+        "validFromInvalid": "Saisissez une date et une heure de début.",
+        "validUntilInvalid": "Saisissez une date et une heure de fin valides, ou laissez vide.",
+        "periodReversed": "La fin doit être après le début.",
+        "validityEndPast": "La fin d’une règle active ne peut pas être déplacée dans le passé.",
+        "priorityOutOfRange": "Saisissez un nombre entier de 0 à 1000.",
+        "windowWeekdayInvalid": "Choisissez un jour pour chaque créneau.",
+        "windowTimeInvalid": "Saisissez des heures de 00:00 à 24:00.",
+        "windowReversed": "Un créneau doit finir après son début.",
+        "windowsOverlap": "Deux créneaux du même jour se chevauchent.",
+        "tooManyWindows": "Utilisez 50 créneaux au plus.",
+        "invalidValue": "Vérifiez cette valeur."
+      },
+      "formErrors": {
+        "invalid": "Certains champs sont à corriger.",
+        "conflict": "Quelqu’un a enregistré cette règle pendant votre saisie. Rechargez-la pour voir la dernière version, puis refaites vos modifications.",
+        "frozen": "Une règle active n’accepte qu’un nouveau nom, une description, une priorité ou une fin.",
+        "archived": "Cette règle est archivée : elle ne peut plus être modifiée.",
+        "forbidden": "Seul un responsable pricing peut créer ou modifier une règle.",
+        "notFound": "Cette règle n’existe plus.",
+        "rejected": "La règle a été refusée : {detail}",
+        "unavailable": "L’API de prix est indisponible. Votre saisie est conservée : réessayez dans un instant."
+      },
+      "editShortTitle": "Modifier une règle de prix",
+      "backToRule": "Retour à la règle",
+      "editDraftDescription": "Un brouillon peut encore tout changer ; il ne s’applique qu’une fois activé.",
+      "editActiveDescription": "Cette règle est active : seuls son nom, sa description, sa fin et sa priorité peuvent encore changer.",
+      "archivedTitle": "Une règle archivée ne peut plus changer",
+      "archivedDescription": "L’archivage est définitif. Créez une nouvelle règle pour appliquer de nouveau cette remise.",
+      "catalogErrorTitle": "Les produits, catégories et segments de clientèle n’ont pas pu être chargés"
+    }
+  },
+  "Simulator": {
+    "title": "Simulateur de panier",
+    "description": "Calculez le prix d’un panier avec les règles en vigueur à n’importe quel instant, pour un segment de clientèle. Rien n’est enregistré.",
+    "loadErrorTitle": "Le simulateur n’a pas pu être chargé",
+    "loadErrorDescription": "Les segments de clientèle n’ont pas pu être lus depuis l’API de prix. Réessayez dans un instant.",
+    "basket": "Panier",
+    "emptyBasket": "Cherchez un produit ci-dessus pour l’ajouter au panier.",
+    "unitPrice": "{price} l’unité",
+    "quantity": "Quantité",
+    "remove": "Retirer {label}",
+    "context": "Client et instant",
+    "segment": "Segment de clientèle",
+    "at": "Instant (heure de Paris)",
+    "atHint": "Les règles, leur validité et leurs plages horaires sont lues à cet instant.",
+    "simulate": "Calculer le panier",
+    "simulating": "Calcul…",
+    "retry": "Réessayer",
+    "reference": "Référence : {reference}",
+    "announce": "{lines, plural, one {# ligne calculée} other {# lignes calculées}} : {total} à payer.",
+    "errors": {
+      "basketEmpty": "Ajoutez au moins un produit.",
+      "basketTooMany": "Un panier contient au plus 100 produits.",
+      "basketInvalidProduct": "Un produit du panier est illisible. Retirez-le puis ajoutez-le de nouveau.",
+      "basketDuplicate": "Chaque produit ne peut apparaître qu’une fois.",
+      "quantity": "Saisissez une quantité entière de 1 à 999.",
+      "atInvalid": "Saisissez une date et une heure."
+    },
+    "failures": {
+      "invalid": "Certains champs sont à corriger.",
+      "unknownProducts": "Certains produits du panier n’existent plus. Retirez-les puis réessayez.",
+      "unknownSegment": "Ce segment de clientèle n’existe plus. Choisissez-en un autre.",
+      "rateLimited": "Trop de simulations en peu de temps. Patientez un instant puis réessayez.",
+      "forbidden": "Votre rôle ne permet pas de simuler un panier.",
+      "unavailable": "L’API de prix est indisponible. Votre panier est conservé : réessayez dans un instant.",
+      "rejected": "Le panier a été refusé : {detail}"
+    },
+    "result": {
+      "title": "Prix du panier",
+      "pricing": "Calcul du panier…",
+      "idleTitle": "Pas encore de prix",
+      "idleDescription": "Remplissez le panier puis calculez-le : chaque ligne montre ses règles et pourquoi elles l’emportent.",
+      "pricedFor": "Pour les clients {segment}, le {at} (heure de Paris).",
+      "base": "Avant remises",
+      "discount": "Remise",
+      "total": "À payer",
+      "quantityTimesPrice": "{quantity} × {price}",
+      "appliedRules": "Règles appliquées, dans l’ordre"
+    },
+    "explanation": {
+      "noRule": "Aucune règle en vigueur ne vise ce produit pour ces clients à cet instant : le prix en rayon s’applique.",
+      "single": "Seule « {name} » s’applique et retire {amount}. Quand plusieurs règles pourraient s’appliquer, la plus prioritaire l’emporte ; à priorité égale, celle qui retire le plus.",
+      "chain": "{count} règles cumulables se combinent pour {amount} de remise, par ordre de priorité, chacune sur ce que les précédentes ont laissé. Ensemble, elles battent toute règle non cumulable.",
+      "free": "Les remises couvrent toute la ligne."
+    },
+    "policy": {
+      "title": "Comment les conflits entre règles sont résolus",
+      "candidates": "Chaque règle en vigueur pour ce produit, ces clients et cet instant est candidate ; une règle qui ne retirerait rien sur la ligne (2 achetés, 1 offert sur 2 unités) est écartée.",
+      "outcomes": "Chaque règle non cumulable est à elle seule un résultat possible. Toutes les règles cumulables ensemble en forment un autre : elles s’appliquent par ordre de priorité, chacune sur le montant laissé par les précédentes.",
+      "priority": "Le résultat mené par la plus haute priorité l’emporte, même s’il retire moins : la priorité est la décision du responsable des prix.",
+      "tie": "À priorité égale, le client obtient le résultat qui retire le plus ; en cas d’égalité encore, la règle la plus ancienne l’emporte.",
+      "rounding": "Les montants sont en centimes entiers : un pourcentage est arrondi au centime le plus proche (demi vers le haut), et une ligne ne descend jamais sous zéro."
+    }
+  },
+  "Reports": {
+    "title": "Efficacité des règles",
+    "period": "Du {from} au {to} inclus (heure de Paris).",
+    "periodReset": "La période du lien n’était pas valide (d’un à 366 jours, début avant la fin) : les 30 derniers jours sont affichés à la place.",
+    "metrics": {
+      "revenue": "Chiffre d’affaires",
+      "discount": "Remise accordée",
+      "units": "Unités",
+      "usage": "Taux d’utilisation"
+    },
+    "refresh": {
+      "button": "Actualiser les statistiques",
+      "running": "Actualisation…",
+      "done": "Statistiques actualisées.",
+      "errors": {
+        "forbidden": "Seul un responsable des prix actualise les statistiques.",
+        "rateLimited": "Les statistiques viennent d’être actualisées. Réessayez dans une minute.",
+        "unavailable": "L’API de prix est indisponible. Réessayez dans un instant.",
+        "failed": "Les statistiques n’ont pas pu être actualisées."
+      }
+    },
+    "freshness": {
+      "unknown": "Les statistiques quotidiennes s’affichent quand une règle est sélectionnée.",
+      "refreshedAt": "Statistiques quotidiennes actualisées le {at} : les ventes suivantes ne sont pas encore dans la tendance."
+    },
+    "filters": {
+      "label": "Filtres du rapport",
+      "from": "Du",
+      "to": "Au (inclus)",
+      "segment": "Segment de clientèle",
+      "kind": "Type de remise",
+      "metric": "Classer le top et le flop par",
+      "any": "Tous",
+      "apply": "Appliquer",
+      "applying": "Application…",
+      "reset": "Réinitialiser"
+    },
+    "top": {
+      "title": "Meilleures et moins bonnes règles",
+      "scope": "Tous segments et tous types : les filtres segment et type ne s’appliquent qu’au tableau ci-dessous.",
+      "topTitle": "Top en {metric}",
+      "flopTitle": "Flop en {metric}",
+      "noEligibleSale": "Aucune vente éligible",
+      "errorTitle": "Le top et le flop n’ont pas pu être chargés",
+      "errorDescription": "L’API de prix n’a pas répondu. Réessayez dans un instant.",
+      "emptyTitle": "Aucune règle sur cette période",
+      "emptyDescription": "Aucune règle active ou archivée n’était valide pendant ces jours."
+    },
+    "effectiveness": {
+      "title": "Efficacité par règle",
+      "description": "Chiffre d’affaires après remises, remise accordée, unités et utilisation de chaque règle valide sur la période. Le segment et le type filtrent ce tableau.",
+      "caption": "Efficacité de chaque règle sur la période",
+      "columns": {
+        "rule": "Règle",
+        "status": "Statut",
+        "sales": "Tickets",
+        "averageBasket": "Panier moyen"
+      },
+      "noSale": "Aucun ticket",
+      "noEligibleSale": "Aucun ticket éligible",
+      "count": "{total, plural, one {# règle} other {# règles}} sur cette période",
+      "errorTitle": "L’efficacité n’a pas pu être chargée",
+      "errorDescription": "L’API de prix n’a pas répondu. Réessayez dans un instant.",
+      "emptyTitle": "Aucune règle ne correspond",
+      "emptyDescription": "Aucune règle avec ces filtres n’était valide sur la période. Élargissez la période ou retirez un filtre."
+    },
+    "focus": {
+      "showTrend": "Voir la tendance",
+      "shown": "Tendance affichée plus bas",
+      "showTrendOf": "Voir la tendance de {name}",
+      "ruleNumber": "règle n° {id}",
+      "title": "Tendance de {name}",
+      "scope": "Toutes les ventes de cette règle, quels que soient les filtres segment et type.",
+      "chartTitle": "Chiffre d’affaires et remise de {name}, jour par jour, en euros",
+      "notFoundTitle": "Cette règle n’existe pas",
+      "notFoundDescription": "Choisissez une autre règle dans le tableau ou le top et le flop.",
+      "trendErrorTitle": "La tendance quotidienne n’a pas pu être chargée",
+      "upliftErrorTitle": "L’évolution n’a pas pu être chargée",
+      "errorDescription": "L’API de prix n’a pas répondu. Réessayez dans un instant.",
+      "noSalesTitle": "Aucune vente n’a utilisé cette règle",
+      "noSalesDescription": "La règle n’a remisé aucune ligne sur la période, ou les statistiques n’ont pas été actualisées depuis.",
+      "upliftTitle": "Évolution par rapport à la période précédente"
+    },
+    "trend": {
+      "revenue": "Chiffre d’affaires",
+      "discount": "Remise",
+      "showTable": "Afficher les chiffres sous forme de tableau",
+      "day": "Jour",
+      "lines": "Lignes",
+      "units": "Unités"
+    },
+    "uplift": {
+      "period": "du {from} au {to}",
+      "periodRevenue": "Chiffre d’affaires des produits ciblés",
+      "referenceRevenue": "Mêmes produits, période de référence",
+      "rate": "Évolution",
+      "noReference": "Non mesurable",
+      "noReferenceHint": "Rien n’a été vendu sur la période de référence.",
+      "up": "Plus élevé que sur la période de référence.",
+      "down": "Plus bas que sur la période de référence.",
+      "flat": "Identique à la période de référence."
+    }
   }
 }
