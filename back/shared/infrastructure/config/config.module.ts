@@ -1,4 +1,6 @@
 import { type DynamicModule, Global, Module } from '@nestjs/common';
+import { assertDistinctSections } from './sections/assert-distinct-sections.ts';
+import type { ConfigSection } from './sections/config-section.type.ts';
 
 /**
  * Provides each validated configuration section under its own class: AppConfig for the shared
@@ -7,11 +9,9 @@ import { type DynamicModule, Global, Module } from '@nestjs/common';
 @Global()
 @Module({})
 export class ConfigModule {
-  static register(sections: readonly object[]): DynamicModule {
-    const providers = sections.map((section) => ({
-      provide: section.constructor,
-      useValue: section,
-    }));
+  static register(sections: readonly ConfigSection[]): DynamicModule {
+    assertDistinctSections(sections);
+    const providers = sections.map(({ provide, useValue }) => ({ provide, useValue }));
     return {
       module: ConfigModule,
       providers,
