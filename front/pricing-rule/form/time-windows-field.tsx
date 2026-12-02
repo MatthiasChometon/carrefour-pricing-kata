@@ -47,7 +47,7 @@ export const TimeWindowsField = ({
     >
       <legend className="mb-1 text-sm font-medium">{t('windows')}</legend>
       <p id="rule-windows-hint" className="text-muted-foreground text-xs">
-        {t('windowsHint')}
+        {rows.length === 0 ? t('windowsHint') : t('windowsHintSome')}
       </p>
       {rows.map((row, index) => {
         const label = t('window', { index: index + 1 });

@@ -133,6 +133,24 @@ describe('RuleForm', () => {
     expect(routerMock.refresh).toHaveBeenCalled();
   });
 
+  it('says the rule applies at any time only while it has no time window', async () => {
+    renderForm(vi.fn<Action>());
+    const windows = screen.getByRole('group', { name: 'Time windows' });
+    expect(windows).toHaveAccessibleDescription(
+      'None: the rule applies at any time of its validity.',
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Add a time window' }));
+
+    expect(windows).toHaveAccessibleDescription(
+      'The rule applies only inside these windows, every week.',
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Remove time window 1' }));
+    expect(windows).toHaveAccessibleDescription(
+      'None: the rule applies at any time of its validity.',
+    );
+  });
+
   it('only offers the fields an active rule can still change', () => {
     renderForm(vi.fn<Action>(), VALID_DRAFT, { kind: 'edit', id: 9, version: 4, status: 'active' });
 
