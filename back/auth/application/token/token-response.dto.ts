@@ -1,6 +1,8 @@
 import { ApiProperty } from '@nestjs/swagger';
+import type { TokenResponse } from './token-response.type.ts';
 
-export class TokenResponseDto {
+/** The OpenAPI description of TokenResponse: the compiler keeps both shapes the same. */
+export class TokenResponseDto implements TokenResponse {
   @ApiProperty({ description: 'HS256 JWT, sent back as "Authorization: Bearer <token>".' })
   readonly accessToken!: string;
 
