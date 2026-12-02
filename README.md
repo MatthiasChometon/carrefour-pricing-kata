@@ -13,6 +13,23 @@ reporting, built for the _Carrefour BackEnd JavaScript SQL Kata_.
 
 ## Quick start
 
+The whole app (database with demo data, API, web) in one command, with Docker only: no `.env`, no
+Cloudflare account.
+
+```sh
+docker compose -f docker-compose.yml -f docker-compose.demo.yml --profile seed up -d --build --wait
+# or: pnpm demo:up   ·   stop with: pnpm demo:down
+```
+
+Then open <http://localhost:3000> and sign in with a [demo user](#demo-users). The demo overlay
+([`docker-compose.demo.yml`](docker-compose.demo.yml)) runs the API with `NODE_ENV=test` and
+`TURNSTILE_ENABLED=false`, and builds the web image with Cloudflare's always-pass test site key and
+`NEXT_PUBLIC_ALLOW_TURNSTILE_TEST_KEYS=true`, the only switch that lets a production build accept a
+test key. It also uses a public demo signing key. Never deploy it: the production-like stack is
+[Full stack in containers](#full-stack-in-containers), with real Turnstile keys.
+
+### Development
+
 ```sh
 cp .env.example .env            # Docker Compose (PostgreSQL)
 cp back/.env.example back/.env  # API settings, JWT_SECRET left empty on purpose
@@ -132,13 +149,14 @@ Read-only routes for a `data_analyst` or a `pricing_manager`, computed in SQL (m
 are decimals rounded to 4 places (`0.1234` = 12.34 %), periods are half-open `[from, to)`, 30 days
 back from now by default and 366 days at most.
 
-| Route                                                                                | What it answers                                                                                                                                                                                          |
-| ------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /reports/rules/effectiveness?from&to&segmentCode&kind&sort&order&page&pageSize` | Per rule valid over the period: lines, units, revenue after discounts, discount, sales, average basket, usage rate (sales using it / eligible sales). Sort on `revenue`, `discount`, `units` or `usage`. |
-| `GET /reports/rules/top?metric&limit&from&to`                                        | The `limit` (1–50, default 5) best and worst rules on a metric.                                                                                                                                          |
-| `GET /reports/rules/:id/daily?from&to`                                               | Daily trend by Europe/Paris day (`YYYY-MM-DD`, zeros included), from a materialized view, with `refreshedAt`.                                                                                            |
-| `GET /reports/rules/:id/uplift?from&to&referenceFrom&referenceTo`                    | Revenue of the products the rule targets against a reference period of the same length (the one just before by default). A correlation, not a causal effect.                                             |
-| `POST /reports/refresh`                                                              | Refreshes the materialized view concurrently (`pricing_manager`, `204`, 2 per minute per user). `pnpm db:seed` refreshes it too.                                                                         |
+| Route                                                                                | What it answers                                                                                                                                                                                                                                                                                                                                                               |
+| ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /reports/rules/effectiveness?from&to&segmentCode&kind&sort&order&page&pageSize` | Per rule valid over the period: lines, units, revenue after discounts, discount, sales, average basket, usage rate (sales using it / eligible sales). Sort on `revenue`, `discount`, `units` or `usage`.                                                                                                                                                                      |
+| `GET /reports/rules/top?metric&limit&from&to`                                        | The `limit` (1–50, default 5) best and worst rules on a metric.                                                                                                                                                                                                                                                                                                               |
+| `GET /reports/rules/:id/daily?from&to`                                               | Daily trend by Europe/Paris day (`YYYY-MM-DD`, zeros included), from a materialized view, with `refreshedAt`.                                                                                                                                                                                                                                                                 |
+| `GET /reports/rules/:id/uplift?from&to&referenceFrom&referenceTo`                    | Revenue of the products the rule targets against a reference period of the same length (the one just before by default). A correlation, not a causal effect.                                                                                                                                                                                                                  |
+| `POST /reports/refresh`                                                              | Refreshes the materialized view concurrently (`pricing_manager`, `204`, 2 per minute per user). `pnpm db:seed` refreshes it too.                                                                                                                                                                                                                                              |
+| `POST /reports/exports`                                                              | Bonus: exports the closed days of the daily statistics to BigQuery, one partition per day replaced whole (`pricing_manager`, 2 per minute per user, `503` until configured). Also `pnpm --filter @oneprice/back report:export --from --to` (builds then runs; `report:export:run` runs the built `dist/`, for a scheduler); see [ADR 0019](docs/adr/0019-bigquery-export.md). |
 
 - **A stacked line credits each of its rules** with its own discount: one row per applied rule
   ([ADR 0014](docs/adr/0014-one-row-per-applied-rule.md)).
@@ -160,7 +178,8 @@ back from now by default and 366 days at most.
 **Bonus features delivered so far:** conflict resolution between rules (priority, stackable
 rules), happy-hour time windows, customer segments, an audit trigger on rules and their time
 windows, SQL functions, a view and a concurrently refreshed materialized view for the reports,
-report ETags, problem+json errors and a committed `openapi.json` checked in CI.
+report ETags, problem+json errors, a committed `openapi.json` checked in CI, and an idempotent
+BigQuery export of the daily rule statistics (optional, off without settings).
 
 ## Edge and observability settings
 
@@ -178,6 +197,65 @@ Set in `back/.env` ([ADR 0015](docs/adr/0015-sentry-turnstile-cloudflare.md)); `
 | `SENTRY_DSN`                            | empty (off)                          | Report unexpected `5xx` to Sentry; only loaded by `pnpm start` (`node --import`)                                |
 | `SENTRY_ENVIRONMENT` / `SENTRY_RELEASE` | `NODE_ENV` / unset                   | Tags of the Sentry events                                                                                       |
 | `SENTRY_TRACES_SAMPLE_RATE`             | `0.1`                                | Share of requests traced, 0 to 1                                                                                |
+
+## Full stack in containers
+
+The production-like stack: same images and checks as a deployment, real Turnstile keys required.
+Without a Cloudflare account, use the [demo overlay](#quick-start) instead.
+
+`docker-compose.yml` runs PostgreSQL, a one-shot migration, an optional demo seed, the API and the
+web app ([ADR 0018](docs/adr/0018-container-images-and-load-test-profile.md)). Every port is
+bound to `127.0.0.1`; the database sits on an internal network that only the API joins.
+
+```sh
+cp .env.example .env   # then fill JWT_SECRET and a real Turnstile key pair (see below)
+pnpm stack:seed        # first run: build, migrate, load the demo data, start api + web
+pnpm stack:up          # later runs: build, migrate, start (the seed wipes business data)
+pnpm stack:down        # stop; `docker compose down -v` also drops the database volume
+```
+
+The API answers on <http://127.0.0.1:4010>, the web app on <http://127.0.0.1:3000>. Both images
+run in production mode, which refuses Cloudflare's Turnstile test keys and `TURNSTILE_ENABLED=false`:
+`.env` needs a real widget, its site key in `NEXT_PUBLIC_TURNSTILE_SITE_KEY` and its secret key in
+`TURNSTILE_SECRET_KEY` (with `localhost` among the widget's domains). The load-test overlay needs
+neither: it runs the API with `NODE_ENV=test` and `TURNSTILE_ENABLED=false`, and k6 sends a
+placeholder `captchaToken` (`CAPTCHA_TOKEN`, default `k6-load-test`).
+`pnpm db:up` still starts the database alone on port 5440 for local development. To run a second
+stack beside it, give it its own project name and ports, for instance
+`COMPOSE_PROJECT_NAME=oneprice-ci POSTGRES_PORT=5450 API_PORT=4050 WEB_PORT=3050 pnpm stack:seed`.
+The image tags (`oneprice-api:local`, `oneprice-web:local`) are fixed and shared by every project
+on the host: the second stack rebuilds and reuses the same tags.
+
+The development database container is hardened like the stack one (`no-new-privileges`, CPU and
+memory limits) and restarts with Docker (`restart: unless-stopped`). The first `pnpm db:up`
+after this change recreates the existing container once to apply those settings: it keeps the same
+named volume, so no data is lost.
+
+## Load tests
+
+k6 scenarios live in [`devops/load/`](devops/load/) and run from the pinned `grafana/k6` image on
+the compose network. Budgets, method and the latest results:
+[`docs/performance.md`](docs/performance.md).
+
+```sh
+pnpm load:up      # full stack + seed, API in the load-test rate-limit profile
+pnpm load:smoke   # 1 user, every flow once (also run in CI)
+pnpm load:load    # 20 journeys/s for 3 min
+pnpm load:spike   # 10 → 60 → 10 journeys/s
+pnpm load:stress  # steps of 20, 50, 80 journeys/s
+pnpm load:soak    # 15 journeys/s for 15 min
+pnpm load:breakpoint  # ramps until a budget breaks, then aborts (exit 99 expected)
+pnpm load:down
+```
+
+A failed budget fails the run (non-zero exit code). `TIME_SCALE=4 pnpm load:soak` divides every
+duration by four; `RATE_SCALE` multiplies the arrival rates. Summaries land in
+`devops/load/results/` (git-ignored). On Linux the k6 container runs as uid 12345: create that
+directory writable first (`mkdir -p devops/load/results && chmod 777 devops/load/results`, as CI
+does), or the summary export fails.
+
+Long runs stay signed in: each virtual user renews its token about 10 minutes after it was issued
+(spread over 3 minutes, a 429 keeps the old token), and the overlay sets `JWT_TTL=3600`.
 
 ## Demo users
 

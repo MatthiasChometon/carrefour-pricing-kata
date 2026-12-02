@@ -25,6 +25,15 @@ export type AppConfigValues = {
   readonly corsOrigins: readonly string[];
   readonly logLevel: LogLevel;
   readonly swaggerEnabled: boolean;
+  /** Global requests per minute per client IP and per route (ADR 0011). */
+  readonly rateLimitPerMinute: number;
+  /** Where the daily report statistics are exported; null when the export is disabled. */
+  readonly bigQueryExport: {
+    readonly projectId: string;
+    readonly datasetId: string;
+    readonly tableId: string;
+    readonly location: string;
+  } | null;
   /** Cloudflare Turnstile check on POST /auth/token. */
   readonly captcha: CaptchaConfig;
   readonly sentry: SentryConfig;

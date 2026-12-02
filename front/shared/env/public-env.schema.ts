@@ -22,6 +22,16 @@ const publicEnvSchema = z.object({
 
 export type PublicEnv = z.infer<typeof publicEnvSchema>;
 
+/**
+ * Set to `true` only by the local demo stack (docker-compose.demo.yml), baked into that build: it
+ * lets a production build use Cloudflare's test keys so the app runs without a Cloudflare account.
+ * Any other value, or none, keeps the production refusal.
+ */
+export const ALLOW_TURNSTILE_TEST_KEYS = 'NEXT_PUBLIC_ALLOW_TURNSTILE_TEST_KEYS';
+
+const allowsTestKeys = (source: Record<string, string | undefined>): boolean =>
+  source[ALLOW_TURNSTILE_TEST_KEYS] === 'true';
+
 const productionIssues = (env: PublicEnv): z.core.$ZodIssue[] =>
   TURNSTILE_DUMMY_SITE_KEYS.includes(env.NEXT_PUBLIC_TURNSTILE_SITE_KEY)
     ? [
@@ -34,13 +44,17 @@ const productionIssues = (env: PublicEnv): z.core.$ZodIssue[] =>
       ]
     : [];
 
-/** `source` may carry NODE_ENV and NEXT_PHASE: they only decide whether production rules apply. */
+/**
+ * `source` may carry NODE_ENV, NEXT_PHASE and NEXT_PUBLIC_ALLOW_TURNSTILE_TEST_KEYS: they only
+ * decide whether production rules apply.
+ */
 export const parsePublicEnv = (source: Record<string, string | undefined>): PublicEnv => {
   const result = publicEnvSchema.safeParse(withoutEmptyValues(source));
   if (!result.success) {
     throw new EnvError('public', result.error.issues);
   }
-  const issues = isProductionRuntime(source) ? productionIssues(result.data) : [];
+  const issues =
+    isProductionRuntime(source) && !allowsTestKeys(source) ? productionIssues(result.data) : [];
   if (issues.length > 0) {
     throw new EnvError('public', issues);
   }

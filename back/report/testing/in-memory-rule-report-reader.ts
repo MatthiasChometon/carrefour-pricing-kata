@@ -1,4 +1,5 @@
 import type { CalendarDay } from '../domain/calendar-day.ts';
+import type { DailyRuleActivity } from '../domain/daily-rule-activity.type.ts';
 import type { DailyStatsSnapshot } from '../domain/daily-stats-snapshot.type.ts';
 import type { EffectivenessQuery } from '../domain/effectiveness-query.type.ts';
 import type { EffectivenessSort, SortOrder } from '../domain/effectiveness-sort.ts';
@@ -26,7 +27,12 @@ export class InMemoryRuleReportReader extends RuleReportReader {
   readonly rankingQueries: RankingQuery[] = [];
   readonly dailyStatsCalls: { ruleId: number; from: CalendarDay; to: CalendarDay }[] = [];
   readonly upliftCalls: { period: ReportPeriod; reference: ReportPeriod }[] = [];
+  readonly activityCalls: { from: CalendarDay; to: CalendarDay }[] = [];
   refreshes = 0;
+  /** Rows of the daily view, served by day range like the adapter. */
+  activity: DailyRuleActivity[] = [];
+  /** The day after the last whole day of the view: the day of REPORT_NOW. */
+  closedUntil: CalendarDay = '2026-12-01';
 
   constructor(
     private readonly rules: RuleEffectiveness[] = [],
@@ -82,6 +88,15 @@ export class InMemoryRuleReportReader extends RuleReportReader {
   refreshDailyStats(): Promise<Date> {
     this.refreshes += 1;
     return Promise.resolve(this.refreshedAt);
+  }
+
+  dailyStatsClosedUntil(): Promise<CalendarDay> {
+    return Promise.resolve(this.closedUntil);
+  }
+
+  dailyActivity(from: CalendarDay, to: CalendarDay): Promise<DailyRuleActivity[]> {
+    this.activityCalls.push({ from, to });
+    return Promise.resolve(this.activity.filter((row) => row.day >= from && row.day < to));
   }
 }
 

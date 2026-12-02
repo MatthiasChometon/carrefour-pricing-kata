@@ -30,6 +30,8 @@ const PLACEHOLDER_CONFIG = new AppConfig({
   corsOrigins: [],
   logLevel: 'silent',
   swaggerEnabled: false,
+  rateLimitPerMinute: 100,
+  bigQueryExport: null,
   captcha: { enabled: false },
   sentry: { enabled: false },
 });

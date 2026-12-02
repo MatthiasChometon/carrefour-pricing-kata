@@ -65,7 +65,7 @@ Good Price team, head-office tool “OnePrice”: a **pricing manager** sets up 
 
 ### Bonus last (if time allows)
 
-- BigQuery export of the reports: a `ReportExporter` port + an `@google-cloud/bigquery` adapter disabled without credentials, tested with a fake.
+- [x] BigQuery export of the reports: a `ReportExporter` port + an `@google-cloud/bigquery` adapter disabled without credentials, tested with a fake _(done in L12: `POST /reports/exports` and `pnpm report:export`, a partition per day replaced by a load job, ADR 0019)_.
 - Report caching (ETag + materialized view), zero-downtime migration strategy written down _(done in L6: ETags on the report routes, `rule_daily_stats_mv`, expand/contract path in ADR 0014)_.
 
 ## Lots (one at a time, fully reviewed before merge)
@@ -87,6 +87,8 @@ Good Price team, head-office tool “OnePrice”: a **pricing manager** sets up 
   - [ ] Once L8 merges: turn the `test.fixme` of `business-screens.e2e.test.ts` into specs, add their visual baselines and Lighthouse URLs.
   - [ ] Front soft 404: loading boundary moved into `app/[locale]/(app)/`, so `[...rest]` answers a real 404 (`test.fail` dropped).
   - [x] After L10 merges: the e2e API runs with `RATE_LIMIT_PROFILE=load-test` (global per-IP limit lifted); that profile keeps the login limits by design, so specs still ration sign-ins.
-- [ ] L10 — k6 + budgets, full docker compose, final security pass.
+- [x] L10 — k6 + budgets, full docker compose, final security pass.
+  - [ ] Separate database roles (API read/write, analyst read-only): left open, see `docs/security.md`.
+  - [ ] Faster uplift report (the bottleneck at ~80 journeys/s, `docs/performance.md`).
 - [ ] L11 — README, acceptance criteria linked to tests, `docs/`, debrief notes; one full run of every long test.
-- [ ] L12 — BigQuery bonus if time allows; final push to GitLab.
+- [ ] L12 — BigQuery bonus if time allows _(done: ADR 0019)_; final push to GitLab.

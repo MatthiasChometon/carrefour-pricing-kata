@@ -66,7 +66,7 @@ flowchart TB
 
     manager -- "Manages rules, simulates baskets<br/>[HTTPS]" --> oneprice
     analyst -- "Reads reports<br/>[HTTPS, SQL views]" --> oneprice
-    oneprice -. "Exports daily reports<br/>(planned)" .-> bigquery
+    oneprice -. "Exports the closed daily rule statistics<br/>[BigQuery load jobs, optional]" .-> bigquery
 
     classDef person fill:#08427b,stroke:#052e56,color:#fff
     classDef system fill:#1168bd,stroke:#0b4884,color:#fff
@@ -76,7 +76,7 @@ flowchart TB
     class bigquery external
 ```
 
-_No checkout calls OnePrice: `POST /quotes` is a back-office simulator that stores nothing and is not a till integration (a real checkout would be a new external system and a new ADR). BigQuery is outside the kata's scope: the BigQuery export is a bonus that would sit behind a domain port of the `report` slice._
+_No checkout calls OnePrice: `POST /quotes` is a back-office simulator that stores nothing and is not a till integration (a real checkout would be a new external system and a new ADR). BigQuery is outside the kata's scope: the export is a bonus behind the `ReportExporter` port of the `report` slice, off unless configured (section 6.4, [ADR 0019](adr/0019-bigquery-export.md))._
 
 ## 4. Solution strategy
 
@@ -148,7 +148,7 @@ flowchart LR
             qr["PgCandidateRuleFinder"]
         end
         subgraph report["report"]
-            rpc["ReportController<br/><i>GET /reports/rules/…,<br/>POST /reports/refresh</i>"]
+            rpc["ReportController<br/><i>GET /reports/rules/…,<br/>POST /reports/refresh, /reports/exports</i>"]
             rpuc["Report use cases<br/><i>effectiveness, top, daily,<br/>uplift, refresh</i>"]
             rpr["PgRuleReportReader<br/><i>SQL functions, view,<br/>materialized view</i>"]
         end
@@ -188,7 +188,7 @@ _Colours match the layers of §5.3: **blue** = application (HTTP edge), **yellow
 | -------------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `pricing-rule` | US1 — lifecycle of a rule (draft → active → archived), validation, versioning | `GET/POST /pricing-rules`, `GET/PATCH/DELETE /pricing-rules/:id` (delete: unused drafts only, [ADR 0012](adr/0012-delete-only-unused-drafts.md)), `POST /pricing-rules/:id/activate`, `POST /pricing-rules/:id/archive` |
 | `quote`        | Price a basket for a segment at an instant, explain which rules applied       | `POST /quotes`                                                                                                                                                                                                          |
-| `report`       | US2 — effectiveness per rule, top/flop, daily trend, uplift; read-only        | `GET /reports/rules/effectiveness`, `GET /reports/rules/top`, `GET /reports/rules/:id/daily`, `GET /reports/rules/:id/uplift`, `POST /reports/refresh` (pricing manager)                                                |
+| `report`       | US2 — effectiveness per rule, top/flop, daily trend, uplift; read-only        | `GET /reports/rules/effectiveness`, `GET /reports/rules/top`, `GET /reports/rules/:id/daily`, `GET /reports/rules/:id/uplift`, `POST /reports/refresh`, `POST /reports/exports` (pricing manager)                       |
 | `auth`         | Issue JWTs, guard every route by role                                         | `POST /auth/token`                                                                                                                                                                                                      |
 | `health`       | Liveness and readiness probes                                                 | `GET /health/live`, `GET /health/ready`                                                                                                                                                                                 |
 | `shared`       | Cross-cutting: DB pool, migrations, config, error filter, HTTP bootstrap      | —                                                                                                                                                                                                                       |
@@ -381,6 +381,36 @@ sequenceDiagram
 
 The effectiveness and top reports sum the materialized view (one row per Paris day, rule and segment) over the whole days of the period and compute only the partial days and the days since the last refresh live, by the same SQL function that defines the view; the daily trend reads the view alone, and the uplift is computed live. The view is refreshed `CONCURRENTLY` by the PL/pgSQL function `refresh_rule_daily_stats()`, so readers are never blocked; the measurements are in [`sql-optimisation.md`](sql-optimisation.md#rule-effectiveness-reports-us2-l6). The web dashboard on top of these routes comes with lot L8.
 
+### 6.4 The closed days are exported to BigQuery (bonus)
+
+```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'fontSize': '14px', 'primaryColor': '#eef4fb', 'primaryBorderColor': '#438dd5', 'primaryTextColor': '#1f2937', 'secondaryColor': '#f1f5f9', 'tertiaryColor': '#ffffff', 'lineColor': '#64748b', 'clusterBkg': '#f8fafc', 'clusterBorder': '#cbd5e1', 'titleColor': '#0f172a', 'edgeLabelBackground': '#ffffff', 'actorBkg': '#1168bd', 'actorBorder': '#0b4884', 'actorTextColor': '#ffffff', 'actorLineColor': '#94a3b8', 'signalColor': '#334155', 'signalTextColor': '#1f2937', 'labelBoxBkgColor': '#eef4fb', 'labelBoxBorderColor': '#438dd5', 'noteBkgColor': '#fff8e1', 'noteBorderColor': '#e0b84d', 'sequenceNumberColor': '#ffffff'}}}%%
+sequenceDiagram
+    autonumber
+    participant S as Scheduler or pricing manager
+    participant A as POST /reports/exports<br/>or pnpm report:export
+    participant U as ExportRuleDailyStats
+    participant R as PgRuleReportReader
+    participant X as ReportExporter
+    participant B as BigQuery
+
+    S->>A: {from?, to?} (Paris days, at most 31)
+    A->>U: execute(request)
+    U->>R: dailyStatsClosedUntil()
+    R-->>U: Paris day of refreshed_at − 15 min
+    U->>U: to defaults to it, from to the day before;<br/>to after it → 409 export_period_not_closed
+    U->>R: dailyActivity(from, to)
+    R-->>U: rows of rule_daily_stats_mv (day, rule, segment)
+    U->>X: replaceDays({from, to, rows, exportedAt})
+    X->>B: create the table if missing<br/>(partitioned by sales_day, clustered by pricing_rule_id)
+    loop each day of [from, to)
+        X->>B: load job into rule_daily_stats$YYYYMMDD, WRITE_TRUNCATE<br/>(or delete the partition of a day without rows)
+    end
+    A-->>S: 200 {from, to, days, rows, exportedAt}
+```
+
+The use case only exports **closed** days: those the last refresh of the materialized view covers in full. Each day replaces its own partition in one load job, so an export is idempotent and atomic per day, costs no query bytes, and can simply be run again after a failure. The adapter is chosen at startup: `BigQueryReportExporter` when `BIGQUERY_PROJECT_ID` and `BIGQUERY_DATASET` are set (credentials from Application Default Credentials), `DisabledReportExporter` otherwise, which answers `503 report_export_disabled`. The tests use a fake dataset for the adapter and `InMemoryReportExporter` for the e2e, never Google Cloud. Rationale and rejected options (`MERGE`, streaming inserts) in [ADR 0019](adr/0019-bigquery-export.md).
+
 ## 7. Pricing engine
 
 How one basket line gets its price — the heart of the kata's "conflict resolution" bonus. Candidate selection comes from [ADR-0006](adr/0006-conflict-resolution-policy.md); rounding and stacking from [ADR-0013](adr/0013-quote-rounding-and-stacking.md), which supersedes 0006 on those points.
@@ -420,36 +450,49 @@ All amounts are integer cents. Each discount is capped at what is left, so a lin
 ```mermaid
 %%{init: {'theme': 'base', 'themeVariables': {'fontSize': '14px', 'primaryColor': '#eef4fb', 'primaryBorderColor': '#438dd5', 'primaryTextColor': '#1f2937', 'secondaryColor': '#f1f5f9', 'tertiaryColor': '#ffffff', 'lineColor': '#64748b', 'clusterBkg': '#f8fafc', 'clusterBorder': '#cbd5e1', 'titleColor': '#0f172a', 'edgeLabelBackground': '#ffffff', 'actorBkg': '#1168bd', 'actorBorder': '#0b4884', 'actorTextColor': '#ffffff', 'actorLineColor': '#94a3b8', 'signalColor': '#334155', 'signalTextColor': '#1f2937', 'labelBoxBkgColor': '#eef4fb', 'labelBoxBorderColor': '#438dd5', 'noteBkgColor': '#fff8e1', 'noteBorderColor': '#e0b84d', 'sequenceNumberColor': '#ffffff'}}}%%
 flowchart LR
-    subgraph dev["Developer machine — docker compose"]
+    subgraph dev["Docker Compose — one host, ports on 127.0.0.1 only"]
         direction TB
-        pg[("postgres:17-alpine<br/>127.0.0.1:5440<br/>volume postgres-data")]
-        apiDev["API<br/>node 24, non-root<br/>:4010"]
-        frontDev["Front<br/>next start<br/>:4020"]
-        k6["grafana/k6<br/>load profiles<br/><i>on demand</i>"]
+        subgraph edge["network edge"]
+            frontDev["web<br/>oneprice-web, Next standalone<br/>:3000"]
+            k6["k6<br/>grafana/k6, profile load<br/><i>on demand</i>"]
+        end
+        subgraph data["network data (internal)"]
+            pg[("postgres:17-alpine<br/>:5440<br/>volume postgres-data")]
+            migrate["migrate<br/>one-shot"]
+            seed["seed<br/>profile seed, one-shot"]
+        end
+        apiDev["api<br/>oneprice-api, node 24<br/>:4010 — on both networks"]
         frontDev --> apiDev --> pg
         k6 --> apiDev
+        migrate --> pg
+        seed --> pg
     end
 
     subgraph ci["CI — GitHub Actions / GitLab CI"]
         direction TB
         quality["format · lint · typecheck ·<br/>unit tests · build · audit"]
+        containers["build both images ·<br/>compose up · k6 smoke"]
         e2e["DB + HTTP e2e tests<br/>service: postgres:17"]
         fe["Playwright · axe · visual ·<br/>Lighthouse (e2e package)"]
         quality --> e2e --> fe
+        quality --> containers
     end
 
     classDef container fill:#438dd5,stroke:#2e6295,color:#fff
     classDef database fill:#438dd5,stroke:#2e6295,color:#fff
     classDef tool fill:#999,stroke:#6b6b6b,color:#fff
     classDef step fill:#dbeafe,stroke:#1d4ed8,color:#0f172a
-    class apiDev,frontDev container
+    class apiDev,frontDev,migrate,seed container
     class pg database
     class k6 tool
-    class quality,e2e,fe step
+    class quality,e2e,fe,containers step
 ```
 
-- Every port is bound to `127.0.0.1`; containers run as a non-root user with a healthcheck; secrets come from `.env` (never committed, never baked into an image).
-- The database uses **separate roles**: the API connects with a role that can read/write business tables; the analyst role can only `SELECT` the report views _(planned, lot L10)_.
+- **Start order**: `postgres` healthy → `migrate` exits 0 → `seed` exits 0 (only with `--profile seed`) → `api` healthy (`/health/ready`) → `web`. `migrate`, `seed` and `api` share one image ([ADR 0018](adr/0018-container-images-and-load-test-profile.md)).
+- **Isolation**: the `data` network is internal, so it has no route out. Only the API joins both networks, and the web container cannot reach the database. Postgres also stays on the default network, only to publish 127.0.0.1:5440 for host tools.
+- **Hardening**: every published port is bound to `127.0.0.1`. The application containers run as a non-root user, with a read-only root file system, all capabilities dropped and CPU and memory limits. Each has a healthcheck and a restart policy. Secrets come from the untracked root `.env` and are never baked into an image. Details are in [`security.md`](security.md#containers).
+- **Load tests**: `devops/load/compose.load.yml` adds the `k6` service and switches the API to the `load-test` rate-limit profile, which is refused in production. See [`performance.md`](performance.md).
+- **Database roles**: the API connects as the database owner. Separate roles (a read/write role for the API, a read-only role on the report views for analysts) are not done. The reason is in [`security.md`](security.md#left-open).
 
 ### 8.1 Production target, behind Cloudflare ([ADR 0015](adr/0015-sentry-turnstile-cloudflare.md))
 
@@ -551,17 +594,17 @@ flowchart TB
 
 Budgets come from UX research, not from what the code happens to do today; a slower endpoint is a bug that fails CI.
 
-| Scenario                                 | Budget                       | Checked by                                           |
-| ---------------------------------------- | ---------------------------- | ---------------------------------------------------- |
-| Read endpoint (list, get, report)        | p95 ≤ 300 ms                 | k6 thresholds per route                              |
-| Write endpoint (create, update, archive) | p95 ≤ 400 ms                 | k6 thresholds per route                              |
-| Quote of a 20-line basket                | median < 100 ms, 1 SQL query | `quote.e2e.test.ts` (time budget) + query-count test |
-| Quote of a 50-line basket under load     | p95 ≤ 300 ms                 | k6 thresholds, added with the load tests (L10)       |
-| Main content after navigation            | ≤ 1 s                        | Playwright                                           |
-| Largest Contentful Paint                 | ≤ 2.5 s                      | Lighthouse (CPU ×4)                                  |
-| Interaction to Next Paint                | ≤ 200 ms                     | Playwright / Lighthouse                              |
-| Cumulative Layout Shift                  | ≤ 0.1                        | Lighthouse                                           |
-| Accessibility                            | WCAG 2.2 AA                  | axe in Playwright + manual checklist                 |
+| Scenario                                | Budget                       | Checked by                                           |
+| --------------------------------------- | ---------------------------- | ---------------------------------------------------- |
+| Read endpoint (list, get, report)       | p95 ≤ 300 ms                 | k6 thresholds per route                              |
+| Write endpoint (create, update, delete) | p95 ≤ 400 ms                 | k6 thresholds per route                              |
+| Quote of a 20-line basket               | median < 100 ms, 1 SQL query | `quote.e2e.test.ts` (time budget) + query-count test |
+| Quote of a 50-line basket under load    | p95 ≤ 300 ms                 | k6 thresholds (`quote_large`), `docs/performance.md` |
+| Main content after navigation           | ≤ 1 s                        | Playwright                                           |
+| Largest Contentful Paint                | ≤ 2.5 s                      | Lighthouse (CPU ×4)                                  |
+| Interaction to Next Paint               | ≤ 200 ms                     | Playwright / Lighthouse                              |
+| Cumulative Layout Shift                 | ≤ 0.1                        | Lighthouse                                           |
+| Accessibility                           | WCAG 2.2 AA                  | axe in Playwright + manual checklist                 |
 
 ## 11. Risks and technical debt
 
