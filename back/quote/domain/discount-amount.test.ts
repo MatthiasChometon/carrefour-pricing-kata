@@ -32,11 +32,13 @@ describe('discountAmount', () => {
     });
 
     it('stays exact on amounts whose product with the basis points passes 2^53', () => {
-      const amount = 999_999_999_999;
+      // 2,703,000,005,003 × 3333 = 9,009,099,016,674,999 > 2^53: as a Number it rounds to
+      // ...675,000 and the half-up result would be one cent too much (900,909,901,668).
+      const amount = 2_703_000_005_003;
 
       const taken = discountAmount(percentage(3333), line(amount, 1), amount);
 
-      expect(taken).toBe(333_300_000_000);
+      expect(taken).toBe(900_909_901_667);
     });
   });
 
