@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 import pg from 'pg';
 import { backDirectory } from './paths.ts';
+import { SEED_TODAY } from './seed-calendar.constants.ts';
 
 const DATABASE_NAME = /^[a-z_][a-z0-9_]{0,62}$/;
 /** The seed wipes the business tables: only a database named as disposable may be targeted. */
@@ -46,14 +47,19 @@ const ensureDatabase = async (databaseUrl: string): Promise<void> => {
 const runBackScript = (script: string, databaseUrl: string): void => {
   execFileSync(process.execPath, [join('db', script)], {
     cwd: backDirectory(),
-    env: { ...process.env, DATABASE_URL: databaseUrl },
+    env: {
+      ...process.env,
+      DATABASE_URL: databaseUrl,
+      PGOPTIONS: `-c oneprice.seed_today=${SEED_TODAY}`,
+    },
     stdio: 'inherit',
   });
 };
 
 /**
  * Brings the end-to-end database to a known state: created if needed, every migration applied,
- * then the realistic seed (it clears the business tables first, so a rerun starts from the same data).
+ * then the realistic seed (it clears the business tables first, so a rerun starts from the same data)
+ * on the pinned calendar of `SEED_TODAY`.
  */
 export const prepareDatabase = async (databaseUrl: string): Promise<void> => {
   await ensureDatabase(databaseUrl);
