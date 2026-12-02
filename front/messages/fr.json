@@ -299,5 +299,67 @@
       "archivedDescription": "L’archivage est définitif. Créez une nouvelle règle pour appliquer de nouveau cette remise.",
       "catalogErrorTitle": "Les produits, catégories et segments de clientèle n’ont pas pu être chargés"
     }
+  },
+  "Simulator": {
+    "title": "Simulateur de panier",
+    "description": "Calculez le prix d’un panier avec les règles en vigueur à n’importe quel instant, pour un segment de clientèle. Rien n’est enregistré.",
+    "loadErrorTitle": "Le simulateur n’a pas pu être chargé",
+    "loadErrorDescription": "Les segments de clientèle n’ont pas pu être lus depuis l’API de prix. Réessayez dans un instant.",
+    "basket": "Panier",
+    "emptyBasket": "Cherchez un produit ci-dessus pour l’ajouter au panier.",
+    "unitPrice": "{price} l’unité",
+    "quantity": "Quantité",
+    "remove": "Retirer {label}",
+    "context": "Client et instant",
+    "segment": "Segment de clientèle",
+    "at": "Instant (heure de Paris)",
+    "atHint": "Les règles, leur validité et leurs plages horaires sont lues à cet instant.",
+    "simulate": "Calculer le panier",
+    "simulating": "Calcul…",
+    "retry": "Réessayer",
+    "reference": "Référence : {reference}",
+    "announce": "{lines, plural, one {# ligne calculée} other {# lignes calculées}} : {total} à payer.",
+    "errors": {
+      "basketEmpty": "Ajoutez au moins un produit.",
+      "basketTooMany": "Un panier contient au plus 100 produits.",
+      "basketDuplicate": "Chaque produit ne peut apparaître qu’une fois.",
+      "quantity": "Saisissez une quantité entière de 1 à 999.",
+      "atInvalid": "Saisissez une date et une heure."
+    },
+    "failures": {
+      "invalid": "Certains champs sont à corriger.",
+      "unknownProducts": "Certains produits du panier n’existent plus. Retirez-les puis réessayez.",
+      "unknownSegment": "Ce segment de clientèle n’existe plus. Choisissez-en un autre.",
+      "rateLimited": "Trop de simulations en peu de temps. Patientez un instant puis réessayez.",
+      "forbidden": "Votre rôle ne permet pas de simuler un panier.",
+      "unavailable": "L’API de prix est indisponible. Votre panier est conservé : réessayez dans un instant.",
+      "rejected": "Le panier a été refusé : {detail}"
+    },
+    "result": {
+      "title": "Prix du panier",
+      "pricing": "Calcul du panier…",
+      "idleTitle": "Pas encore de prix",
+      "idleDescription": "Remplissez le panier puis calculez-le : chaque ligne montre ses règles et pourquoi elles l’emportent.",
+      "pricedFor": "Pour les clients {segment}, le {at} (heure de Paris).",
+      "base": "Avant remises",
+      "discount": "Remise",
+      "total": "À payer",
+      "quantityTimesPrice": "{quantity} × {price}",
+      "appliedRules": "Règles appliquées, dans l’ordre"
+    },
+    "explanation": {
+      "noRule": "Aucune règle en vigueur ne vise ce produit pour ces clients à cet instant : le prix en rayon s’applique.",
+      "single": "Seule « {name} » s’applique et retire {amount}. Quand plusieurs règles pourraient s’appliquer, la plus prioritaire l’emporte ; à priorité égale, celle qui retire le plus.",
+      "chain": "{count} règles cumulables se combinent pour {amount} de remise, par ordre de priorité, chacune sur ce que les précédentes ont laissé. Ensemble, elles battent toute règle non cumulable.",
+      "free": "Les remises couvrent toute la ligne."
+    },
+    "policy": {
+      "title": "Comment les conflits entre règles sont résolus",
+      "candidates": "Chaque règle en vigueur pour ce produit, ces clients et cet instant est candidate ; une règle qui ne retirerait rien sur la ligne (2 achetés, 1 offert sur 2 unités) est écartée.",
+      "outcomes": "Chaque règle non cumulable est à elle seule un résultat possible. Toutes les règles cumulables ensemble en forment un autre : elles s’appliquent par ordre de priorité, chacune sur le montant laissé par les précédentes.",
+      "priority": "Le résultat mené par la plus haute priorité l’emporte, même s’il retire moins : la priorité est la décision du responsable des prix.",
+      "tie": "À priorité égale, le client obtient le résultat qui retire le plus ; en cas d’égalité encore, la règle la plus ancienne l’emporte.",
+      "rounding": "Les montants sont en centimes entiers : un pourcentage est arrondi au centime le plus proche (demi vers le haut), et une ligne ne descend jamais sous zéro."
+    }
   }
 }

@@ -299,5 +299,67 @@
       "archivedDescription": "Archiving is final. Create a new rule to apply this discount again.",
       "catalogErrorTitle": "The products, categories and customer segments could not be loaded"
     }
+  },
+  "Simulator": {
+    "title": "Basket simulator",
+    "description": "Price a basket with the rules in force at any instant, for a customer segment. Nothing is recorded.",
+    "loadErrorTitle": "The simulator could not be loaded",
+    "loadErrorDescription": "The customer segments could not be read from the pricing API. Try again in a moment.",
+    "basket": "Basket",
+    "emptyBasket": "Search a product above to add it to the basket.",
+    "unitPrice": "{price} each",
+    "quantity": "Quantity",
+    "remove": "Remove {label}",
+    "context": "Customer and instant",
+    "segment": "Customer segment",
+    "at": "Instant (Paris time)",
+    "atHint": "The rules, their validity and their time windows are read at this instant.",
+    "simulate": "Price the basket",
+    "simulating": "Pricing…",
+    "retry": "Try again",
+    "reference": "Reference: {reference}",
+    "announce": "{lines, plural, one {# line priced} other {# lines priced}}: {total} to pay.",
+    "errors": {
+      "basketEmpty": "Add at least one product.",
+      "basketTooMany": "A basket holds at most 100 products.",
+      "basketDuplicate": "Each product may appear only once.",
+      "quantity": "Enter a whole quantity from 1 to 999.",
+      "atInvalid": "Enter a date and time."
+    },
+    "failures": {
+      "invalid": "Some fields need a correction.",
+      "unknownProducts": "Some products of the basket no longer exist. Remove them and try again.",
+      "unknownSegment": "This customer segment no longer exists. Choose another one.",
+      "rateLimited": "Too many simulations in a short time. Wait a moment, then try again.",
+      "forbidden": "Your role does not allow simulating a basket.",
+      "unavailable": "The pricing API is unavailable. Your basket is kept: try again in a moment.",
+      "rejected": "The basket was refused: {detail}"
+    },
+    "result": {
+      "title": "Price of the basket",
+      "pricing": "Pricing the basket…",
+      "idleTitle": "No price yet",
+      "idleDescription": "Fill the basket, then price it: every line shows its rules and why they won.",
+      "pricedFor": "For {segment} customers, on {at} (Paris time).",
+      "base": "Before discounts",
+      "discount": "Discount",
+      "total": "To pay",
+      "quantityTimesPrice": "{quantity} × {price}",
+      "appliedRules": "Rules applied, in order"
+    },
+    "explanation": {
+      "noRule": "No rule in force targets this product for these customers at this instant: the shelf price applies.",
+      "single": "Only “{name}” applied and took {amount} off. When several rules could apply, the one with the highest priority wins; at equal priority, the one that takes the most off.",
+      "chain": "{count} stackable rules combined for {amount} off, in priority order, each one on what the previous ones left. Together they beat every rule that does not stack.",
+      "free": "The discounts cover the whole line."
+    },
+    "policy": {
+      "title": "How conflicts between rules are resolved",
+      "candidates": "Every rule in force for this product, these customers and this instant is a candidate; a rule that would take nothing off the line (buy 2 get 1 on 2 units) is left out.",
+      "outcomes": "Each rule that does not stack is one possible outcome on its own. All the stackable rules together are another outcome: they apply in priority order, each on the amount the previous ones left.",
+      "priority": "The outcome led by the highest priority wins, even when it takes less off: priority is the pricing manager’s override.",
+      "tie": "At equal priority the customer gets the outcome that takes the most off; if that is still equal, the oldest rule wins.",
+      "rounding": "Amounts are whole cents: a percentage is rounded half up to the cent, and a line never goes below zero."
+    }
   }
 }
