@@ -102,6 +102,14 @@ services:
       LOG_LEVEL: ${LOG_LEVEL:-info}
       # Only devops/load/compose.load.yml switches it to `load-test` (with NODE_ENV=test).
       RATE_LIMIT_PROFILE: standard
+      # Turnstile on POST /auth/token (ADR 0015). NODE_ENV=production refuses TURNSTILE_ENABLED=false
+      # and Cloudflare's test secrets, so the API refuses to start until .env provides the real secret
+      # paired with NEXT_PUBLIC_TURNSTILE_SITE_KEY. The load overlay turns the check off instead.
+      TURNSTILE_ENABLED: 'true'
+      TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:-}
+      TURNSTILE_EXPECTED_HOSTNAMES: ${TURNSTILE_EXPECTED_HOSTNAMES:-}
+      # Optional: the API's own Sentry project, apart from the web's SENTRY_DSN.
+      SENTRY_DSN: ${API_SENTRY_DSN:-}
     ports:
       - '${BIND_ADDRESS:-127.0.0.1}:${API_PORT:-4010}:4010'
     depends_on:
@@ -130,7 +138,6 @@ services:
     environment:
       API_BASE_URL: http://api:4010
       JWT_SECRET: ${JWT_SECRET:-}
-      CAPTCHA_ENABLED: 'true'
       TRUSTED_PROXY_HOPS: 0
       NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${NEXT_PUBLIC_TURNSTILE_SITE_KEY:-}
       NEXT_PUBLIC_SENTRY_DSN: ${NEXT_PUBLIC_SENTRY_DSN:-}

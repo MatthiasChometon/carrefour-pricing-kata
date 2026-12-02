@@ -14,7 +14,7 @@
     "build": "next build",
     "start": "next start --port 3000",
     "typecheck": "next typegen && tsc --noEmit",
-    "lint": "eslint --flag unstable_native_nodejs_ts_config .",
+    "lint": "next typegen && eslint --flag unstable_native_nodejs_ts_config .",
     "test": "vitest run",
     "test:watch": "vitest",
     "api:generate": "openapi-typescript ../back/openapi.json --output shared/api/schema.ts"

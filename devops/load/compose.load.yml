@@ -8,6 +8,8 @@
 # The login and report-refresh limits stay on; k6 signs in once, in setup(), and long runs sign in
 # again every 10 minutes. JWT_TTL is raised to one hour so a slow iteration never holds an expired
 # token; the re-sign-in keeps long runs correct whatever the TTL.
+# Turnstile is off (TURNSTILE_ENABLED=false, also only accepted outside production): k6 sends a
+# placeholder captchaToken, and sign-in measures the API rather than a round trip to Cloudflare.
 # Relative paths resolve from the repository root (the directory of the first compose file).
 services:
   api:
@@ -15,6 +17,7 @@ services:
       NODE_ENV: test
       RATE_LIMIT_PROFILE: load-test
       JWT_TTL: '3600'
+      TURNSTILE_ENABLED: 'false'
       SWAGGER_ENABLED: 'false'
 
   k6:

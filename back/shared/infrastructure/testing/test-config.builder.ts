@@ -11,10 +11,15 @@ export const buildTestConfig = (overrides: Partial<AppConfigValues> = {}): AppCo
     database: { url: testDatabaseUrl(), statementTimeoutMs: 5_000, queryTimeoutMs: 5_000 },
     port: 0,
     trustProxy: 0,
+    trustedProxyRanges: [],
+    cloudflareIpRanges: undefined,
     jwt: { secret: TEST_JWT_SECRET, ttlSeconds: 900 },
     corsOrigins: [TEST_CORS_ORIGIN],
     logLevel: 'silent',
     swaggerEnabled: true,
     rateLimitPerMinute: 100,
+    /** Off: createTestApp swaps the verifier for a fake anyway, so no test reaches Cloudflare. */
+    captcha: { enabled: false },
+    sentry: { enabled: false },
     ...overrides,
   });

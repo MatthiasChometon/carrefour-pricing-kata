@@ -1,14 +1,14 @@
 import { check, fail } from 'k6';
 
 import { post, type Response } from './api-client.ts';
-import { MANAGER_EMAIL, MANAGER_PASSWORD } from './settings.ts';
+import { CAPTCHA_TOKEN, MANAGER_EMAIL, MANAGER_PASSWORD } from './settings.ts';
 
 const TOO_MANY_REQUESTS = 429;
 
 const requestToken = (expectedStatuses?: readonly number[]): Response =>
   post(
     '/auth/token',
-    { email: MANAGER_EMAIL, password: MANAGER_PASSWORD },
+    { email: MANAGER_EMAIL, password: MANAGER_PASSWORD, captchaToken: CAPTCHA_TOKEN },
     {
       name: 'sign_in',
       kind: 'write',

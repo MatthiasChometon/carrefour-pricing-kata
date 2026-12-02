@@ -15,6 +15,7 @@ import { AppConfig } from './shared/infrastructure/config/app-config.ts';
 import { ClockModule } from './shared/infrastructure/clock/clock.module.ts';
 import { ConfigModule } from './shared/infrastructure/config/config.module.ts';
 import { DatabaseModule } from './shared/infrastructure/database/database.module.ts';
+import { ErrorReportingModule } from './shared/infrastructure/observability/error-reporting.module.ts';
 
 /**
  * The validated configuration comes in from main.ts (or the test harness), never from process.env
@@ -42,6 +43,7 @@ export class AppModule {
         }),
         DatabaseModule,
         ClockModule,
+        ErrorReportingModule,
         HealthModule,
         AuthModule,
         PricingRuleModule,

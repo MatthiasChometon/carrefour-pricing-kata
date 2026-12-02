@@ -239,12 +239,24 @@ priorities, stackable rules that chain, draft and archived rules, an active rule
 January 2027), 60,000 receipts in 8 Lyon-area stores between 2026-06-01 and 2026-11-30, about
 300,000 lines and 55,000 applied rules, about 1,200 of them stacked second on a line.
 
+- **Dated relative to the run.** The files are written as if the seed ran on Tuesday 2026-12-01:
+  receipts up to the day before, active rules in force until 2027-03-01. `0001_clear.sql` computes
+  a shift in whole weeks to the latest Tuesday 2026-12-01 + 7k that is not after the day of the run
+  (Europe/Paris), and `pg_temp.seed_day` / `pg_temp.seed_at` translate every written date. Whole
+  weeks keep the weekdays, so the time windows (happy hours Monday to Saturday 17:00–19:00,
+  weekends) hit the same receipts and the lines are identical, only translated: the receipts end
+  1 to 7 days before the run, the active rules are in force now and the reports' default 30 days
+  are populated. The dates below are as written. `PGOPTIONS='-c oneprice.seed_today=2026-11-20'`
+  pins the day of the run; a day after today is refused, since the daily view would then be
+  refreshed before every sale and every report computed live. Tests name seeded instants as written through
+  `db/testing/to-seed-instant.ts`.
 - **Built for the US2 reports.** No promotion is active before 2026-09-01: June to August is an
   undiscounted reference period for the uplift report. Several rules are never applied (drafts,
   archived rules, a January rule, a Friday-evening rule on a rarely bought product), so the
   reports show zeros. Segments are mixed (55 % standard, 35 % loyalty, 10 % pass).
 
-- `setseed()` and no `now()`: two runs produce byte-identical data (a test checks it). `random()`
+- `setseed()`, and `now()` only through the whole-week shift: two runs in the same week produce
+  byte-identical data, and runs in other weeks the same lines translated (a test checks the lines). `random()`
   is always drawn over an ordered subquery fenced with `offset 0`, so the values never depend on
   the execution plan.
 - A line is priced like `POST /quotes` would have priced it ([ADR 0013](adr/0013-quote-rounding-and-stacking.md)):

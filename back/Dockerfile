@@ -41,4 +41,5 @@ USER node
 EXPOSE 4010
 HEALTHCHECK --interval=10s --timeout=3s --start-period=20s --retries=3 \
   CMD ["node", "-e", "fetch('http://127.0.0.1:'+process.env.PORT+'/health/ready').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
-CMD ["node", "--enable-source-maps", "dist/main.js"]
+# Sentry is preloaded like `pnpm start` does; without SENTRY_DSN it does nothing.
+CMD ["node", "--enable-source-maps", "--import", "./dist/instrument.js", "dist/main.js"]

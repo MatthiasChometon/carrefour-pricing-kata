@@ -56,7 +56,6 @@ pnpm --filter @oneprice/front dev       # http://localhost:3000, API expected on
 | -------------------------------- | ------ | ----------------------------- | ------------------------------------------------------- |
 | `JWT_SECRET`                     | server | required                      | The API's signing secret, to verify the session token   |
 | `API_BASE_URL`                   | server | `http://localhost:4010`       | Pricing API, server only; required in production        |
-| `CAPTCHA_ENABLED`                | server | `false`                       | Sends the Turnstile token as `captchaToken` (see below) |
 | `TRUSTED_PROXY_HOPS`             | server | `0`                           | Reverse proxies whose X-Forwarded-For entry is trusted  |
 | `SENTRY_DSN`                     | server | unset (Sentry off)            | Server-side error reporting                             |
 | `SENTRY_ENVIRONMENT`             | server | `NODE_ENV`                    | Sentry environment name                                 |
@@ -65,9 +64,21 @@ pnpm --filter @oneprice/front dev       # http://localhost:3000, API expected on
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | public | Cloudflare's always-pass test | Turnstile widget; a test key is refused in production   |
 | `NEXT_PUBLIC_SENTRY_DSN`         | public | unset (Sentry off)            | Browser error reporting, no replay and no personal data |
 
-`CAPTCHA_ENABLED` stays `false` until the API validates `captchaToken`: today it rejects unknown
-body fields with a `400`. The widget still runs; only the token is not forwarded. In production the
-server refuses to start unless it is `true`, `API_BASE_URL` is set and the site key is a real one.
+The BFF always forwards the Turnstile token as `captchaToken`, which the API verifies (see
+[ADR 0015](docs/adr/0015-sentry-turnstile-cloudflare.md)). In production the server refuses to start
+unless `API_BASE_URL` is set and the site key is a real one.
+
+## Tests
+
+```sh
+pnpm test                                # unit tests, no database
+pnpm --filter @oneprice/back test:e2e    # integration + HTTP e2e, needs pnpm db:up
+```
+
+The e2e global setup **drops and recreates** the test database (`oneprice_test`) before every run,
+and the migration runner tests use a scratch `<name>_runner` database. Set `TEST_DATABASE_NAME`
+(lower-case identifier with a `test` segment) to run two suites side by side on the same server without clashing, e.g.
+`TEST_DATABASE_NAME=oneprice_test_mine pnpm --filter @oneprice/back test:e2e`.
 
 ## Price engine
 
@@ -128,6 +139,23 @@ rules), happy-hour time windows, customer segments, an audit trigger on rules an
 windows, SQL functions, a view and a concurrently refreshed materialized view for the reports,
 report ETags, problem+json errors and a committed `openapi.json` checked in CI.
 
+## Edge and observability settings
+
+Set in `back/.env` ([ADR 0015](docs/adr/0015-sentry-turnstile-cloudflare.md)); `back/.env.example` documents every variable.
+
+| Variable                                | Default                              | Purpose                                                                                                         |
+| --------------------------------------- | ------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| `TRUST_PROXY`                           | `0`                                  | Legacy proxy hop count, only without ranges (refused with `TRUSTED_PROXY_RANGES` or `TRUST_CF_CONNECTING_IP`)   |
+| `TRUSTED_PROXY_RANGES`                  | empty                                | Comma separated CIDRs of the BFF's egress addresses, whose `X-Forwarded-For` is believed hop by hop             |
+| `TRUST_CF_CONNECTING_IP`                | `false`                              | Trust Cloudflare's IP ranges as proxies and take the visitor IP from `CF-Connecting-IP` (needs `TRUST_PROXY=0`) |
+| `CLOUDFLARE_IP_RANGES`                  | committed copy of cloudflare.com/ips | Comma separated CIDRs replacing Cloudflare's published ranges                                                   |
+| `TURNSTILE_ENABLED`                     | `true`                               | Require a Turnstile `captchaToken` on `POST /auth/token`                                                        |
+| `TURNSTILE_SECRET_KEY`                  | Cloudflare's test secret             | Turnstile secret; the example value always passes, production refuses it and `TURNSTILE_ENABLED=false`          |
+| `TURNSTILE_EXPECTED_HOSTNAMES`          | empty (no check)                     | Comma separated hosts the widget may be solved on; the widget's action must be `login`                          |
+| `SENTRY_DSN`                            | empty (off)                          | Report unexpected `5xx` to Sentry; only loaded by `pnpm start` (`node --import`)                                |
+| `SENTRY_ENVIRONMENT` / `SENTRY_RELEASE` | `NODE_ENV` / unset                   | Tags of the Sentry events                                                                                       |
+| `SENTRY_TRACES_SAMPLE_RATE`             | `0.1`                                | Share of requests traced, 0 to 1                                                                                |
+
 ## Full stack in containers
 
 `docker-compose.yml` runs PostgreSQL, a one-shot migration, an optional demo seed, the API and the
@@ -135,15 +163,18 @@ web app ([ADR 0018](docs/adr/0018-container-images-and-load-test-profile.md)). E
 bound to `127.0.0.1`; the database sits on an internal network that only the API joins.
 
 ```sh
-cp .env.example .env   # then fill JWT_SECRET (and NEXT_PUBLIC_TURNSTILE_SITE_KEY for the web)
+cp .env.example .env   # then fill JWT_SECRET and a real Turnstile key pair (see below)
 pnpm stack:seed        # first run: build, migrate, load the demo data, start api + web
 pnpm stack:up          # later runs: build, migrate, start (the seed wipes business data)
 pnpm stack:down        # stop; `docker compose down -v` also drops the database volume
 ```
 
-The API answers on <http://127.0.0.1:4010>, the web app on <http://127.0.0.1:3000>. The web image
-runs in production mode, which requires the Turnstile CAPTCHA on sign-in; the API accepts the
-CAPTCHA token once its lot lands (see [`docs/security.md`](docs/security.md#left-open)).
+The API answers on <http://127.0.0.1:4010>, the web app on <http://127.0.0.1:3000>. Both images
+run in production mode, which refuses Cloudflare's Turnstile test keys and `TURNSTILE_ENABLED=false`:
+`.env` needs a real widget, its site key in `NEXT_PUBLIC_TURNSTILE_SITE_KEY` and its secret key in
+`TURNSTILE_SECRET_KEY` (with `localhost` among the widget's domains). The load-test overlay needs
+neither: it runs the API with `NODE_ENV=test` and `TURNSTILE_ENABLED=false`, and k6 sends a
+placeholder `captchaToken` (`CAPTCHA_TOKEN`, default `k6-load-test`).
 `pnpm db:up` still starts the database alone on port 5440 for local development. To run a second
 stack beside it, give it its own project name and ports, for instance
 `COMPOSE_PROJECT_NAME=oneprice-ci POSTGRES_PORT=5450 API_PORT=4050 WEB_PORT=3050 pnpm stack:seed`.
@@ -191,5 +222,6 @@ Long runs stay signed in: each virtual user renews its token about 10 minutes af
 | `pricing_manager` | `manager@oneprice.example` | `demo-manager-password` |
 | `data_analyst`    | `analyst@oneprice.example` | `demo-analyst-password` |
 
-Get a token with `POST /auth/token` (`{ "email", "password" }`), then send
+Get a token with `POST /auth/token` (`{ "email", "password", "captchaToken" }`; with the Turnstile
+test secret of `back/.env.example` any non-empty `captchaToken` passes), then send
 `Authorization: Bearer <accessToken>`. Another hash for the seed: `pnpm --filter @oneprice/back db:hash-password <password>`.

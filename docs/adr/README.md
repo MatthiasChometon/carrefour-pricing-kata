@@ -18,4 +18,5 @@ Each file records one significant decision in the format popularised by Michael 
 | [0012](0012-delete-only-unused-drafts.md)              | Hard-delete only unused drafts, archive everything else            | Amended by [0014](0014-one-row-per-applied-rule.md)                 |
 | [0013](0013-quote-rounding-and-stacking.md)            | Quote rounding (half up, basis points) and stacking                | Accepted                                                            |
 | [0014](0014-one-row-per-applied-rule.md)               | One row per rule applied to a sale line                            | Accepted                                                            |
+| [0015](0015-sentry-turnstile-cloudflare.md)            | Sentry error reporting, Turnstile on login, Cloudflare client IP   | Accepted                                                            |
 | [0018](0018-container-images-and-load-test-profile.md) | Container images, compose stack and a load-test rate-limit profile | Accepted                                                            |

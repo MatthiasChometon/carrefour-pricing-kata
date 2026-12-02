@@ -11,6 +11,12 @@ export const MANAGER_EMAIL = read('MANAGER_EMAIL', 'manager@oneprice.example');
 export const MANAGER_PASSWORD = read('MANAGER_PASSWORD', 'demo-manager-password');
 
 /**
+ * Sent as `captchaToken` on sign-in. The load overlay runs the API with Turnstile off, which accepts
+ * any non-empty token; against a stack using Cloudflare's always-pass test secret it passes too.
+ */
+export const CAPTCHA_TOKEN = read('CAPTCHA_TOKEN', 'k6-load-test');
+
+/**
  * Divides every duration of a profile: `TIME_SCALE=5` turns a 10-minute soak into 2 minutes, for
  * a quick check of the scenario itself. Published results always use 1 unless stated otherwise.
  */

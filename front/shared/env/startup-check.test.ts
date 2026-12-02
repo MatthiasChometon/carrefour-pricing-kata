@@ -8,7 +8,6 @@ const PRODUCTION_SERVER = {
   NODE_ENV: 'production',
   API_BASE_URL: 'https://api.oneprice.example',
   JWT_SECRET: SECRET,
-  CAPTCHA_ENABLED: 'true',
   NEXT_PUBLIC_TURNSTILE_SITE_KEY: '0x4AAAAAAAreal-site-key',
 };
 
@@ -17,11 +16,11 @@ describe('checkStartupEnv', () => {
     expect(checkStartupEnv(PRODUCTION_SERVER)).toEqual({ exit: false });
   });
 
-  it('stops a production server without the captcha, naming the variable but no value', () => {
-    const check = checkStartupEnv({ ...PRODUCTION_SERVER, CAPTCHA_ENABLED: undefined });
+  it('stops a production server without the API URL, naming the variable but no value', () => {
+    const check = checkStartupEnv({ ...PRODUCTION_SERVER, API_BASE_URL: undefined });
 
     expect(check.exit).toBe(true);
-    expect(check.exit && check.report).toContain('CAPTCHA_ENABLED');
+    expect(check.exit && check.report).toContain('API_BASE_URL');
     expect(check.exit && check.report).not.toContain(SECRET);
   });
 
