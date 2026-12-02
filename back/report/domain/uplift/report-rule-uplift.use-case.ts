@@ -1,8 +1,8 @@
 import type { Clock } from '../../../shared/domain/clock.type.ts';
-import { ReportedRuleNotFoundError } from '../reported-rule-not-found.error.ts';
+import { ReportedRuleNotFoundError } from '../directory/reported-rule-not-found.error.ts';
 import { resolvePeriod } from '../period/resolve-period.ts';
 import { resolveReference } from '../period/resolve-reference.ts';
-import type { RuleReportReader } from '../rule-report-reader.ts';
+import type { RuleReportReader } from '../reading/rule-report-reader.ts';
 import type { RuleUplift } from './rule-uplift.type.ts';
 import type { UpliftRequest } from './uplift-request.type.ts';
 

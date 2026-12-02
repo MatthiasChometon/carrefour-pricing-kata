@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { InMemoryRuleReportReader } from '../../testing/in-memory-rule-report-reader.ts';
+import { InMemoryRuleReportReader } from '../../testing/doubles/in-memory-rule-report-reader.ts';
 import { RefreshRuleDailyStats } from './refresh-rule-daily-stats.use-case.ts';
 
 describe('RefreshRuleDailyStats', () => {

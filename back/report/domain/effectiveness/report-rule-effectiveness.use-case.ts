@@ -1,9 +1,9 @@
 import type { Clock } from '../../../shared/domain/clock.type.ts';
-import { UnknownSegmentError } from '../unknown-segment.error.ts';
+import { UnknownSegmentError } from '../directory/unknown-segment.error.ts';
 import type { EffectivenessPage } from './effectiveness-page.type.ts';
 import type { EffectivenessRequest } from './effectiveness-request.type.ts';
 import { resolvePeriod } from '../period/resolve-period.ts';
-import type { RuleReportReader } from '../rule-report-reader.ts';
+import type { RuleReportReader } from '../reading/rule-report-reader.ts';
 
 export class ReportRuleEffectiveness {
   constructor(

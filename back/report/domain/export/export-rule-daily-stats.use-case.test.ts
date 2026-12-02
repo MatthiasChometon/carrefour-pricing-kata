@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildDailyRuleActivity } from '../../testing/daily-rule-activity.builder.ts';
-import { InMemoryReportExporter } from '../../testing/in-memory-report-exporter.ts';
-import { InMemoryRuleReportReader } from '../../testing/in-memory-rule-report-reader.ts';
+import { InMemoryReportExporter } from '../../testing/doubles/in-memory-report-exporter.ts';
+import { InMemoryRuleReportReader } from '../../testing/doubles/in-memory-rule-report-reader.ts';
 import { REPORT_NOW, reportClock } from '../../testing/report-clock.ts';
 import { ExportPeriodNotClosedError } from './export-period-not-closed.error.ts';
 import { ExportRuleDailyStats } from './export-rule-daily-stats.use-case.ts';

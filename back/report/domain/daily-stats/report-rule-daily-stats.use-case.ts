@@ -3,9 +3,9 @@ import { addDays, type CalendarDay, daysBetween, parisDayOf } from '../calendar/
 import type { DailyStatsRequest } from './daily-stats-request.type.ts';
 import { InvalidReportPeriodError } from '../period/invalid-report-period.error.ts';
 import { DEFAULT_PERIOD_DAYS, MAX_PERIOD_DAYS } from '../period/report-period.constants.ts';
-import { ReportedRuleNotFoundError } from '../reported-rule-not-found.error.ts';
+import { ReportedRuleNotFoundError } from '../directory/reported-rule-not-found.error.ts';
 import type { RuleDailyStats } from './rule-daily-stats.type.ts';
-import type { RuleReportReader } from '../rule-report-reader.ts';
+import type { RuleReportReader } from '../reading/rule-report-reader.ts';
 
 /** By default the last 30 full days in Paris: today is still being sold, so it is left out. */
 export class ReportRuleDailyStats {

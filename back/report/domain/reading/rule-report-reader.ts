@@ -1,12 +1,12 @@
-import type { CalendarDay } from './calendar/calendar-day.ts';
-import type { DailyRuleActivity } from './daily-rule-activity.type.ts';
-import type { DailyStatsSnapshot } from './daily-stats/daily-stats-snapshot.type.ts';
-import type { EffectivenessQuery } from './effectiveness/effectiveness-query.type.ts';
-import type { Ranking } from './ranking/ranking.type.ts';
-import type { RankingQuery } from './ranking/ranking-query.type.ts';
-import type { ReportPeriod } from './period/report-period.type.ts';
-import type { RuleEffectiveness } from './effectiveness/rule-effectiveness.type.ts';
-import type { UpliftFigures } from './uplift/uplift-figures.type.ts';
+import type { CalendarDay } from '../calendar/calendar-day.ts';
+import type { DailyRuleActivity } from '../exporter/daily-rule-activity.type.ts';
+import type { DailyStatsSnapshot } from '../daily-stats/daily-stats-snapshot.type.ts';
+import type { EffectivenessQuery } from '../effectiveness/effectiveness-query.type.ts';
+import type { Ranking } from '../ranking/ranking.type.ts';
+import type { RankingQuery } from '../ranking/ranking-query.type.ts';
+import type { ReportPeriod } from '../period/report-period.type.ts';
+import type { RuleEffectiveness } from '../effectiveness/rule-effectiveness.type.ts';
+import type { UpliftFigures } from '../uplift/uplift-figures.type.ts';
 
 /** Read side of the reports; an abstract class so that it doubles as the Nest DI token. */
 export abstract class RuleReportReader {

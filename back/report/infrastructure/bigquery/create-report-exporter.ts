@@ -1,6 +1,6 @@
 import { BigQuery } from '@google-cloud/bigquery';
 import type { BigQueryExportConfig } from '../config/bigquery-export-config.type.ts';
-import type { ReportExporter } from '../../domain/report-exporter.ts';
+import type { ReportExporter } from '../../domain/exporter/report-exporter.ts';
 import { BigQueryReportExporter } from './bigquery-report-exporter.ts';
 import { DisabledReportExporter } from './disabled-report-exporter.ts';
 

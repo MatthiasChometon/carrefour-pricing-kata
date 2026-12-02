@@ -1,4 +1,4 @@
-import type { DailyRuleActivity } from '../../domain/daily-rule-activity.type.ts';
+import type { DailyRuleActivity } from '../../../domain/exporter/daily-rule-activity.type.ts';
 import type { DailyActivityRow } from './daily-activity-row.type.ts';
 
 /** bigint columns arrive as strings; every count and sum here fits a JavaScript number. */

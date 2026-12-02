@@ -11,8 +11,8 @@ import { problemOf } from '../shared/infrastructure/testing/response-body.ts';
 import { createTestPool } from '../shared/infrastructure/testing/test-pool.ts';
 import { clearTestData } from '../testing/clear-test-data.ts';
 import type { ExportSummaryResponse } from './application/report-response.type.ts';
-import { ReportExporter } from './domain/report-exporter.ts';
-import { InMemoryReportExporter } from './testing/in-memory-report-exporter.ts';
+import { ReportExporter } from './domain/exporter/report-exporter.ts';
+import { InMemoryReportExporter } from './testing/doubles/in-memory-report-exporter.ts';
 import { insertSaleWithLines } from './testing/sales.builder.ts';
 
 const PROBLEM_JSON = /^application\/problem\+json/;

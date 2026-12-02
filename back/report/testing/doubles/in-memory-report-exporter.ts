@@ -1,7 +1,7 @@
-import { addDays, type CalendarDay } from '../domain/calendar/calendar-day.ts';
-import type { DailyActivityExport } from '../domain/daily-activity-export.type.ts';
-import type { DailyRuleActivity } from '../domain/daily-rule-activity.type.ts';
-import { ReportExporter } from '../domain/report-exporter.ts';
+import { addDays, type CalendarDay } from '../../domain/calendar/calendar-day.ts';
+import type { DailyActivityExport } from '../../domain/exporter/daily-activity-export.type.ts';
+import type { DailyRuleActivity } from '../../domain/exporter/daily-rule-activity.type.ts';
+import { ReportExporter } from '../../domain/exporter/report-exporter.ts';
 
 /**
  * A warehouse in memory with the contract of the port: each day of a batch is replaced whole, a

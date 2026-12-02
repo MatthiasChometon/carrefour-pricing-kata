@@ -5,8 +5,8 @@ import { MAX_EXPORT_DAYS } from './export-period.constants.ts';
 import type { ExportRequest } from './export-request.type.ts';
 import type { ExportSummary } from './export-summary.type.ts';
 import { InvalidReportPeriodError } from '../period/invalid-report-period.error.ts';
-import type { ReportExporter } from '../report-exporter.ts';
-import type { RuleReportReader } from '../rule-report-reader.ts';
+import type { ReportExporter } from '../exporter/report-exporter.ts';
+import type { RuleReportReader } from '../reading/rule-report-reader.ts';
 
 /**
  * Exports the daily statistics of whole Paris days. By default the last day the daily view holds

@@ -1,4 +1,4 @@
-import type { DailyRuleActivity } from '../domain/daily-rule-activity.type.ts';
+import type { DailyRuleActivity } from '../domain/exporter/daily-rule-activity.type.ts';
 
 /** One rule on one Paris day for the standard segment: two discounted lines on one receipt. */
 export const buildDailyRuleActivity = (

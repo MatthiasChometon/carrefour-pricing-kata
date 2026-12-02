@@ -1,4 +1,4 @@
-import { DomainError } from '../../shared/domain/domain-error.ts';
+import { DomainError } from '../../../shared/domain/domain-error.ts';
 
 export class ReportedRuleNotFoundError extends DomainError {
   readonly kind = 'not_found';

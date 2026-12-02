@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { InMemoryRuleReportReader } from '../../testing/in-memory-rule-report-reader.ts';
+import { InMemoryRuleReportReader } from '../../testing/doubles/in-memory-rule-report-reader.ts';
 import { REPORT_NOW, reportClock } from '../../testing/report-clock.ts';
 import { buildRuleEffectiveness } from '../../testing/rule-effectiveness.builder.ts';
 import type { EffectivenessRequest } from './effectiveness-request.type.ts';
-import { UnknownSegmentError } from '../unknown-segment.error.ts';
+import { UnknownSegmentError } from '../directory/unknown-segment.error.ts';
 import { InvalidReportPeriodError } from '../period/invalid-report-period.error.ts';
 import { ReportRuleEffectiveness } from './report-rule-effectiveness.use-case.ts';
 

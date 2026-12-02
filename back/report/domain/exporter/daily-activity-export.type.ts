@@ -1,4 +1,4 @@
-import type { CalendarDay } from './calendar/calendar-day.ts';
+import type { CalendarDay } from '../calendar/calendar-day.ts';
 import type { DailyRuleActivity } from './daily-rule-activity.type.ts';
 
 /**

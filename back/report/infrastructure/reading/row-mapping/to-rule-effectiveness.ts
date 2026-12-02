@@ -1,4 +1,4 @@
-import type { RuleEffectiveness } from '../../domain/effectiveness/rule-effectiveness.type.ts';
+import type { RuleEffectiveness } from '../../../domain/effectiveness/rule-effectiveness.type.ts';
 import type { RuleEffectivenessRow } from './rule-effectiveness-row.type.ts';
 
 /** Sums of integer cents stay far below 2^53 at this scale, so Number() loses nothing. */

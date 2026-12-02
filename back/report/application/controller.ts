@@ -16,7 +16,7 @@ import { ApiIdParam } from '../../shared/application/http/openapi/api-id-param.d
 import { ApiProblemResponses } from '../../shared/application/http/openapi/api-problem-responses.decorator.ts';
 import { IdParam } from '../../shared/application/http/validation/id-param/id-param.decorator.ts';
 import { ExportRuleDailyStats } from '../domain/export/export-rule-daily-stats.use-case.ts';
-import { RefreshRuleDailyStats } from '../domain/daily-stats/refresh-rule-daily-stats.use-case.ts';
+import { RefreshRuleDailyStats } from '../domain/refresh/refresh-rule-daily-stats.use-case.ts';
 import { ReportRuleDailyStats } from '../domain/daily-stats/report-rule-daily-stats.use-case.ts';
 import { ReportRuleEffectiveness } from '../domain/effectiveness/report-rule-effectiveness.use-case.ts';
 import { ReportRuleUplift } from '../domain/uplift/report-rule-uplift.use-case.ts';

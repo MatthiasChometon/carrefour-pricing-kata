@@ -1,16 +1,16 @@
 import type { Pool } from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { insertCategory, insertProduct, validEan } from '../../catalog/testing/public.ts';
+import { insertCategory, insertProduct, validEan } from '../../../catalog/testing/public.ts';
 import {
   buildPricingRule,
   insertPricingRule,
   type PricingRuleRow,
-} from '../../pricing-rule/testing/public.ts';
-import { createTestPool } from '../../shared/infrastructure/testing/test-pool.ts';
-import { clearTestData } from '../../testing/clear-test-data.ts';
-import type { EffectivenessQuery } from '../domain/effectiveness/effectiveness-query.type.ts';
-import type { RuleEffectiveness } from '../domain/effectiveness/rule-effectiveness.type.ts';
-import { insertSaleWithLines } from '../testing/sales.builder.ts';
+} from '../../../pricing-rule/testing/public.ts';
+import { createTestPool } from '../../../shared/infrastructure/testing/test-pool.ts';
+import { clearTestData } from '../../../testing/clear-test-data.ts';
+import type { EffectivenessQuery } from '../../domain/effectiveness/effectiveness-query.type.ts';
+import type { RuleEffectiveness } from '../../domain/effectiveness/rule-effectiveness.type.ts';
+import { insertSaleWithLines } from '../../testing/sales.builder.ts';
 import { PgRuleReportReader } from './pg-rule-report-reader.ts';
 
 /** November 2026 in Paris, half-open: 2026-11-01T00:00+01:00 to 2026-12-01T00:00+01:00. */

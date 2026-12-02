@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { InMemoryRuleReportReader } from '../../testing/in-memory-rule-report-reader.ts';
+import { InMemoryRuleReportReader } from '../../testing/doubles/in-memory-rule-report-reader.ts';
 import { reportClock } from '../../testing/report-clock.ts';
 import { buildRuleEffectiveness } from '../../testing/rule-effectiveness.builder.ts';
 import { ReportTopRules } from './report-top-rules.use-case.ts';
