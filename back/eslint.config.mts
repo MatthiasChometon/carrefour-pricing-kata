@@ -1,9 +1,53 @@
 import eslint from '@eslint/js';
+import type { Linter } from 'eslint';
 import { defineConfig } from 'eslint/config';
 import eslintConfigPrettier from 'eslint-config-prettier';
 import jsonc from 'eslint-plugin-jsonc';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
+
+/** The vertical slices. A slice reaches another one only through its public entry point. */
+const SLICES = ['auth', 'catalog', 'health', 'pricing-rule', 'quote', 'report'];
+const TEST_FILES = ['**/*.test.ts', '**/testing/**/*.ts'];
+
+/**
+ * A relative import into another slice, except its public entry point: `<slice>/public.ts`, plus
+ * `<slice>/testing/public.ts` for test code.
+ */
+const otherSliceInternals = (
+  slice: string,
+  entryPoint: string,
+): { regex: string; message: string } => ({
+  regex: `^([.]{1,2}/)+(${SLICES.filter((other) => other !== slice).join('|')})/(?!${entryPoint}$)`,
+  message:
+    'Slice boundary: import another slice only through its public.ts (testing/public.ts from tests).',
+});
+
+/**
+ * Slice boundaries use the typescript-eslint copy of no-restricted-imports, so that they add up with
+ * the layer rules (core no-restricted-imports) instead of overriding them.
+ */
+const sliceBoundaries = SLICES.flatMap((slice): Linter.Config[] => [
+  {
+    files: [`${slice}/**/*.ts`],
+    ignores: TEST_FILES.map((glob) => `${slice}/${glob}`),
+    rules: {
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        { patterns: [otherSliceInternals(slice, 'public[.]ts')] },
+      ],
+    },
+  },
+  {
+    files: TEST_FILES.map((glob) => `${slice}/${glob}`),
+    rules: {
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        { patterns: [otherSliceInternals(slice, '(testing/)?public[.]ts')] },
+      ],
+    },
+  },
+]);
 
 export default defineConfig(
   { ignores: ['dist/**', 'coverage/**', 'node_modules/**'] },
@@ -33,6 +77,28 @@ export default defineConfig(
       '@typescript-eslint/consistent-type-imports': 'error',
       '@typescript-eslint/no-extraneous-class': ['error', { allowWithDecorator: true }],
       '@typescript-eslint/restrict-template-expressions': ['error', { allowNumber: true }],
+    },
+  },
+  ...sliceBoundaries,
+  {
+    // shared is technical and cross-cutting: it knows no slice and no composition root.
+    files: ['shared/**/*.ts'],
+    rules: {
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              regex: `^([.]{1,2}/)+(${SLICES.join('|')})/`,
+              message: 'shared holds technical code only: it imports no slice.',
+            },
+            {
+              regex: '(^|/)app[.]module[.]ts$',
+              message: 'shared holds technical code only: it does not import the composition root.',
+            },
+          ],
+        },
+      ],
     },
   },
   {
