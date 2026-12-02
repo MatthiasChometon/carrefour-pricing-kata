@@ -1,5 +1,5 @@
 /** The phase Next.js sets while `next build` prerenders pages. */
-const BUILD_PHASE = 'phase-production-build';
+export const BUILD_PHASE = 'phase-production-build';
 
 /**
  * Production-only rules apply when the app serves real traffic, not while `next build` runs:

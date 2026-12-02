@@ -1,10 +1,14 @@
 import * as Sentry from '@sentry/nextjs';
+import { checkStartupEnv } from './shared/env/startup-check';
 
-/** Next.js start-up hook: validates the server environment and starts Sentry when configured. */
+/** Next.js start-up hook: stops on an invalid environment, then starts Sentry when configured. */
 export const register = async (): Promise<void> => {
   if (process.env.NEXT_RUNTIME === 'nodejs') {
-    // Loading these modules validates the public then the server environment before any request.
-    await import('./shared/env/public-env');
+    const check = checkStartupEnv(process.env);
+    if (check.exit) {
+      console.error(check.report);
+      process.exit(1);
+    }
     await import('./sentry.server.config');
   }
 };
