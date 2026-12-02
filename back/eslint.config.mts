@@ -49,6 +49,34 @@ const sliceBoundaries = SLICES.flatMap((slice): Linter.Config[] => [
   },
 ]);
 
+/**
+ * Allow-list: the domain imports its own slice's domain, the shared domain and nothing else. A file
+ * `depth` folders below `domain/` may climb that many levels freely; one level more must land in
+ * `domain/` or `shared/domain/`.
+ */
+const domainAllowList = [0, 1, 2].map((depth): Linter.Config => ({
+  files: [`*/domain/${'*/'.repeat(depth)}*.ts`],
+  ignores: ['**/*.test.ts'],
+  rules: {
+    'no-restricted-imports': [
+      'error',
+      {
+        patterns: [
+          {
+            regex: '^(?![.]{1,2}/)',
+            message:
+              'Clean Architecture: the domain imports no package, only relative domain files.',
+          },
+          {
+            regex: `^([.][.]/){${String(depth + 1)},}(?![.][.]/)(?!(shared/)?domain/)`,
+            message: 'Clean Architecture: the domain only imports domain files.',
+          },
+        ],
+      },
+    ],
+  },
+}));
+
 export default defineConfig(
   { ignores: ['dist/**', 'coverage/**', 'node_modules/**'] },
   {
@@ -101,29 +129,7 @@ export default defineConfig(
       ],
     },
   },
-  {
-    // Allow-list: the domain imports its own slice's domain, the shared domain and nothing else.
-    files: ['**/domain/**/*.ts'],
-    ignores: ['**/*.test.ts'],
-    rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          patterns: [
-            {
-              regex: '^(?![.]{1,2}/)',
-              message:
-                'Clean Architecture: the domain imports no package, only relative domain files.',
-            },
-            {
-              regex: '^([.][.]/)+(?![.][.]/)(?!(shared/)?domain/)',
-              message: 'Clean Architecture: the domain only imports domain files.',
-            },
-          ],
-        },
-      ],
-    },
-  },
+  ...domainAllowList,
   {
     files: ['**/application/**/*.ts'],
     rules: {
