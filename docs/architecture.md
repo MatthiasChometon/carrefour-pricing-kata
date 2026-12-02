@@ -66,7 +66,7 @@ flowchart TB
 
     manager -- "Manages rules, simulates baskets<br/>[HTTPS]" --> oneprice
     analyst -- "Reads reports<br/>[HTTPS, SQL views]" --> oneprice
-    oneprice -. "Exports daily reports<br/>(planned)" .-> bigquery
+    oneprice -. "Exports the closed daily rule statistics<br/>[BigQuery load jobs, optional]" .-> bigquery
 
     classDef person fill:#08427b,stroke:#052e56,color:#fff
     classDef system fill:#1168bd,stroke:#0b4884,color:#fff
@@ -76,7 +76,7 @@ flowchart TB
     class bigquery external
 ```
 
-_No checkout calls OnePrice: `POST /quotes` is a back-office simulator that stores nothing and is not a till integration (a real checkout would be a new external system and a new ADR). BigQuery is outside the kata's scope: the BigQuery export is a bonus that would sit behind a domain port of the `report` slice._
+_No checkout calls OnePrice: `POST /quotes` is a back-office simulator that stores nothing and is not a till integration (a real checkout would be a new external system and a new ADR). BigQuery is outside the kata's scope: the export is a bonus behind the `ReportExporter` port of the `report` slice, off unless configured (section 6.4, [ADR 0019](adr/0019-bigquery-export.md))._
 
 ## 4. Solution strategy
 
@@ -145,7 +145,7 @@ flowchart LR
             qr["PgCandidateRuleFinder"]
         end
         subgraph report["report"]
-            rpc["ReportController<br/><i>GET /reports/rules/…,<br/>POST /reports/refresh</i>"]
+            rpc["ReportController<br/><i>GET /reports/rules/…,<br/>POST /reports/refresh, /reports/exports</i>"]
             rpuc["Report use cases<br/><i>effectiveness, top, daily,<br/>uplift, refresh</i>"]
             rpr["PgRuleReportReader<br/><i>SQL functions, view,<br/>materialized view</i>"]
         end
@@ -185,7 +185,7 @@ _Colours match the layers of §5.3: **blue** = application (HTTP edge), **yellow
 | -------------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `pricing-rule` | US1 — lifecycle of a rule (draft → active → archived), validation, versioning | `GET/POST /pricing-rules`, `GET/PATCH/DELETE /pricing-rules/:id` (delete: unused drafts only, [ADR 0012](adr/0012-delete-only-unused-drafts.md)), `POST /pricing-rules/:id/activate`, `POST /pricing-rules/:id/archive` |
 | `quote`        | Price a basket for a segment at an instant, explain which rules applied       | `POST /quotes`                                                                                                                                                                                                          |
-| `report`       | US2 — effectiveness per rule, top/flop, daily trend, uplift; read-only        | `GET /reports/rules/effectiveness`, `GET /reports/rules/top`, `GET /reports/rules/:id/daily`, `GET /reports/rules/:id/uplift`, `POST /reports/refresh` (pricing manager)                                                |
+| `report`       | US2 — effectiveness per rule, top/flop, daily trend, uplift; read-only        | `GET /reports/rules/effectiveness`, `GET /reports/rules/top`, `GET /reports/rules/:id/daily`, `GET /reports/rules/:id/uplift`, `POST /reports/refresh`, `POST /reports/exports` (pricing manager)                       |
 | `auth`         | Issue JWTs, guard every route by role                                         | `POST /auth/token`                                                                                                                                                                                                      |
 | `health`       | Liveness and readiness probes                                                 | `GET /health/live`, `GET /health/ready`                                                                                                                                                                                 |
 | `shared`       | Cross-cutting: DB pool, migrations, config, error filter, HTTP bootstrap      | —                                                                                                                                                                                                                       |
@@ -346,6 +346,36 @@ sequenceDiagram
 ```
 
 The effectiveness and top reports sum the materialized view (one row per Paris day, rule and segment) over the whole days of the period and compute only the partial days and the days since the last refresh live, by the same SQL function that defines the view; the daily trend reads the view alone, and the uplift is computed live. The view is refreshed `CONCURRENTLY` by the PL/pgSQL function `refresh_rule_daily_stats()`, so readers are never blocked; the measurements are in [`sql-optimisation.md`](sql-optimisation.md#rule-effectiveness-reports-us2-l6). The web dashboard on top of these routes comes with lot L8.
+
+### 6.4 The closed days are exported to BigQuery (bonus)
+
+```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'fontSize': '14px', 'primaryColor': '#eef4fb', 'primaryBorderColor': '#438dd5', 'primaryTextColor': '#1f2937', 'secondaryColor': '#f1f5f9', 'tertiaryColor': '#ffffff', 'lineColor': '#64748b', 'clusterBkg': '#f8fafc', 'clusterBorder': '#cbd5e1', 'titleColor': '#0f172a', 'edgeLabelBackground': '#ffffff', 'actorBkg': '#1168bd', 'actorBorder': '#0b4884', 'actorTextColor': '#ffffff', 'actorLineColor': '#94a3b8', 'signalColor': '#334155', 'signalTextColor': '#1f2937', 'labelBoxBkgColor': '#eef4fb', 'labelBoxBorderColor': '#438dd5', 'noteBkgColor': '#fff8e1', 'noteBorderColor': '#e0b84d', 'sequenceNumberColor': '#ffffff'}}}%%
+sequenceDiagram
+    autonumber
+    participant S as Scheduler or pricing manager
+    participant A as POST /reports/exports<br/>or pnpm report:export
+    participant U as ExportRuleDailyStats
+    participant R as PgRuleReportReader
+    participant X as ReportExporter
+    participant B as BigQuery
+
+    S->>A: {from?, to?} (Paris days, at most 31)
+    A->>U: execute(request)
+    U->>R: dailyStatsClosedUntil()
+    R-->>U: Paris day of refreshed_at − 15 min
+    U->>U: to defaults to it, from to the day before;<br/>to after it → 409 export_period_not_closed
+    U->>R: dailyActivity(from, to)
+    R-->>U: rows of rule_daily_stats_mv (day, rule, segment)
+    U->>X: replaceDays({from, to, rows, exportedAt})
+    X->>B: create the table if missing<br/>(partitioned by sales_day, clustered by pricing_rule_id)
+    loop each day of [from, to)
+        X->>B: load job into rule_daily_stats$YYYYMMDD, WRITE_TRUNCATE<br/>(or delete the partition of a day without rows)
+    end
+    A-->>S: 200 {from, to, days, rows, exportedAt}
+```
+
+The use case only exports **closed** days: those the last refresh of the materialized view covers in full. Each day replaces its own partition in one load job, so an export is idempotent and atomic per day, costs no query bytes, and can simply be run again after a failure. The adapter is chosen at startup: `BigQueryReportExporter` when `BIGQUERY_PROJECT_ID` and `BIGQUERY_DATASET` are set (credentials from Application Default Credentials), `DisabledReportExporter` otherwise, which answers `503 report_export_disabled`. The tests use a fake dataset for the adapter and `InMemoryReportExporter` for the e2e, never Google Cloud. Rationale and rejected options (`MERGE`, streaming inserts) in [ADR 0019](adr/0019-bigquery-export.md).
 
 ## 7. Pricing engine
 
