@@ -1,4 +1,4 @@
-import { Controller, Get, Header, HttpCode, HttpStatus, Post, Query, Res } from '@nestjs/common';
+import { Controller, Get, HttpCode, HttpStatus, Post, Query, Res } from '@nestjs/common';
 import { ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import type { Response } from 'express';
@@ -20,11 +20,8 @@ import { RuleUpliftDto } from './dto/rule-uplift.dto.ts';
 import { TopRulesQueryDto } from './dto/top-rules-query.dto.ts';
 import { TopRulesDto } from './dto/top-rules.dto.ts';
 import { UpliftQueryDto } from './dto/uplift-query.dto.ts';
-import {
-  DAILY_REPORT_CACHE_CONTROL,
-  LIVE_REPORT_CACHE_CONTROL,
-  REFRESH_RATE_LIMIT,
-} from './report-http.constants.ts';
+import { ReportCacheHeaders } from './report-cache-headers.decorator.ts';
+import { REFRESH_RATE_LIMIT } from './report-http.constants.ts';
 import type {
   EffectivenessPageResponse,
   RuleDailyStatsResponse,
@@ -63,7 +60,7 @@ export class ReportController {
 
   @Get('rules/effectiveness')
   @Roles('pricing_manager', 'data_analyst')
-  @Header('Cache-Control', LIVE_REPORT_CACHE_CONTROL)
+  @ReportCacheHeaders()
   @ApiOkResponse({
     description: 'Computed live from the receipts. Weak ETag of the body: 304 when unchanged.',
     type: EffectivenessPageDto,
@@ -83,7 +80,7 @@ export class ReportController {
 
   @Get('rules/top')
   @Roles('pricing_manager', 'data_analyst')
-  @Header('Cache-Control', LIVE_REPORT_CACHE_CONTROL)
+  @ReportCacheHeaders()
   @ApiOkResponse({
     description: 'The best and the worst rules on one metric. Weak ETag of the body.',
     type: TopRulesDto,
@@ -99,11 +96,11 @@ export class ReportController {
   @Get('rules/:id/daily')
   @ApiIdParam()
   @Roles('pricing_manager', 'data_analyst')
-  @Header('Cache-Control', DAILY_REPORT_CACHE_CONTROL)
+  @ReportCacheHeaders()
   @ApiOkResponse({
     description:
       'Read from the daily materialized view, as fresh as `refreshedAt`. Weak ETag derived from ' +
-      '`refreshedAt` and the query: 304 until the next refresh.',
+      '`refreshedAt` and the query: 304 until the next refresh. Private, revalidated each time.',
     type: RuleDailyStatsDto,
   })
   @ApiProblemResponses({
@@ -124,7 +121,7 @@ export class ReportController {
   @Get('rules/:id/uplift')
   @ApiIdParam()
   @Roles('pricing_manager', 'data_analyst')
-  @Header('Cache-Control', LIVE_REPORT_CACHE_CONTROL)
+  @ReportCacheHeaders()
   @ApiOkResponse({
     description:
       'Revenue of the targeted products over the period against a reference period of the ' +

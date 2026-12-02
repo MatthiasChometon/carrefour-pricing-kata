@@ -1427,7 +1427,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Read from the daily materialized view, as fresh as `refreshedAt`. Weak ETag derived from `refreshedAt` and the query: 304 until the next refresh.",
+            "description": "Read from the daily materialized view, as fresh as `refreshedAt`. Weak ETag derived from `refreshedAt` and the query: 304 until the next refresh. Private, revalidated each time.",
             "content": {
               "application/json": {
                 "schema": {
