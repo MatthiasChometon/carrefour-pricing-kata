@@ -28,7 +28,6 @@ export class BigQueryReportExporter extends ReportExporter {
   constructor(
     private readonly dataset: ExportDataset,
     private readonly tableId: string,
-    private readonly location: string,
   ) {
     super();
   }
@@ -54,10 +53,7 @@ export class BigQueryReportExporter extends ReportExporter {
     const [exists] = await this.dataset.table(this.tableId).exists();
     if (exists) return;
     try {
-      await this.dataset.createTable(this.tableId, {
-        ...RULE_DAILY_STATS_TABLE,
-        location: this.location,
-      });
+      await this.dataset.createTable(this.tableId, RULE_DAILY_STATS_TABLE);
     } catch (error) {
       if (!hasApiErrorCode(error, ALREADY_EXISTS)) throw error;
     }
@@ -70,7 +66,6 @@ export class BigQueryReportExporter extends ReportExporter {
         writeDisposition: 'WRITE_TRUNCATE',
         createDisposition: 'CREATE_NEVER',
         schema: { fields: [...RULE_DAILY_STATS_FIELDS] },
-        location: this.location,
       }),
     );
   }

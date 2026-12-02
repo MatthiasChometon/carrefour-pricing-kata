@@ -46,7 +46,7 @@ const exportDays = (
   dataset: FakeDataset,
   rows = [buildDailyRuleActivity({ day: '2026-11-29', ruleId: 3 })],
 ): Promise<void> =>
-  new BigQueryReportExporter(dataset, 'rule_daily_stats', 'EU').replaceDays({
+  new BigQueryReportExporter(dataset, 'rule_daily_stats').replaceDays({
     from: '2026-11-29',
     to: '2026-12-01',
     rows,
@@ -66,7 +66,6 @@ describe('BigQueryReportExporter', () => {
       kind: 'create',
       id: 'rule_daily_stats',
       options: {
-        location: 'EU',
         timePartitioning: { type: 'DAY', field: 'sales_day' },
         clustering: { fields: ['pricing_rule_id'] },
       },
@@ -128,7 +127,6 @@ describe('BigQueryReportExporter', () => {
         sourceFormat: 'NEWLINE_DELIMITED_JSON',
         writeDisposition: 'WRITE_TRUNCATE',
         createDisposition: 'CREATE_NEVER',
-        location: 'EU',
       },
     });
   });

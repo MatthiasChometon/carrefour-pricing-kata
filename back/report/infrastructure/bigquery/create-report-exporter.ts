@@ -20,5 +20,4 @@ export const createReportExporter = (
           settings.datasetId,
         ),
         settings.tableId,
-        settings.location,
       );
