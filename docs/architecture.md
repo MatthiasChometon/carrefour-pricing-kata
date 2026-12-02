@@ -141,7 +141,7 @@ flowchart LR
             rc["RulesController<br/><i>CRUD, activate, archive</i>"]
             ruc["Use cases<br/><i>create, get, list, update,<br/>change status, delete</i>"]
             rr["PgPricingRuleRepository"]
-            rpub["public.ts<br/><i>ruleInForceAt, rule kinds</i>"]
+            rpub["public.ts<br/><i>offerInForceAt, rule kinds</i>"]
         end
         subgraph quote["quote"]
             qc["QuoteController<br/><i>POST /quotes</i>"]
@@ -174,7 +174,7 @@ flowchart LR
     qr --> pool
     rpr --> pool
     pool --> db
-    qr -. "ruleInForceAt" .-> rpub
+    qr -. "offerInForceAt" .-> rpub
     rpc -. "rule kinds" .-> rpub
     rc & qc & rpc -. "@Roles" .-> apub
 
@@ -199,7 +199,7 @@ _Colours match the layers of §5.3: **blue** = application (HTTP edge), **yellow
 | `health`       | Liveness and readiness probes                                                                                                                                                | `GET /health/live`, `GET /health/ready`                                                                                                                                                                                 |
 | `shared`       | Technical and cross-cutting only: DB pool, migrations, config, clock, `DomainError`, HTTP edge (problem details, validation, client IP), observability, test harness helpers | —                                                                                                                                                                                                                       |
 
-**What goes in `shared`.** Only technical, cross-cutting code that knows no business concept: a slice may import `shared`, `shared` imports no slice (nor `app.module.ts`), and business code found in `shared` is the sign of a leaking boundary. A concept used by several slices stays in the slice that owns it and is published through that slice's **public entry point**, `<slice>/public.ts` (`<slice>/testing/public.ts` for test builders): `ruleInForceAt` and the rule kinds belong to `pricing-rule`, the roles and `@Roles` to `auth`. A slice never imports another slice's internals. Both rules are ESLint errors ([ADR 0021](adr/0021-slice-public-entry-points.md)). The composition roots, `app.module.ts`, `main.ts`, `generate-openapi.ts` and the app-wide test harness in `back/testing/`, sit outside the slices and may import any of them.
+**What goes in `shared`.** Only technical, cross-cutting code that knows no business concept: a slice may import `shared`, `shared` imports no slice (nor `app.module.ts`), and business code found in `shared` is the sign of a leaking boundary. A concept used by several slices stays in the slice that owns it and is published through that slice's **public entry point**, `<slice>/public.ts` (`<slice>/testing/public.ts` for test builders): `offerInForceAt` (which rule is in force at an instant, over the published views) and the rule kinds belong to `pricing-rule`, the roles and `@Roles` to `auth`. A slice never imports another slice's internals. Both rules are ESLint errors ([ADR 0021](adr/0021-slice-public-entry-points.md)). The composition roots, `app.module.ts`, `main.ts`, `generate-openapi.ts` and the app-wide test harness in `back/testing/`, sit outside the slices and may import any of them.
 
 ### 5.3 Inside a slice — the dependency rule (level 4)
 
@@ -281,7 +281,7 @@ flowchart LR
 
 ### 5.5 Domain model (DDD)
 
-The two slices that carry business rules, `pricing-rule` and `quote`, model them as explicit objects: an aggregate root, value objects and domain services, all plain TypeScript classes with no decorator ([ADR 0022](adr/0022-object-oriented-domain-model.md)). The other slices are thin on purpose: `report` is SQL read models, `catalog` reference data, `auth` and `health` technical.
+The two slices that carry business rules, `pricing-rule` and `quote`, model them as explicit objects: an aggregate root, value objects and domain services, all plain TypeScript classes with no decorator ([ADR 0022](adr/0022-object-oriented-domain-model.md)). The other slices are thin on purpose: `catalog` is reference data, `auth` and `health` technical. `report` stays functional on purpose: it is the read side of a CQRS split, it changes no state and has no invariant to guard, and its figures are integer cents that PostgreSQL sums and averages in SQL, so wrapping each row in `Money` objects would only move the aggregation out of the database.
 
 **Bounded contexts and context map.** Each slice is a bounded context with its own words; they meet only through published contracts.
 
@@ -294,9 +294,11 @@ flowchart LR
     report["<b>Effectiveness</b><br/>report<br/><i>read models</i>"]
     auth["<b>Identity</b><br/>auth<br/><i>roles</i>"]
 
-    rule -- "published view pricing_rule_offer<br/>+ ruleInForceAt (public.ts)" --> quote
+    rule -- "published views pricing_rule_offer, pricing_rule_offer_window<br/>+ offerInForceAt (public.ts)" --> quote
     catalog -- "published views catalog_product,<br/>catalog_customer_segment" --> quote
     rule -- "rule kinds (public.ts)" --> report
+    rule -. "tables pricing_rule, pricing_rule_time_window<br/>(temporary exception)" .-> report
+    catalog -. "tables product, customer_segment<br/>(temporary exception)" .-> report
     auth -- "@Roles (public.ts)" --> rule & quote & report
 
     classDef core fill:#fff4d6,stroke:#b8860b,color:#0f172a
@@ -305,7 +307,7 @@ flowchart LR
     class catalog,report,auth support
 ```
 
-_Arrows go from the upstream context to its downstream consumer. Yellow = core domain, grey = supporting. Every arrow is an open-host contract: a `public.ts` ([ADR 0021](adr/0021-slice-public-entry-points.md)) or a published SQL view ([ADR 0023](adr/0023-published-read-models.md)); no context reads another one's tables._
+_Arrows go from the upstream context to its downstream consumer. Yellow = core domain, grey = supporting. Every solid arrow is an open-host contract: a `public.ts` ([ADR 0021](adr/0021-slice-public-entry-points.md)) or a published SQL view ([ADR 0023](adr/0023-published-read-models.md)). `quote` reads no table of another context. **One named, temporary exception, the dotted arrows:** `report` still reads the `pricing_rule` and `customer_segment` tables in its code (`PgRuleReportReader.ruleExists` and `segmentExists`, `RULE_STATS_SQL`), and its reporting SQL from migrations 0009, 0011 and 0012 reads `pricing_rule`, `pricing_rule_time_window` and `product`. Those migrations are immutable history; the code reads will move to published views in a follow-up._
 
 **Ubiquitous language.**
 
@@ -509,7 +511,7 @@ sequenceDiagram
     A->>Q: execute(toQuoteRequest(body))
     Q->>Q: segmentCode ?? 'standard', at ?? clock()
     Q->>P: find({productIds, segmentCode, at})
-    P->>D: ONE query (CANDIDATE_QUERY) on the published views: segment exists?,<br/>products, active rules on product OR category, segment, ruleInForceAt (Paris windows)
+    P->>D: ONE query (CANDIDATE_QUERY) on the published views: segment exists?,<br/>products, active rules on product OR category, segment, offerInForceAt (Paris windows)
     D-->>P: one row per product × candidate rule
     P-->>Q: CandidateSearch {segmentKnown, products[candidates]}
     alt unknown segment or products
@@ -613,7 +615,7 @@ How one basket line gets its price — the heart of the kata's "conflict resolut
 ```mermaid
 %%{init: {'theme': 'base', 'themeVariables': {'fontSize': '14px', 'primaryColor': '#eef4fb', 'primaryBorderColor': '#438dd5', 'primaryTextColor': '#1f2937', 'secondaryColor': '#f1f5f9', 'tertiaryColor': '#ffffff', 'lineColor': '#64748b', 'clusterBkg': '#f8fafc', 'clusterBorder': '#cbd5e1', 'titleColor': '#0f172a', 'edgeLabelBackground': '#ffffff', 'actorBkg': '#1168bd', 'actorBorder': '#0b4884', 'actorTextColor': '#ffffff', 'actorLineColor': '#94a3b8', 'signalColor': '#334155', 'signalTextColor': '#1f2937', 'labelBoxBkgColor': '#eef4fb', 'labelBoxBorderColor': '#438dd5', 'noteBkgColor': '#fff8e1', 'noteBorderColor': '#e0b84d', 'sequenceNumberColor': '#ffffff'}}}%%
 flowchart TD
-    start(["Basket line: product, quantity,<br/>segment, instant"]) --> sql["SQL: candidate rules (ruleInForceAt)<br/>status = active<br/>AND target = product OR its category<br/>AND segment is null or matches<br/>AND instant ∈ [valid_from, valid_until)<br/>AND (no window OR window contains Paris time)"]
+    start(["Basket line: product, quantity,<br/>segment, instant"]) --> sql["SQL: candidate rules (offerInForceAt)<br/>status = active<br/>AND target = product OR its category<br/>AND segment is null or matches<br/>AND instant ∈ [valid_from, valid_until)<br/>AND (no window OR window contains Paris time)"]
     sql --> compute["discountAmount of each candidate on the whole line<br/>percentage: basis points, half up<br/>fixed: amount × qty, capped<br/>buy X get Y: floor(qty / (X+Y)) × Y × unit price"]
     compute --> keep["Keep the contenders:<br/>discount > 0"]
     keep --> any{"Any contender?"}

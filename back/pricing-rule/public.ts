@@ -4,4 +4,4 @@
  */
 export { PRICING_RULE_KINDS, type PricingRuleKind } from './domain/discount/pricing-rule-kind.ts';
 export { PRICING_RULE_STATUSES } from './domain/status/pricing-rule-status.ts';
-export { ruleInForceAt } from './infrastructure/rule-in-force-at.ts';
+export { offerInForceAt } from './infrastructure/rule-in-force-at.ts';

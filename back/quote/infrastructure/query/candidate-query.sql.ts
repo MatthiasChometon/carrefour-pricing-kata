@@ -1,4 +1,4 @@
-import { ruleInForceAt } from '../../../pricing-rule/public.ts';
+import { offerInForceAt } from '../../../pricing-rule/public.ts';
 
 /**
  * The whole basket in one round trip. `$1` the product ids (bigint[]), `$2` the segment code,
@@ -6,7 +6,8 @@ import { ruleInForceAt } from '../../../pricing-rule/public.ts';
  * product does; products keep the order of the request, their candidates come by id.
  *
  * It reads only the read models other slices publish (ADR 0023, migration 0013): the products and
- * segments of catalog, the offers of pricing-rule, whose percentage already comes in basis points.
+ * segments of catalog, the offers of pricing-rule and their time windows, whose percentage already comes in basis
+ * points.
  * The views are inlined by PostgreSQL, so the plan is the one of the tables.
  */
 export const CANDIDATE_QUERY = `
@@ -34,6 +35,6 @@ export const CANDIDATE_QUERY = `
     left join pricing_rule_offer o
       on (o.product_id = p.id or o.category_id = p.category_id)
       and (o.segment_code is null or o.segment_code = $2)
-      and ${ruleInForceAt('o', '$3')}
+      and ${offerInForceAt('o', '$3')}
   ) c on true
   order by c.position, c.rule_id`;

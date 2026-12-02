@@ -8,7 +8,8 @@
 
 -- Owned by pricing-rule: the rules a price may come from, with the percentage already in basis
 -- points so that no float reaches the money maths. The columns read by the pricing-rule
--- predicate ruleInForceAt (status, validity, id) are kept, so the predicate applies to this view.
+-- predicate offerInForceAt (status, validity, id) are kept, so the predicate applies to this view
+-- and to pricing_rule_offer_window below, and never to the tables.
 create view pricing_rule_offer as
 select
   r.id,
@@ -31,6 +32,15 @@ where r.status = 'active';
 
 comment on view pricing_rule_offer is
   'Published by pricing-rule (ADR 0023): the active rules as the price engine reads them.';
+
+-- Owned by pricing-rule: the weekly time windows of the rules, for the same predicate. A rule
+-- without any window applies at any time of its validity period.
+create view pricing_rule_offer_window as
+select w.pricing_rule_id, w.iso_weekday, w.starts_at, w.ends_at
+from pricing_rule_time_window w;
+
+comment on view pricing_rule_offer_window is
+  'Published by pricing-rule (ADR 0023): the time windows of the rules the price engine reads.';
 
 -- Owned by catalog: the products as they are sold, and the customer segments.
 create view catalog_product as
