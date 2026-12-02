@@ -2,7 +2,7 @@ export const JSON_BODY_LIMIT = '128kb';
 
 export const CORS_ALLOWED_HEADERS = ['Authorization', 'Content-Type', 'X-Request-Id'];
 
-export const CORS_EXPOSED_HEADERS = ['X-Request-Id', 'Retry-After'];
+export const CORS_EXPOSED_HEADERS = ['X-Request-Id', 'Retry-After', 'Location'];
 
 export const CORS_MAX_AGE_SECONDS = 600;
 

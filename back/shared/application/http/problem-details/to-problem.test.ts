@@ -80,6 +80,7 @@ describe('toProblem', () => {
       'The end of the validity period must be after its start.',
     ],
     ['23514', undefined, 422, 'The request breaks a data integrity rule.'],
+    ['22003', undefined, 422, 'A number is too large to be stored.'],
   ])('maps SQLSTATE %s on %s to %i with a readable message', (code, constraint, status, detail) => {
     expect(toProblem(postgresError(code, constraint))).toEqual({ status, detail });
   });
