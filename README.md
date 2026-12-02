@@ -32,6 +32,32 @@ is served on `/docs` (off in production unless `SWAGGER_ENABLED=true`), readines
 `back/scripts/` is compiled into `dist` with the app: the OpenAPI generator boots the real Nest
 modules, whose decorators need the metadata only `tsc` emits (Node's type stripping has no decorators).
 
+## Price engine
+
+`POST /quotes` is a **back-office simulator**: a pricing manager or a data analyst posts a basket
+(`lines` of `productId` + `quantity`, an optional `segmentCode` and instant `at`) and gets, per line,
+the base total, the discount, the final total and the rules applied. It stores nothing; no till calls it.
+
+- **Candidates in one SQL query**, whatever the basket size: active rules on the product or on its
+  category, for no segment or for the requested one, in their validity period (`valid_from`
+  inclusive, `valid_until` exclusive) and in one of their **time windows**, read in Europe/Paris
+  wall-clock time across DST changes.
+- **Ranking and stacking** compare whole outcomes: each non-stackable rule alone, or the chain of
+  the stackable ones, each on what the previous ones left. The highest leader priority wins (the
+  manager's override), then the largest total discount, then the lowest id. A line never goes
+  below zero.
+- **Rounding**: integer cents end to end, percentages in basis points computed with `BigInt` and
+  rounded half up to the cent.
+- **Errors**: `422 unknown_segment` (checked first), then `422 unknown_products` with a
+  `productIds` member, both as RFC 9457 problem+json.
+
+The policy, its worked examples and the alternatives are in
+[ADR 0013](docs/adr/0013-quote-rounding-and-stacking.md).
+
+**Bonus features delivered so far:** conflict resolution between rules (priority, stackable
+rules), happy-hour time windows, customer segments, an audit trigger on rules and their time
+windows, problem+json errors and a committed `openapi.json` checked in CI.
+
 ## Demo users
 
 > **Demo only.** These accounts and passwords are public and exist only in the seed, for local
