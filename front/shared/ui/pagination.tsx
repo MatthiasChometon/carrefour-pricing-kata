@@ -25,7 +25,8 @@ export const Pagination = ({
     return null;
   }
   const link = cn(buttonVariants({ variant: 'outline', size: 'sm' }));
-  const disabled = cn(link, 'pointer-events-none opacity-50');
+  // Muted, not faded: text that is shown keeps a 4.5:1 contrast even when it does nothing.
+  const disabled = cn(link, 'text-muted-foreground pointer-events-none');
   return (
     <nav aria-label={t('label')} className="flex items-center justify-between gap-2">
       {page > 1 ? (
