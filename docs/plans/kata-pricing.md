@@ -1,0 +1,84 @@
+# Plan — Carrefour “Pricing Node.js SQL” kata
+
+Sources: the kata statement (`Instruction.md`, v1.1), the job description (Good Price team, OnePrice / OptiPrice projects), the invitation e-mail of 2026-12-01.
+Deadline: **2026-12-04**, delivered to the GitLab repository given by the kata.
+
+## How the requirements are merged
+
+1. **The kata statement wins** whenever it imposes something: Node.js + Express, hand-written SQL without ORM, Clean Architecture (domain / application / infrastructure), unit and integration tests, Swagger/OpenAPI, JWT, error-handling middleware, Node 18+, PostgreSQL.
+2. **Our usual engineering standards apply wherever the statement is silent**: pnpm monorepo, strict TypeScript, Vitest, `testing/` folders, k6 with UX-derived budgets, accessibility, i18n, hardened Docker, Angular commits, a written plan.
+3. **The job description steers the free choices**: accessible React with a UI library, front unit/integration/E2E tests, Core Web Vitals, SQL pipelines, BigQuery/GCP.
+
+## Decisions
+
+### Delivery workflow
+
+- Developed in a separate private GitHub repository “as in production”: one branch and one pull request per lot, CI green before merge, small Angular commits in English. The GitLab repository receives the final history.
+- README and docs in English. The README explains the UI library choice (shadcn/ui, and why not MUI).
+
+### Business context (kept consistent end to end)
+
+Good Price team, head-office tool “OnePrice”: a **pricing manager** sets up promotional rules applied at the checkout; a **data analyst** measures how effective they are.
+
+- `product` (EAN, label, category, recommended selling price in cents).
+- `customer_segment`: `standard`, `loyalty` (Carrefour card), `pass` (Carrefour Pass holders).
+- `pricing_rule`: kind `percentage` | `fixed_amount` | `buy_x_get_y` (BOGO = buy 1 get 1), value, target product **or** category, optional segment, validity period, **time windows** (weekdays + hours: happy hour 17:00-19:00, weekend), **priority**, `stackable`, status `draft` / `active` / `archived` (transitions guarded inside the UPDATE).
+- `sale` / `sale_line`: checkout receipts with base price, paid price, applied rule and discount — the raw material of the US2 reports.
+- `audit_log` fed by a **trigger** (who, what, before/after as JSONB).
+- Money always in **integer cents**, instants as `timestamptz`, business time zone `Europe/Paris`.
+
+### Acceptance criteria (Given/When/Then in `docs/acceptance-criteria.md`, each one linked to its test)
+
+- US1: create / read / list (pagination, filters) / update / archive a rule; validation (percentage in ]0, 100], fixed amount > 0, BOGO quantities ≥ 1, coherent period); 401 without token, 403 for a `data_analyst` writing; explicit 404 / 409.
+- Price engine: `POST /quotes` (basket + segment + instant) → price per line, chosen rule(s), discount. **Conflict resolution**: candidates selected in SQL, then highest priority, then the best discount for the customer, then the lowest id; only `stackable` rules combine; never a negative price.
+- US2: effectiveness per rule (revenue, total discount, units, average basket, usage rate, uplift against a reference period), top/flop, daily trend; `data_analyst` or `pricing_manager` role.
+
+### Back — `back/`
+
+- **NestJS 12 on `@nestjs/platform-express`** (Express is imposed). The framework stays at the edge: **entities and use cases are plain TypeScript, without Nest decorators**, wired with `useFactory` providers; ports are abstract classes used as injection tokens.
+- Layout: **vertical slices** (`pricing-rule/`, `quote/`, `report/`, `auth/`, `health/`), each split into `domain/` (entities, value objects, use cases, ports) / `application/` (controllers, DTOs, HTTP mappers) / `infrastructure/` (`pg` repositories), plus `shared/` for cross-cutting code. Dependencies point inwards only, **enforced by ESLint `no-restricted-imports`**.
+- **Hand-written SQL with `pg` (node-postgres), no ORM**, parameterised queries only.
+- **Migrations**: versioned `db/migrations/NNNN_*.sql` files + a small runner (`schema_migrations` table, checksum, `pg_advisory_lock`, one transaction per file); `db/seed/*.sql` with a realistic data set (≈ 2,000 products, ≈ 200,000 sale lines generated with `generate_series`) so that `EXPLAIN ANALYZE` means something.
+- **SQL optimisation explained** in `docs/sql-optimisation.md`: composite and partial indexes, `EXPLAIN (ANALYZE, BUFFERS)` before/after, `count(*) over()` pagination, stable ordering ending with `id`, keyset pagination for exports.
+- **SQL bonus**: views, a daily **materialized view** refreshed `CONCURRENTLY` by a PL/pgSQL function, an audit **trigger**.
+- **Auth**: `POST /auth/token` (seeded demo users, scrypt + `timingSafeEqual`), short HS256 JWT (secret ≥ 32 chars or the app refuses to start), global guard + `@Roles('pricing_manager' | 'data_analyst')`.
+- **Errors**: typed domain errors → a global exception filter (the statement's “error-handling middleware”) answering **RFC 9457 problem+json**; PostgreSQL codes mapped (`23505` → 409, `23503` → 422…).
+- **Security**: helmet, CORS allow-list, throttling (tight on `/auth`), `ValidationPipe({ whitelist, forbidNonWhitelisted })`, body ≤ 128 KiB, pino structured logs without token or body.
+- **OpenAPI** with `@nestjs/swagger` on `/docs`, plus a committed `openapi.json` checked in CI (the front generates its types from it).
+- Resilience: graceful shutdown (pool closed), `/health/live` and `/health/ready`.
+
+### Front — `front/` (Next.js 16 App Router, React 19)
+
+- One “OnePrice” back-office: paginated and filterable rule list, create/edit form (Server Actions + `useActionState`, zod validation mirroring the back rules exactly), archiving, basket simulator (quote), US2 dashboard (accessible charts with a data-table alternative).
+- Auth: sign-in → JWT in an **httpOnly cookie** set by a Server Action, `proxy.ts` (the v16 name of middleware) redirects without a session; the browser never sees the token (BFF).
+- UI: **shadcn/ui (Radix primitives) + Tailwind CSS v4**.
+- API types generated from `openapi.json` (`openapi-typescript` + `openapi-fetch`).
+- i18n (next-intl, en + fr, static keys), loading / error / empty / reload states with skeletons, dark mode, WCAG 2.2 checklist, responsive, `prefers-reduced-motion`.
+
+### Tests and quality
+
+- **Back**: Vitest unit tests on entities and use cases (price engine, conflict resolution as a table of cases), repository integration tests on a dedicated `oneprice_test` database, **HTTP e2e with Supertest** on the real wiring (`configureApp` shared with `main.ts`), security tests (401/403, 429, headers, unknown field → 400), N+1 guard and time budgets (median of 10 calls).
+- **Front**: Vitest + Testing Library, MSW, **Playwright** E2E on the production build against the real API, axe-core, visual regression, Lighthouse (LCP ≤ 2.5 s, CLS ≤ 0.1, INP ≤ 200 ms).
+- **Load with k6** (`grafana/k6` Docker image): smoke, load, spike, stress, short soak, breakpoint; p95 budgets in `devops/load/budgets.ts`: reads ≤ 300 ms, writes ≤ 400 ms.
+- Test helpers in `<slice>/testing/` (builders, fixtures, harness); AAA; `.test.ts` / `.e2e.test.ts`.
+- CI: GitHub Actions while developing, `.gitlab-ci.yml` for the delivered repository, both calling the same pnpm scripts.
+
+### Bonus last (if time allows)
+
+- BigQuery export of the reports: a `ReportExporter` port + an `@google-cloud/bigquery` adapter disabled without credentials, tested with a fake.
+- Report caching (ETag + materialized view), zero-downtime migration strategy written down.
+
+## Lots (one at a time, fully reviewed before merge)
+
+- [ ] L1 — Monorepo foundation: pnpm, TS, ESLint (layer rules), Prettier, Vitest, Postgres compose, CI, README skeleton.
+- [ ] L2 — Database: SQL migrations (schema, constraints, indexes, audit trigger), runner, realistic seed, test database.
+- [ ] L3 — Back foundation: config validation, pg pool, problem+json filter, logs, health, Swagger, JWT auth + roles, security.
+- [ ] L4 — US1 rules CRUD: domain + use cases (TDD), SQL repository, controllers + DTOs, Supertest e2e.
+- [ ] L5 — Price engine `quotes`: SQL candidate selection, conflict resolution in the domain, time windows, segments, e2e.
+- [ ] L6 — US2 reports: views + materialized view + refresh function, endpoints, documented `EXPLAIN ANALYZE`.
+- [ ] L7 — Front foundation: Next 16 + shadcn/ui + i18n + BFF auth + OpenAPI types.
+- [ ] L8 — Front screens: rules list/form/archive, simulator, dashboard, four states, a11y.
+- [ ] L9 — Front tests: components, Playwright E2E, visual, axe, Lighthouse.
+- [ ] L10 — k6 + budgets, full docker compose, final security pass.
+- [ ] L11 — README, acceptance criteria linked to tests, `docs/`, debrief notes; one full run of every long test.
+- [ ] L12 — BigQuery bonus if time allows; final push to GitLab.
