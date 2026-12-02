@@ -63,6 +63,7 @@ To see when indexes start to matter, 50,000 rules were inserted inside a transac
 What this shows:
 
 - **The total dominates the unfiltered page.** `count(*) over ()` must read every matching row, so no index on `(priority desc, id)` can make it stop after 20 rows. Without the total the query still sorts 50,000 rows (13.9 ms). Keyset pagination would be the fix for exports or infinite scroll. It is not worth it for a back-office list that shows page numbers.
+- **The other sorts of the list** (`name`, `validFrom`, `updatedAt`, picked by the back-office column headers) have no index on purpose: the window count already reads every matching row, so the sort runs on rows in memory either way, and four more indexes would slow every rule write for no read gain.
 - **An index on `product_id` for every status** would divide the product-filtered list by 10 at 50,000 rules. At the real volume (tens to a few hundred rules), the same query reads one or a few pages either way.
 - **`status` and `activeAt` already use the partial indexes** of migration `0003` (`where status = 'active'`), which were created for the price engine.
 

@@ -1365,6 +1365,9 @@ export interface operations {
                 segmentCode?: string;
                 /** @description Only the rules in force at this instant: active, within their validity period and, when they have time windows, within one of them (Europe/Paris). */
                 activeAt?: string;
+                /** @description Sort column; ties are broken by ascending id. */
+                sort?: "priority" | "name" | "validFrom" | "updatedAt";
+                order?: "asc" | "desc";
                 page?: number;
                 pageSize?: number;
             };

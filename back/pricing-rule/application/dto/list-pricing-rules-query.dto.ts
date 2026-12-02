@@ -3,6 +3,12 @@ import { Type } from 'class-transformer';
 import { IsIn, IsInt, IsOptional, IsPositive, IsString, Max, Min } from 'class-validator';
 import { IsInstant } from '../../../shared/application/http/validation/is-instant.decorator.ts';
 import { PRICING_RULE_KINDS, type PricingRuleKind } from '../../domain/pricing-rule-kind.ts';
+import {
+  PRICING_RULE_SORTS,
+  SORT_ORDERS,
+  type PricingRuleSort,
+  type SortOrder,
+} from '../../domain/pricing-rule-sort.ts';
 import { PRICING_RULE_STATUSES, type PricingRuleStatus } from '../../domain/pricing-rule-status.ts';
 import { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE } from './pagination.constants.ts';
 import { MAX_CATEGORY_ID, MAX_PRODUCT_ID } from './pricing-rule-validation.constants.ts';
@@ -59,6 +65,21 @@ export class ListPricingRulesQueryDto {
   @IsOptional()
   @IsInstant()
   readonly activeAt?: string;
+
+  @ApiPropertyOptional({
+    enum: PRICING_RULE_SORTS,
+    default: 'priority',
+    description: 'Sort column; ties are broken by ascending id.',
+    example: 'name',
+  })
+  @IsOptional()
+  @IsIn(PRICING_RULE_SORTS)
+  readonly sort?: PricingRuleSort;
+
+  @ApiPropertyOptional({ enum: SORT_ORDERS, default: 'desc', example: 'asc' })
+  @IsOptional()
+  @IsIn(SORT_ORDERS)
+  readonly order?: SortOrder;
 
   @ApiPropertyOptional({ minimum: 1, default: 1, example: 1 })
   @IsOptional()

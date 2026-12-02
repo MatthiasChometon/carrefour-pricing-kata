@@ -549,6 +549,37 @@
             }
           },
           {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "description": "Sort column; ties are broken by ascending id.",
+            "schema": {
+              "default": "priority",
+              "example": "name",
+              "type": "string",
+              "enum": [
+                "priority",
+                "name",
+                "validFrom",
+                "updatedAt"
+              ]
+            }
+          },
+          {
+            "name": "order",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "desc",
+              "example": "asc",
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          },
+          {
             "name": "page",
             "required": false,
             "in": "query",
