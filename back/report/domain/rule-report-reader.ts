@@ -1,4 +1,5 @@
 import type { CalendarDay } from './calendar-day.ts';
+import type { DailyRuleActivity } from './daily-rule-activity.type.ts';
 import type { DailyStatsSnapshot } from './daily-stats-snapshot.type.ts';
 import type { EffectivenessQuery } from './effectiveness-query.type.ts';
 import type { Ranking } from './ranking.type.ts';
@@ -36,4 +37,13 @@ export abstract class RuleReportReader {
 
   /** Refreshes the daily statistics and returns the instant they now reflect. */
   abstract refreshDailyStats(): Promise<Date>;
+
+  /**
+   * The first Paris day the daily statistics do not hold whole: every earlier day is complete
+   * there. It only moves forward, with each refresh.
+   */
+  abstract dailyStatsClosedUntil(): Promise<CalendarDay>;
+
+  /** Every row of the daily statistics over the Paris days [from, to), by day then rule. */
+  abstract dailyActivity(from: CalendarDay, to: CalendarDay): Promise<DailyRuleActivity[]>;
 }
