@@ -1,10 +1,9 @@
 import type { PricingRuleDefinition } from '../domain/pricing-rule-definition.type.ts';
-import type { TargetStatus } from '../domain/pricing-rule-lifecycle.ts';
 import type { PricingRulePage } from '../domain/pricing-rule-page.type.ts';
 import type { PricingRuleQuery } from '../domain/pricing-rule-query.type.ts';
 import { PricingRuleRepository } from '../domain/pricing-rule-repository.ts';
-import type { PricingRuleStatus } from '../domain/pricing-rule-status.ts';
 import type { PricingRule } from '../domain/pricing-rule.type.ts';
+import type { StatusChange } from '../domain/status-change.type.ts';
 import { TEST_NOW } from './test-clock.ts';
 
 /**
@@ -68,13 +67,12 @@ export class InMemoryPricingRuleRepository extends PricingRuleRepository {
   }
 
   changeStatus(
-    id: number,
-    to: TargetStatus,
-    from: readonly PricingRuleStatus[],
+    { id, expectedVersion, to, from }: StatusChange,
     actor: string,
   ): Promise<PricingRule | undefined> {
+    this.runInterference();
     const rule = this.rules.get(id);
-    if (rule === undefined || !from.includes(rule.status)) {
+    if (rule?.version !== expectedVersion || !from.includes(rule.status)) {
       return Promise.resolve(undefined);
     }
     return Promise.resolve(this.store({ ...rule, status: to, version: rule.version + 1 }, actor));
@@ -91,7 +89,7 @@ export class InMemoryPricingRuleRepository extends PricingRuleRepository {
   }
 
   /** Simulates another user changing `rule` between the read and the write of a use case. */
-  overwriteBeforeNextUpdate(rule: PricingRule | { deletedId: number }): void {
+  overwriteBeforeNextWrite(rule: PricingRule | { deletedId: number }): void {
     this.interference = (): void => {
       if ('deletedId' in rule) {
         this.rules.delete(rule.deletedId);

@@ -35,6 +35,7 @@ import {
   CREATE_PRICING_RULE_VARIANTS,
   type CreatePricingRuleDto,
 } from './dto/create-pricing-rule.dto.ts';
+import { ChangePricingRuleStatusDto } from './dto/change-pricing-rule-status.dto.ts';
 import { ListPricingRulesQueryDto } from './dto/list-pricing-rules-query.dto.ts';
 import { PricingRulePageDto } from './dto/pricing-rule-page.dto.ts';
 import { UpdatePricingRuleBaseDto } from './dto/update-pricing-rule-base.dto.ts';
@@ -140,13 +141,20 @@ export class PricingRuleController {
   @HttpCode(HttpStatus.OK)
   @ApiOkResponse({ description: 'The rule, now active.', schema: PRICING_RULE_SCHEMA })
   @ApiProblemResponses({
-    400: 'Invalid id.',
+    400: 'Invalid id or version.',
     404: 'No such rule.',
-    409: 'Only a draft can be activated.',
+    409: 'Only a draft can be activated, at the `version` last read.',
+    422: 'The end of validity of the rule is already past (pricing_rule_expired).',
     429: 'Too many requests.',
   })
-  async activate(@IdParam() id: number, @Actor() actor: string): Promise<PricingRuleResponse> {
-    return toPricingRuleResponse(await this.changeStatus.execute(id, 'active', actor));
+  async activate(
+    @IdParam() id: number,
+    @Body() body: ChangePricingRuleStatusDto,
+    @Actor() actor: string,
+  ): Promise<PricingRuleResponse> {
+    return toPricingRuleResponse(
+      await this.changeStatus.execute(id, 'active', body.version, actor),
+    );
   }
 
   @Post(':id/archive')
@@ -155,13 +163,19 @@ export class PricingRuleController {
   @HttpCode(HttpStatus.OK)
   @ApiOkResponse({ description: 'The rule, now archived.', schema: PRICING_RULE_SCHEMA })
   @ApiProblemResponses({
-    400: 'Invalid id.',
+    400: 'Invalid id or version.',
     404: 'No such rule.',
-    409: 'The rule is already archived.',
+    409: 'The rule is already archived, or changed since `version` was read.',
     429: 'Too many requests.',
   })
-  async archive(@IdParam() id: number, @Actor() actor: string): Promise<PricingRuleResponse> {
-    return toPricingRuleResponse(await this.changeStatus.execute(id, 'archived', actor));
+  async archive(
+    @IdParam() id: number,
+    @Body() body: ChangePricingRuleStatusDto,
+    @Actor() actor: string,
+  ): Promise<PricingRuleResponse> {
+    return toPricingRuleResponse(
+      await this.changeStatus.execute(id, 'archived', body.version, actor),
+    );
   }
 
   @Delete(':id')

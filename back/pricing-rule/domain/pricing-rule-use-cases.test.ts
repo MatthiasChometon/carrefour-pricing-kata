@@ -10,6 +10,7 @@ import { GetPricingRule } from './get-pricing-rule.use-case.ts';
 import { InvalidPricingRuleError } from './invalid-pricing-rule.error.ts';
 import { InvalidStatusTransitionError } from './invalid-status-transition.error.ts';
 import { ListPricingRules } from './list-pricing-rules.use-case.ts';
+import { PricingRuleExpiredError } from './pricing-rule-expired.error.ts';
 import { PricingRuleNotDeletableError } from './pricing-rule-not-deletable.error.ts';
 import { PricingRuleNotFoundError } from './pricing-rule-not-found.error.ts';
 import { StaleVersionError } from './stale-version.error.ts';
@@ -110,7 +111,7 @@ describe('UpdatePricingRule', () => {
   it('fails as stale when someone else changes the rule between the read and the write', async () => {
     const rule = buildPricingRule({ id: 1, version: 1 });
     const rules = new InMemoryPricingRuleRepository([rule]);
-    rules.overwriteBeforeNextUpdate({ ...rule, version: 2 });
+    rules.overwriteBeforeNextWrite({ ...rule, version: 2 });
 
     const attempt = new UpdatePricingRule(rules, testClock).execute(
       1,
@@ -124,7 +125,7 @@ describe('UpdatePricingRule', () => {
   it('fails as immutable when someone archives the rule between the read and the write', async () => {
     const rule = buildPricingRule({ id: 1, version: 1 });
     const rules = new InMemoryPricingRuleRepository([rule]);
-    rules.overwriteBeforeNextUpdate({ ...rule, status: 'archived', version: 2 });
+    rules.overwriteBeforeNextWrite({ ...rule, status: 'archived', version: 2 });
 
     const attempt = new UpdatePricingRule(rules, testClock).execute(
       1,
@@ -137,7 +138,7 @@ describe('UpdatePricingRule', () => {
 
   it('fails as missing when someone deletes the rule between the read and the write', async () => {
     const rules = new InMemoryPricingRuleRepository([buildPricingRule({ id: 1 })]);
-    rules.overwriteBeforeNextUpdate({ deletedId: 1 });
+    rules.overwriteBeforeNextWrite({ deletedId: 1 });
 
     const attempt = new UpdatePricingRule(rules, testClock).execute(
       1,
@@ -150,10 +151,13 @@ describe('UpdatePricingRule', () => {
 });
 
 describe('ChangePricingRuleStatus', () => {
+  const changeStatus = (rules: InMemoryPricingRuleRepository): ChangePricingRuleStatus =>
+    new ChangePricingRuleStatus(rules, testClock);
+
   it('activates a draft and bumps its version', async () => {
     const rules = new InMemoryPricingRuleRepository([buildPricingRule({ id: 1 })]);
 
-    const active = await new ChangePricingRuleStatus(rules).execute(1, 'active', MANAGER);
+    const active = await changeStatus(rules).execute(1, 'active', 1, MANAGER);
 
     expect(active).toMatchObject({ status: 'active', version: 2 });
     expect(rules.actors).toEqual([MANAGER]);
@@ -161,10 +165,10 @@ describe('ChangePricingRuleStatus', () => {
 
   it('archives an active rule', async () => {
     const rules = new InMemoryPricingRuleRepository([
-      buildPricingRule({ id: 1, status: 'active' }),
+      buildPricingRule({ id: 1, status: 'active', version: 2 }),
     ]);
 
-    const archived = await new ChangePricingRuleStatus(rules).execute(1, 'archived', MANAGER);
+    const archived = await changeStatus(rules).execute(1, 'archived', 2, MANAGER);
 
     expect(archived.status).toBe('archived');
   });
@@ -174,17 +178,66 @@ describe('ChangePricingRuleStatus', () => {
       buildPricingRule({ id: 1, status: 'archived' }),
     ]);
 
-    const attempt = new ChangePricingRuleStatus(rules).execute(1, 'active', MANAGER);
+    const attempt = changeStatus(rules).execute(1, 'active', 1, MANAGER);
 
     await expect(attempt).rejects.toThrow(
       new InvalidStatusTransitionError(1, 'archived', 'active'),
     );
   });
 
+  it('fails when the client read an older version', async () => {
+    const rules = new InMemoryPricingRuleRepository([buildPricingRule({ id: 1, version: 3 })]);
+
+    const attempt = changeStatus(rules).execute(1, 'archived', 2, MANAGER);
+
+    await expect(attempt).rejects.toThrow(StaleVersionError);
+    expect(rules.actors).toEqual([]);
+  });
+
+  it('refuses to activate a rule whose validity already ended', async () => {
+    const rules = new InMemoryPricingRuleRepository([
+      buildPricingRule({ id: 1, validUntil: new Date('2026-10-15T09:59:59Z') }),
+    ]);
+
+    const attempt = changeStatus(rules).execute(1, 'active', 1, MANAGER);
+
+    await expect(attempt).rejects.toThrow(PricingRuleExpiredError);
+  });
+
+  it('still archives a rule whose validity already ended', async () => {
+    const rules = new InMemoryPricingRuleRepository([
+      buildPricingRule({ id: 1, validUntil: new Date('2026-10-01T00:00:00Z') }),
+    ]);
+
+    const archived = await changeStatus(rules).execute(1, 'archived', 1, MANAGER);
+
+    expect(archived.status).toBe('archived');
+  });
+
+  it('fails as stale when someone else changes the rule between the read and the write', async () => {
+    const rule = buildPricingRule({ id: 1 });
+    const rules = new InMemoryPricingRuleRepository([rule]);
+    rules.overwriteBeforeNextWrite({ ...rule, version: 2 });
+
+    const attempt = changeStatus(rules).execute(1, 'active', 1, MANAGER);
+
+    await expect(attempt).rejects.toThrow(StaleVersionError);
+  });
+
+  it('fails as missing when someone deletes the rule between the read and the write', async () => {
+    const rules = new InMemoryPricingRuleRepository([buildPricingRule({ id: 1 })]);
+    rules.overwriteBeforeNextWrite({ deletedId: 1 });
+
+    const attempt = changeStatus(rules).execute(1, 'active', 1, MANAGER);
+
+    await expect(attempt).rejects.toThrow(PricingRuleNotFoundError);
+  });
+
   it('fails when the rule does not exist', async () => {
-    const attempt = new ChangePricingRuleStatus(new InMemoryPricingRuleRepository()).execute(
+    const attempt = changeStatus(new InMemoryPricingRuleRepository()).execute(
       1,
       'archived',
+      1,
       MANAGER,
     );
 

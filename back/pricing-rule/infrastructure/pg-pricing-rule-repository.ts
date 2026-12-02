@@ -1,12 +1,11 @@
 import type { Pool, PoolClient } from 'pg';
 import { inAuditedTransaction } from '../../shared/infrastructure/database/in-audited-transaction.ts';
 import type { PricingRuleDefinition } from '../domain/pricing-rule-definition.type.ts';
-import type { TargetStatus } from '../domain/pricing-rule-lifecycle.ts';
 import type { PricingRulePage } from '../domain/pricing-rule-page.type.ts';
 import type { PricingRuleQuery } from '../domain/pricing-rule-query.type.ts';
 import { PricingRuleRepository } from '../domain/pricing-rule-repository.ts';
-import type { PricingRuleStatus } from '../domain/pricing-rule-status.ts';
 import type { PricingRule } from '../domain/pricing-rule.type.ts';
+import type { StatusChange } from '../domain/status-change.type.ts';
 import type { TimeWindow } from '../domain/time-window.type.ts';
 import { toListFilters } from './list-filters.ts';
 import { PRICING_RULE_COLUMNS } from './pricing-rule-columns.constants.ts';
@@ -90,17 +89,15 @@ export class PgPricingRuleRepository extends PricingRuleRepository {
   }
 
   changeStatus(
-    id: number,
-    to: TargetStatus,
-    from: readonly PricingRuleStatus[],
+    { id, expectedVersion, to, from }: StatusChange,
     actor: string,
   ): Promise<PricingRule | undefined> {
     return inAuditedTransaction(this.pool, actor, async (client) => {
       const { rowCount } = await client.query(
         `update pricing_rule
          set status = $2, version = version + 1
-         where id = $1 and status = any($3::pricing_rule_status[])`,
-        [id, to, from],
+         where id = $1 and version = $3 and status = any($4::pricing_rule_status[])`,
+        [id, to, expectedVersion, from],
       );
       return rowCount === 0 ? undefined : await mustFind(client, id);
     });

@@ -45,7 +45,7 @@ const systemClock = (): Date => new Date();
     {
       provide: ChangePricingRuleStatus,
       useFactory: (rules: PricingRuleRepository): ChangePricingRuleStatus =>
-        new ChangePricingRuleStatus(rules),
+        new ChangePricingRuleStatus(rules, systemClock),
       inject: [PricingRuleRepository],
     },
     {

@@ -147,7 +147,10 @@ describe('PgPricingRuleRepository', () => {
 
     it('writes nothing to an archived rule', async () => {
       const created = await repository.create(definition(), MANAGER);
-      await repository.changeStatus(created.id, 'archived', ['draft'], MANAGER);
+      await repository.changeStatus(
+        { id: created.id, expectedVersion: 1, to: 'archived', from: ['draft'] },
+        MANAGER,
+      );
 
       const updated = await repository.update(created.id, 2, definition({ name: 'Late' }), MANAGER);
 
@@ -171,7 +174,10 @@ describe('PgPricingRuleRepository', () => {
     it('moves the rule when its status is an allowed source', async () => {
       const created = await repository.create(definition(), MANAGER);
 
-      const active = await repository.changeStatus(created.id, 'active', ['draft'], MANAGER);
+      const active = await repository.changeStatus(
+        { id: created.id, expectedVersion: 1, to: 'active', from: ['draft'] },
+        MANAGER,
+      );
 
       expect(active).toMatchObject({ status: 'active', version: 2 });
     });
@@ -179,10 +185,26 @@ describe('PgPricingRuleRepository', () => {
     it('leaves the rule alone otherwise', async () => {
       const created = await repository.create(definition(), MANAGER);
 
-      const result = await repository.changeStatus(created.id, 'active', ['archived'], MANAGER);
+      const result = await repository.changeStatus(
+        { id: created.id, expectedVersion: 1, to: 'active', from: ['archived'] },
+        MANAGER,
+      );
 
       expect(result).toBeUndefined();
       expect((await repository.findById(created.id))?.status).toBe('draft');
+    });
+
+    it('leaves the rule alone when it is no longer at the expected version', async () => {
+      const created = await repository.create(definition(), MANAGER);
+      await repository.update(created.id, 1, definition({ name: 'Renamed' }), MANAGER);
+
+      const result = await repository.changeStatus(
+        { id: created.id, expectedVersion: 1, to: 'active', from: ['draft'] },
+        MANAGER,
+      );
+
+      expect(result).toBeUndefined();
+      expect(await repository.findById(created.id)).toMatchObject({ status: 'draft', version: 2 });
     });
   });
 
@@ -212,7 +234,10 @@ describe('PgPricingRuleRepository', () => {
 
     it('keeps an active rule', async () => {
       const created = await repository.create(definition(), MANAGER);
-      await repository.changeStatus(created.id, 'active', ['draft'], MANAGER);
+      await repository.changeStatus(
+        { id: created.id, expectedVersion: 1, to: 'active', from: ['draft'] },
+        MANAGER,
+      );
 
       expect(await repository.deleteUnusedDraft(created.id, MANAGER)).toBe(false);
     });
@@ -266,7 +291,10 @@ describe('PgPricingRuleRepository', () => {
     it('keeps only the rules in force at the activeAt instant, Paris time windows included', async () => {
       const activate = async (overrides: Partial<PricingRuleDefinition>): Promise<number> => {
         const { id } = await repository.create(definition(overrides), MANAGER);
-        await repository.changeStatus(id, 'active', ['draft'], MANAGER);
+        await repository.changeStatus(
+          { id: id, expectedVersion: 1, to: 'active', from: ['draft'] },
+          MANAGER,
+        );
         return id;
       };
       const always = await activate({});

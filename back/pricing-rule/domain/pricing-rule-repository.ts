@@ -1,9 +1,8 @@
 import type { PricingRuleDefinition } from './pricing-rule-definition.type.ts';
-import type { TargetStatus } from './pricing-rule-lifecycle.ts';
 import type { PricingRulePage } from './pricing-rule-page.type.ts';
 import type { PricingRuleQuery } from './pricing-rule-query.type.ts';
-import type { PricingRuleStatus } from './pricing-rule-status.ts';
 import type { PricingRule } from './pricing-rule.type.ts';
+import type { StatusChange } from './status-change.type.ts';
 
 /**
  * Stores the rule aggregate, time windows included. Every write records `actor` (the user id)
@@ -30,15 +29,10 @@ export abstract class PricingRuleRepository {
   ): Promise<PricingRule | undefined>;
 
   /**
-   * Moves the rule to `to` and increments the version, provided its status is one of `from`.
-   * `undefined` when the guard fails or the rule is missing.
+   * Moves the rule to `to` and increments the version, provided it is still at the expected
+   * version and its status is one of `from`. `undefined` when the guard fails or the rule is missing.
    */
-  abstract changeStatus(
-    id: number,
-    to: TargetStatus,
-    from: readonly PricingRuleStatus[],
-    actor: string,
-  ): Promise<PricingRule | undefined>;
+  abstract changeStatus(change: StatusChange, actor: string): Promise<PricingRule | undefined>;
 
   /** Deletes the rule if it is a draft no sale line refers to; tells whether it did. */
   abstract deleteUnusedDraft(id: number, actor: string): Promise<boolean>;

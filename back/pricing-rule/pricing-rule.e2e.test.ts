@@ -53,13 +53,24 @@ describe('/pricing-rules', () => {
     return response.body as RuleView;
   };
 
+  const currentVersion = async (id: number): Promise<number> => {
+    const response = await request(server())
+      .get(`/pricing-rules/${String(id)}`)
+      .set('Authorization', as('pricing_manager'))
+      .expect(200);
+    return (response.body as RuleView).version;
+  };
+
+  /** Activates or archives the rule, at the version given or else the one it is at now. */
   const transition = async (
     id: number,
     action: 'activate' | 'archive',
+    version?: number,
   ): Promise<request.Response> =>
     request(server())
       .post(`/pricing-rules/${String(id)}/${action}`)
-      .set('Authorization', as('pricing_manager'));
+      .set('Authorization', as('pricing_manager'))
+      .send({ version: version ?? (await currentVersion(id)) });
 
   beforeAll(() => {
     pool = createTestPool();
@@ -248,6 +259,52 @@ describe('/pricing-rules', () => {
       expect(response.status).toBe(409);
       expect(response.headers['content-type']).toMatch(PROBLEM_JSON);
       expect(problemOf(response).code).toBe('invalid_status_transition');
+    });
+
+    it.each<'activate' | 'archive'>(['activate', 'archive'])(
+      'answers 409 stale_version to %s based on an older version',
+      async (action) => {
+        const created = await create();
+        await request(server())
+          .patch(`/pricing-rules/${String(created.id)}`)
+          .set('Authorization', as('pricing_manager'))
+          .send({ version: 1, priority: 3 })
+          .expect(200);
+
+        const response = await transition(created.id, action, 1);
+
+        expect(response.status).toBe(409);
+        expect(problemOf(response).code).toBe('stale_version');
+      },
+    );
+
+    it.each<[string, RuleBody]>([
+      ['no version', {}],
+      ['a version of 0', { version: 0 }],
+      ['an unknown field', { version: 1, status: 'active' }],
+    ])('answers 400 to a transition with %s', async (_case, body) => {
+      const created = await create();
+
+      const response = await request(server())
+        .post(`/pricing-rules/${String(created.id)}/activate`)
+        .set('Authorization', as('pricing_manager'))
+        .send(body);
+
+      expect(response.status).toBe(400);
+      expect(response.headers['content-type']).toMatch(PROBLEM_JSON);
+    });
+
+    it('answers 422 pricing_rule_expired to activating a rule whose validity ended', async () => {
+      const created = await create(
+        percentageRule({ validFrom: '2020-01-01T00:00:00Z', validUntil: '2020-02-01T00:00:00Z' }),
+      );
+
+      const response = await transition(created.id, 'activate');
+
+      expect(response.status).toBe(422);
+      expect(response.headers['content-type']).toMatch(PROBLEM_JSON);
+      expect(problemOf(response).code).toBe('pricing_rule_expired');
+      expect(await currentVersion(created.id)).toBe(1);
     });
 
     it('refuses to patch an archived rule', async () => {
@@ -672,8 +729,11 @@ describe('/pricing-rules', () => {
         'PATCH',
         () => request(server()).patch('/pricing-rules/999').send({ version: 1, priority: 1 }),
       ],
-      ['activate', () => request(server()).post('/pricing-rules/999/activate')],
-      ['archive', () => request(server()).post('/pricing-rules/999/archive')],
+      [
+        'activate',
+        () => request(server()).post('/pricing-rules/999/activate').send({ version: 1 }),
+      ],
+      ['archive', () => request(server()).post('/pricing-rules/999/archive').send({ version: 1 })],
       ['DELETE', () => request(server()).delete('/pricing-rules/999')],
     ])('answers 404 to %s on a missing rule', async (_case, send) => {
       const response = await send().set('Authorization', as('pricing_manager'));
@@ -690,8 +750,8 @@ describe('/pricing-rules', () => {
       ['GET list', () => request(server()).get('/pricing-rules')],
       ['GET one', () => request(server()).get('/pricing-rules/1')],
       ['PATCH', () => request(server()).patch('/pricing-rules/1').send({})],
-      ['activate', () => request(server()).post('/pricing-rules/1/activate')],
-      ['archive', () => request(server()).post('/pricing-rules/1/archive')],
+      ['activate', () => request(server()).post('/pricing-rules/1/activate').send({ version: 1 })],
+      ['archive', () => request(server()).post('/pricing-rules/1/archive').send({ version: 1 })],
       ['DELETE', () => request(server()).delete('/pricing-rules/1')],
     ])('answers 401 to %s without a token', async (_case, send) => {
       const response = await send();
@@ -703,8 +763,8 @@ describe('/pricing-rules', () => {
     it.each<[string, () => request.Test]>([
       ['POST', () => request(server()).post('/pricing-rules').send({})],
       ['PATCH', () => request(server()).patch('/pricing-rules/1').send({})],
-      ['activate', () => request(server()).post('/pricing-rules/1/activate')],
-      ['archive', () => request(server()).post('/pricing-rules/1/archive')],
+      ['activate', () => request(server()).post('/pricing-rules/1/activate').send({ version: 1 })],
+      ['archive', () => request(server()).post('/pricing-rules/1/archive').send({ version: 1 })],
       ['DELETE', () => request(server()).delete('/pricing-rules/1')],
     ])('answers 403 to a data analyst trying to %s', async (_case, send) => {
       const response = await send().set('Authorization', as('data_analyst'));
