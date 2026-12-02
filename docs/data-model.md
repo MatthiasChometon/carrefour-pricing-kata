@@ -246,8 +246,9 @@ January 2027), 60,000 receipts in 8 Lyon-area stores between 2026-06-01 and 2026
   weeks keep the weekdays, so the time windows (happy hours Monday to Saturday 17:00–19:00,
   weekends) hit the same receipts and the lines are identical, only translated: the receipts end
   1 to 7 days before the run, the active rules are in force now and the reports' default 30 days
-  are populated. The dates below are as written. `PGOPTIONS='-c oneprice.seed_today=2027-03-10'`
-  pins the day of the run; tests name seeded instants as written through
+  are populated. The dates below are as written. `PGOPTIONS='-c oneprice.seed_today=2026-11-20'`
+  pins the day of the run; a day after today is refused, since the daily view would then be
+  refreshed before every sale and every report computed live. Tests name seeded instants as written through
   `db/testing/to-seed-instant.ts`.
 - **Built for the US2 reports.** No promotion is active before 2026-09-01: June to August is an
   undiscounted reference period for the uplift report. Several rules are never applied (drafts,

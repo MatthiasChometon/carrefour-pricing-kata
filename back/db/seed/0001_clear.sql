@@ -7,8 +7,19 @@ restart identity;
 -- latest Tuesday 2026-12-01 + 7k that is not after the day it runs (Europe/Paris), so the data
 -- always ends within the last week and the active rules are in force now. Whole weeks keep every
 -- weekday and therefore every time-window discount: the data is identical, only translated.
--- `PGOPTIONS='-c oneprice.seed_today=YYYY-MM-DD'` pins the day of the run.
+-- `PGOPTIONS='-c oneprice.seed_today=YYYY-MM-DD'` pins the day of the run, never in the future: the
+-- daily view would be refreshed before every sale, so every report would be computed live.
 -- The calendar lives in temporary objects of the seeding connection (all files share it).
+do $$
+begin
+  if nullif(current_setting('oneprice.seed_today', true), '')::date
+    > (now() at time zone 'Europe/Paris')::date then
+    raise exception 'oneprice.seed_today (%) is after today in Europe/Paris',
+      current_setting('oneprice.seed_today', true);
+  end if;
+end
+$$;
+
 drop table if exists pg_temp.seed_calendar;
 create temp table seed_calendar as
 select 7 * floor((

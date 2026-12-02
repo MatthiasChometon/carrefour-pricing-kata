@@ -1,6 +1,7 @@
-import type { Pool } from 'pg';
+import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { runSqlFiles } from '../shared/infrastructure/database/run-sql-files.ts';
+import { testDatabaseUrl } from '../shared/infrastructure/testing/test-database-url.ts';
 import { createTestPool } from '../shared/infrastructure/testing/test-pool.ts';
 import { seedDirectory } from './paths.ts';
 import { toSeedInstant } from './testing/to-seed-instant.ts';
@@ -206,5 +207,18 @@ describe('seed', () => {
       { email: 'analyst@oneprice.example', role: 'data_analyst' },
       { email: 'manager@oneprice.example', role: 'pricing_manager' },
     ]);
+  });
+
+  it('refuses a pinned day of the run in the future and keeps the data loaded', async () => {
+    const pinned = new Pool({
+      connectionString: testDatabaseUrl(),
+      options: '-c oneprice.seed_today=2999-01-01',
+    });
+
+    const seeding = runSqlFiles(pinned, seedDirectory());
+
+    await expect(seeding).rejects.toThrow('oneprice.seed_today (2999-01-01) is after today');
+    await pinned.end();
+    expect(await countRows('select count(*) from sale')).toBe(60_000);
   });
 });
