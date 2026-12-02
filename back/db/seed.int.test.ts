@@ -159,6 +159,13 @@ describe('seed', () => {
     expect(discountedByInactive).toBe(0);
   });
 
+  it('fills the daily report statistics from the seeded sales', async () => {
+    const viewLines = await countRows('select sum(lines) as count from rule_daily_stats_mv');
+    const appliedRules = await countRows('select count(*) from sale_line_applied_rule');
+
+    expect(viewLines).toBe(appliedRules);
+  });
+
   it('produces exactly the same sale lines on every run', async () => {
     const firstRun = await fingerprint();
 
