@@ -27,7 +27,8 @@ x-api-image: &api-image
     dockerfile: back/Dockerfile
 
 # Public values, inlined by Next.js into the server and client bundles at build time: build
-# arguments only, never read from the running container's environment.
+# arguments only. The image's runtime stage copies them into its environment for the start-up check,
+# so the container cannot be started with values other than the built ones.
 x-web-public-build-args: &web-public-build-args
   NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${NEXT_PUBLIC_TURNSTILE_SITE_KEY:-}
   NEXT_PUBLIC_SENTRY_DSN: ${NEXT_PUBLIC_SENTRY_DSN:-}

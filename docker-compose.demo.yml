@@ -10,9 +10,9 @@
 #   production-like stack.
 # - Web: still a production build and server, but built with Cloudflare's always-pass test site key
 #   and NEXT_PUBLIC_ALLOW_TURNSTILE_TEST_KEYS=true, the one switch that lets a production build use
-#   a test key. Both are build arguments only: Next.js inlines NEXT_PUBLIC_* into the server and the
-#   client bundles. They are baked into their own image tag, so the production-like image is never
-#   reused.
+#   a test key. Both are build arguments only: Next.js inlines NEXT_PUBLIC_* into the bundles and
+#   the image keeps them in its environment for the start-up check. They are baked into their own
+#   image tag, so the production-like image is never reused.
 # Never deploy this overlay: the login has no CAPTCHA and the signing key is public.
 
 x-demo-jwt-secret: &demo-jwt-secret ${JWT_SECRET:-local-demo-only-signing-key-never-used-in-production}
