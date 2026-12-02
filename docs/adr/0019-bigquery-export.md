@@ -28,7 +28,7 @@ Three properties matter:
 - **Without those settings, a disabled adapter answers `503 report_export_disabled`** rather than a silent no-op: the API starts, and nobody believes data was exported when it was not.
 - **Two triggers on the same use case:**
   - `POST /reports/exports` (body `{from?, to?}`), `pricing_manager` only, 2 per minute and per user (the per-user guard of the refresh, ADR 0011), synchronous, answers the summary (`days`, `rows`, `exportedAt`).
-  - `pnpm --filter @oneprice/back report:export [--from] [--to]`, for a scheduler that holds no user token (a nightly job right after the refresh). It prints the summary as JSON and exits with 1 on a refused period, a bad argument or an invalid configuration.
+  - `pnpm --filter @oneprice/back report:export [--from] [--to]`, for a scheduler that holds no user token (a nightly job right after the refresh). `report:export` builds then runs; `report:export:run` only runs the `dist/` already built, which is what the scheduler calls after a deploy. It prints the summary as JSON and exits with 1 on a refused period, a bad argument or an invalid configuration.
 - **Tests never call Google Cloud.** The adapter depends on a narrow structural type of the client (`ExportDataset`), which the real `Dataset` satisfies; its unit test passes a fake that records the calls. The e2e tests swap the port for `InMemoryReportExporter` (in `report/testing/`) and check the 503 of the disabled adapter.
 
 ## Consequences
@@ -39,3 +39,4 @@ Three properties matter:
 - The warehouse is only as fresh as the last refresh of the view: the scheduler must refresh (`POST /reports/refresh` or `select refresh_rule_daily_stats()`) before it exports.
 - A rule's name or kind is not exported, only its id: the warehouse joins on it with its own copy of the reference data. Exporting the rules themselves would be another table and another ADR.
 - The export never runs against real BigQuery in CI: the adapter's calls are checked on the fake, not on Google's side. Trying it against a sandbox project only takes the settings of `back/.env.example`; the BigQuery emulator was not worth one more container for a bonus.
+- Acceptance criteria 11.1 to 11.12 of [`docs/acceptance-criteria.md`](../acceptance-criteria.md) pin this behaviour, each one linked to its test.
