@@ -11,6 +11,12 @@ permissions:
 # Third-party actions are pinned by commit SHA (the tag in the comment), the images by digest: a
 # moved tag never changes what CI runs.
 
+# The CI database credentials, written once: the Postgres service and both jobs' URLs read them.
+env:
+  POSTGRES_USER: oneprice
+  POSTGRES_PASSWORD: oneprice
+  POSTGRES_DB: oneprice
+
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
@@ -21,23 +27,24 @@ jobs:
     timeout-minutes: 15
     services:
       postgres: &postgres-service
-        # PostgreSQL 17.10 on Alpine, the digest of docker-compose.yml. The credentials are written
-        # once here; the e2e job reuses this service through the anchor.
+        # PostgreSQL 17.10 on Alpine, the digest of docker-compose.yml. The credentials come from the
+        # workflow env; the e2e job reuses this service through the anchor.
         image: postgres:17-alpine@sha256:742f40ea20b9ff2ff31db5458d127452988a2164df9e17441e191f3b72252193
         env:
-          POSTGRES_USER: oneprice
-          POSTGRES_PASSWORD: oneprice
-          POSTGRES_DB: oneprice
+          POSTGRES_USER: ${{ env.POSTGRES_USER }}
+          POSTGRES_PASSWORD: ${{ env.POSTGRES_PASSWORD }}
+          POSTGRES_DB: ${{ env.POSTGRES_DB }}
         options: >-
-          --health-cmd "pg_isready -U oneprice -d oneprice"
+          --health-cmd "pg_isready -U ${{ env.POSTGRES_USER }} -d ${{ env.POSTGRES_DB }}"
           --health-interval 2s
           --health-timeout 3s
           --health-retries 30
         ports:
           - 5440:5432
-    env:
-      DATABASE_URL: postgres://oneprice:oneprice@127.0.0.1:5440/oneprice
     steps:
+      # A job's env cannot read the workflow env: the URL is built by a step for the next ones.
+      - name: Database URL from the workflow credentials
+        run: echo "DATABASE_URL=postgres://$POSTGRES_USER:$POSTGRES_PASSWORD@127.0.0.1:5440/$POSTGRES_DB" >> "$GITHUB_ENV"
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
       - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
@@ -74,9 +81,9 @@ jobs:
     services:
       # Reached by its service name from the container; the published port is unused.
       postgres: *postgres-service
-    env:
-      E2E_DATABASE_URL: postgres://oneprice:oneprice@postgres:5432/oneprice_e2e
     steps:
+      - name: E2E database URL from the workflow credentials
+        run: echo "E2E_DATABASE_URL=postgres://$POSTGRES_USER:$POSTGRES_PASSWORD@postgres:5432/${POSTGRES_DB}_e2e" >> "$GITHUB_ENV"
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
       - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
