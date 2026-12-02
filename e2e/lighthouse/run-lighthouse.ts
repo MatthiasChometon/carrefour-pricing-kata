@@ -1,0 +1,92 @@
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
+import { chromium } from '@playwright/test';
+import { prepareDatabase } from '../stack/prepare-database.ts';
+import { stackServers } from '../stack/stack-servers.ts';
+import { readStackSettings } from '../stack/stack-settings.ts';
+import { startStack } from '../stack/start-stack.ts';
+import { lhciConfig, type FormFactor, type LhciConfigInput } from './lhci-config.ts';
+import { signedInCookieHeader } from './session-cookie.ts';
+
+const PACKAGE_DIRECTORY = join(import.meta.dirname, '..');
+const WORK_DIRECTORY = join(PACKAGE_DIRECTORY, '.lighthouseci');
+const REPORTS_DIRECTORY = join(PACKAGE_DIRECTORY, 'lighthouse-reports');
+
+const lhciEntryPoint = (): string => {
+  const require = createRequire(import.meta.url);
+  return join(dirname(require.resolve('@lhci/cli/package.json')), 'src', 'cli.js');
+};
+
+const lhci = (command: string, configPath: string, ...flags: string[]): void => {
+  const result = spawnSync(
+    process.execPath,
+    [lhciEntryPoint(), command, `--config=${configPath}`, ...flags],
+    {
+      cwd: PACKAGE_DIRECTORY,
+      stdio: 'inherit',
+    },
+  );
+  if (result.status !== 0) {
+    throw new Error(`lhci ${command} failed with exit code ${String(result.status)}`);
+  }
+};
+
+const writeConfig = (name: string, input: LhciConfigInput): string => {
+  const path = join(WORK_DIRECTORY, `lighthouserc.${name}.json`);
+  writeFileSync(path, JSON.stringify(lhciConfig(input), null, 2));
+  return path;
+};
+
+type Audience = { name: string; urls: string[]; extraHeaders?: Record<string, string> };
+
+/**
+ * One form factor: the sign-in page as a visitor, then (`--additive`, so the first results stay)
+ * the signed-in pages with the session cookie, three runs each; then one upload and one assert
+ * over every URL against lighthouse/budgets.ts.
+ */
+const audit = (formFactor: FormFactor, audiences: Audience[]): void => {
+  rmSync(WORK_DIRECTORY, { recursive: true, force: true });
+  mkdirSync(WORK_DIRECTORY, { recursive: true });
+  const configs = audiences.map(({ name, urls, extraHeaders }) =>
+    writeConfig(`${formFactor}.${name}`, {
+      formFactor,
+      urls,
+      chromePath: chromium.executablePath(),
+      outputDirectory: join(REPORTS_DIRECTORY, formFactor),
+      ...(extraHeaders === undefined ? {} : { extraHeaders }),
+    }),
+  );
+  configs.forEach((config, index) => {
+    lhci('collect', config, ...(index === 0 ? [] : ['--additive']));
+  });
+  const [first] = configs;
+  if (first !== undefined) {
+    lhci('upload', first);
+    lhci('assert', first);
+  }
+};
+
+/** Lighthouse CI on the production build: desktop gates the budgets, mobile only warns. */
+const main = async (): Promise<void> => {
+  const settings = readStackSettings();
+  await prepareDatabase(settings.databaseUrl);
+  const stack = await startStack(stackServers(settings));
+  try {
+    const audiences: Audience[] = [
+      { name: 'visitor', urls: [`${settings.frontOrigin}/en/sign-in`] },
+      {
+        name: 'signed-in',
+        urls: [`${settings.frontOrigin}/en`, `${settings.frontOrigin}/fr`],
+        extraHeaders: { Cookie: await signedInCookieHeader(settings.frontOrigin) },
+      },
+    ];
+    audit('mobile', audiences);
+    audit('desktop', audiences);
+  } finally {
+    stack.stop();
+  }
+};
+
+await main();

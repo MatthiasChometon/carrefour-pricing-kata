@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { decideAccess } from '@/auth/access-decision';
 import { verifySessionClaims } from '@/auth/session-claims';
 import { SESSION_COOKIE, SESSION_EMAIL_COOKIE } from '@/auth/session-cookies.constants';
+import { PATH_LOCALE_HEADER, pathLocale } from '@/i18n/path-locale';
 import { routing } from '@/i18n/routing';
 import { publicEnv } from '@/shared/env/public-env';
 import { serverEnv } from '@/shared/env/server-env';
@@ -46,6 +47,12 @@ const proxy = async (request: NextRequest): Promise<NextResponse> => {
     normalizeForwardedFor(request.headers, env.TRUSTED_PROXY_HOPS);
     request.headers.set('x-nonce', nonce);
     request.headers.set('content-security-policy', csp);
+    // Never trusted from the client: always the locale of the path, or nothing.
+    request.headers.delete(PATH_LOCALE_HEADER);
+    const locale = pathLocale(request.nextUrl.pathname);
+    if (locale !== undefined) {
+      request.headers.set(PATH_LOCALE_HEADER, locale);
+    }
     response = handleI18nRouting(request);
   }
 

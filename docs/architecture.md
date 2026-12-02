@@ -473,7 +473,7 @@ flowchart LR
         quality["format · lint · typecheck ·<br/>unit tests · build · audit"]
         containers["build both images ·<br/>compose up · k6 smoke"]
         e2e["DB + HTTP e2e tests<br/>service: postgres:17"]
-        fe["Playwright · axe · Lighthouse<br/><i>(planned)</i>"]
+        fe["Playwright · axe · visual ·<br/>Lighthouse (e2e package)"]
         quality --> e2e --> fe
         quality --> containers
     end

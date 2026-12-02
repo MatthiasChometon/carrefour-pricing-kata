@@ -1,0 +1,37 @@
+{
+  "name": "@oneprice/e2e",
+  "version": "0.1.0",
+  "private": true,
+  "description": "OnePrice end-to-end checks — Playwright on the production front against the real API, axe, visual regression and Lighthouse CI",
+  "license": "UNLICENSED",
+  "type": "module",
+  "packageManager": "pnpm@11.9.0",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint --flag unstable_native_nodejs_ts_config .",
+    "e2e:build": "node stack/build-stack.ts",
+    "e2e": "playwright test --project=chromium",
+    "e2e:visual": "playwright test --project=visual",
+    "e2e:update-snapshots": "playwright test --project=visual --update-snapshots",
+    "e2e:docker": "bash docker/run-in-playwright-image.sh",
+    "lighthouse": "node lighthouse/run-lighthouse.ts"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@eslint/js": "^10.0.1",
+    "@lhci/cli": "0.16.1",
+    "@playwright/test": "1.65.1",
+    "@types/node": "^24.19.4",
+    "@types/pg": "^8.23.1",
+    "eslint": "^10.16.0",
+    "eslint-config-prettier": "^10.1.9",
+    "eslint-plugin-playwright": "^2.12.2",
+    "globals": "^17.14.0",
+    "pg": "^8.23.1",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.74.0"
+  }
+}

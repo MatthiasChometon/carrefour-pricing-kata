@@ -22,3 +22,4 @@ Each file records one significant decision in the format popularised by Michael 
 | [0017](0017-dashboard-charts-and-url-state.md)         | Recharts with a data table, back-office state in the URL           | Accepted                                                            |
 | [0018](0018-container-images-and-load-test-profile.md) | Container images, compose stack and a load-test rate-limit profile | Accepted                                                            |
 | [0019](0019-bigquery-export.md)                        | Closed daily rule statistics to BigQuery, a partition per day      | Accepted                                                            |
+| [0020](0020-end-to-end-package.md)                     | A dedicated `e2e` package drives the production stack              | Accepted                                                            |

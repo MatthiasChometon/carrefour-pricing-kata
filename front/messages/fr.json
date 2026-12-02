@@ -442,6 +442,7 @@
       "showTrend": "Voir la tendance",
       "shown": "Tendance affichée plus bas",
       "showTrendOf": "Voir la tendance de {name}",
+      "shownOf": "Tendance affichée plus bas : {name}",
       "ruleNumber": "règle n° {id}",
       "title": "Tendance de {name}",
       "scope": "Toutes les ventes de cette règle, quels que soient les filtres segment et type.",

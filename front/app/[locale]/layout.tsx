@@ -1,8 +1,9 @@
 import type { Metadata } from 'next';
 import { NextIntlClientProvider } from 'next-intl';
-import { getLocale, getTranslations } from 'next-intl/server';
+import { getLocale, getMessages, getTranslations } from 'next-intl/server';
 import { ThemeProvider } from 'next-themes';
 import { headers } from 'next/headers';
+import { pickClientMessages } from '@/i18n/client-messages';
 import { SkipLink } from '@/shell/skip-link';
 import { Toaster } from '@/shared/ui/sonner';
 import '../globals.css';
@@ -16,6 +17,8 @@ export const generateMetadata = async (): Promise<Metadata> => {
 const LocaleLayout = async ({ children }: LayoutProps<'/[locale]'>): Promise<React.JSX.Element> => {
   // An unknown locale ends in notFound() inside i18n/request.ts.
   const locale = await getLocale();
+  // Client components only read a few namespaces: the rest of the catalogue is not serialised.
+  const messages = pickClientMessages(await getMessages());
   // Set by proxy.ts: lets the theme's inline script pass the Content-Security-Policy.
   const nonce = (await headers()).get('x-nonce') ?? undefined;
 
@@ -29,7 +32,7 @@ const LocaleLayout = async ({ children }: LayoutProps<'/[locale]'>): Promise<Rea
           disableTransitionOnChange
           {...(nonce === undefined ? {} : { nonce })}
         >
-          <NextIntlClientProvider>
+          <NextIntlClientProvider messages={messages}>
             <SkipLink />
             {children}
             <Toaster />
