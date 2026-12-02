@@ -1,0 +1,36 @@
+import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
+import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import { Roles } from '../../shared/application/auth/roles.decorator.ts';
+import { ApiProblemResponses } from '../../shared/application/http/openapi/api-problem-responses.decorator.ts';
+import { QuoteBasket } from '../domain/quote-basket.use-case.ts';
+import { QuoteRequestDto } from './dto/quote-request.dto.ts';
+import { QuoteResponseDto } from './dto/quote-response.dto.ts';
+import type { QuoteResponse } from './quote-response.type.ts';
+import { toQuoteRequest } from './to-quote-request.ts';
+import { toQuoteResponse } from './to-quote-response.ts';
+
+/**
+ * The back-office basket simulator: prices a basket with the rules in force, for a segment at an
+ * instant. A POST because the basket is a body, but read-only: nothing is stored or audited.
+ */
+@ApiTags('quotes')
+@Controller('quotes')
+export class QuoteController {
+  constructor(private readonly quoteBasket: QuoteBasket) {}
+
+  @Post()
+  @Roles('pricing_manager', 'data_analyst')
+  @HttpCode(HttpStatus.OK)
+  @ApiOkResponse({
+    description: 'Every line with the rules applied to it (ADR 0013), and the basket totals.',
+    type: QuoteResponseDto,
+  })
+  @ApiProblemResponses({
+    400: 'Malformed body: no line or more than 100, a repeated productId, a quantity out of 1..999.',
+    422: 'Unknown products, all listed (unknown_products), or unknown segment (unknown_segment).',
+    429: 'Too many requests.',
+  })
+  async quote(@Body() body: QuoteRequestDto): Promise<QuoteResponse> {
+    return toQuoteResponse(await this.quoteBasket.execute(toQuoteRequest(body)));
+  }
+}
