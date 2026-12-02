@@ -97,7 +97,8 @@ The API is the shared, stateful part that every page ends in; its budgets leave 
 
 - Optimistic locking: each rule has a `version`; `UPDATE … where id = $1 and version = $2` writes nothing if someone else got there first → `409 stale_version`. Tested with two simultaneous patches.
 - Status changes are guarded in the same statement (`where status in (…)`).
-- Deleting a draft is guarded by the version it was read at (changed since → `409 stale_version`) and by the foreign key: a sale line being inserted at the same time makes the delete fail with `23503`, reported as "not deletable".
+- Deleting a draft is guarded by the version it was read at and by the foreign key: a sale line being inserted at the same time makes the delete fail with `23503`, reported as "not deletable". The client sends no version to `DELETE`, so it never gets `stale_version`: when the guarded delete removes nothing, the rule is read again and the aggregate decides again (gone → `404`, no longer a draft or used by a sale → `409 pricing_rule_not_deletable`, changed draft → deleted once more).
+- A status change is stamped with the transaction time (`now()`), so `activated_at`/`archived_at` equal the `updated_at` and the audit `occurred_at` of that write. A patch that changes nothing writes nothing: same version, no event.
 - Reports refresh with `refresh materialized view concurrently`: readers keep the old content.
 - Migrations take a `pg_advisory_lock` (not tested with two runners, see gaps).
 

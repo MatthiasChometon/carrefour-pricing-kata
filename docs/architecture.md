@@ -314,7 +314,7 @@ _Arrows go from the upstream context to its downstream consumer. Yellow = core d
 | Term                      | Meaning in the code                                                                                                                                           |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `PricingRule` (aggregate) | The consistency boundary of a promotion: its definition plus its lifecycle (status, version, activation and archiving instants). Changed only through methods |
-| Definition                | What a rule says: name, description, discount, target, segment, validity, priority, stackable, weekly schedule. Checked as a whole on create and on patch     |
+| `PricingRuleDefinition`   | What a rule says: name, description, discount, target, segment, validity, priority, stackable, weekly schedule. Checked as a whole on create and on patch     |
 | `Discount`                | What a rule takes off: `PercentageDiscount`, `FixedAmountDiscount` or `BuyXGetYDiscount`, each checking its own values                                        |
 | `RuleTarget`              | A product **or** a category, never both                                                                                                                       |
 | `ValidityPeriod`          | `[validFrom, validUntil)`, open-ended when `validUntil` is absent                                                                                             |
@@ -348,6 +348,17 @@ classDiagram
     }
     class PricingRuleDefinition {
         <<value object>>
+        +of(input)$ PricingRuleDefinition
+        +restore(stored)$ PricingRuleDefinition
+        +toInput()
+    }
+    class RuleName {
+        <<value object>>
+        +equals(other)
+    }
+    class RuleDescription {
+        <<value object>>
+        +equals(other)
     }
     class Discount {
         <<abstract value object>>
@@ -385,6 +396,8 @@ classDiagram
         +publish(events)
     }
     PricingRule *-- PricingRuleDefinition
+    PricingRuleDefinition *-- RuleName
+    PricingRuleDefinition *-- RuleDescription
     PricingRuleDefinition *-- Discount
     PricingRuleDefinition *-- RuleTarget
     PricingRuleDefinition *-- ValidityPeriod
@@ -407,11 +420,12 @@ classDiagram
         +atMost(cap)
     }
     class QuoteDiscount {
-        <<abstract>>
+        <<abstract value object>>
         +takenFrom(line, amountLeft) Money
     }
     class BasketLine {
         <<value object>>
+        +of(unitPrice, quantity)$ BasketLine
         +unitPrice
         +quantity
         +baseTotal
@@ -439,7 +453,7 @@ classDiagram
     QuoteBasket --> CandidateRuleFinder
 ```
 
-**How a change flows.** A use case loads the aggregate (`findById` reconstitutes it from a snapshot, without checking it again), calls one method, which checks the invariants, applies the change and records an event, then hands it to the repository: `add` for a new rule (its id comes from `nextId()`, the identity sequence, so the aggregate and its `PricingRuleCreated` event know it), `save` or `delete` for an existing one. The repository writes `toSnapshot()` in one audited transaction, guarded by the version the rule was read at; only after the commit does the use case publish `pullEvents()`. A write the guards refuse is reported as a stale version, an immutable archived rule, a missing rule or a rule that cannot be deleted, and publishes nothing.
+**How a change flows.** A use case loads the aggregate (`findById` reconstitutes it from a snapshot, without checking it again), calls one method, which checks the invariants, applies the change and records an event, then hands it to the repository: `add` for a new rule (its id comes from `nextId()`, the identity sequence, so the aggregate and its `PricingRuleCreated` event know it), `save` or `delete` for an existing one. The repository writes `toSnapshot()` in one audited transaction, guarded by the version the rule was read at; only after the commit does the use case publish `pullEvents()`. A write the guards refuse is reported as a stale version, an immutable archived rule or a missing rule, and publishes nothing; a refused delete is read again and decided again by the aggregate (the client sent no version, so it is never stale). A patch that changes nothing is not written at all. The store, not the aggregate, stamps the instants with the transaction time (`created_at`, `updated_at`, and `activated_at` or `archived_at` in the `UPDATE` that changes the status), and the aggregate gets them back from the row the write returns.
 
 **Invariants: the aggregate decides, SQL is the last line of defence.** The aggregate owns every business rule: the lifecycle `draft → active → archived`, the frozen pricing fields of an active rule, no activation once the validity has ended, deletion of drafts only. The SQL keeps its guards (`where version = $n`, never rewrite an archived row, delete only an unused draft, `check` constraints, foreign keys, the `23503` race on a sale line), not to decide but to refuse a write that raced with another one between the read and the commit.
 
