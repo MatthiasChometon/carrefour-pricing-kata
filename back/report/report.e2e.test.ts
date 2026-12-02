@@ -1,0 +1,403 @@
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import type { Pool } from 'pg';
+import request from 'supertest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { seedDirectory } from '../db/paths.ts';
+import { TokenIssuer } from '../auth/domain/token-issuer.ts';
+import type { Role } from '../shared/domain/role.ts';
+import { runSqlFiles } from '../shared/infrastructure/database/run-sql-files.ts';
+import {
+  insertCategory,
+  insertProduct,
+  validEan,
+} from '../shared/infrastructure/testing/catalog.builder.ts';
+import { createTestApp } from '../shared/infrastructure/testing/create-test-app.ts';
+import {
+  buildPricingRule,
+  insertPricingRule,
+} from '../shared/infrastructure/testing/pricing-rule.builder.ts';
+import { problemOf } from '../shared/infrastructure/testing/response-body.ts';
+import { clearTestData, createTestPool } from '../shared/infrastructure/testing/test-pool.ts';
+import type {
+  EffectivenessPageResponse,
+  RuleDailyStatsResponse,
+  RuleUpliftResponse,
+  TopRulesResponse,
+} from './application/report-response.type.ts';
+import { insertSaleWithLines } from './testing/sales.builder.ts';
+
+const PROBLEM_JSON = /^application\/problem\+json/;
+
+/** November 2026 in Paris, half-open. */
+const NOVEMBER = { from: '2026-11-01T00:00:00+01:00', to: '2026-12-01T00:00:00+01:00' };
+
+/** UX budget for a report (under 200 ms feels immediate); a slow runner may raise it. */
+const REPORT_BUDGET_MS = Number(process.env['REPORT_BUDGET_MS'] ?? 200);
+
+type Query = Record<string, string | number>;
+
+const issueTokens = async (app: NestExpressApplication): Promise<Map<Role, string>> => {
+  const issuer = app.get(TokenIssuer);
+  return new Map<Role, string>([
+    ['pricing_manager', (await issuer.issue({ id: '7', role: 'pricing_manager' })).token],
+    ['data_analyst', (await issuer.issue({ id: '8', role: 'data_analyst' })).token],
+  ]);
+};
+
+describe('/reports', () => {
+  let app: NestExpressApplication;
+  let pool: Pool;
+  let tokens: Map<Role, string>;
+  let tenPercent: number;
+  let unused: number;
+
+  const as = (role: Role): string => `Bearer ${tokens.get(role) ?? ''}`;
+  const server = (): Parameters<typeof request>[0] => app.getHttpServer();
+
+  const get = (path: string, query: Query = {}, role: Role = 'data_analyst'): request.Test =>
+    request(server()).get(path).query(query).set('Authorization', as(role));
+
+  const refresh = (role: Role = 'pricing_manager'): request.Test =>
+    request(server()).post('/reports/refresh').set('Authorization', as(role));
+
+  beforeAll(() => {
+    pool = createTestPool();
+  });
+
+  // A fresh app per test: the in-memory throttler starts empty, so no test spends another's quota.
+  beforeEach(async () => {
+    await clearTestData(pool);
+    const drinks = await insertCategory(pool);
+    const coffee = await insertProduct(pool, drinks, { ean: validEan(1), basePriceCents: 450 });
+    tenPercent = await insertPricingRule(
+      pool,
+      buildPricingRule(coffee, { name: 'Coffee -10 %', status: 'active' }),
+    );
+    unused = await insertPricingRule(
+      pool,
+      buildPricingRule(coffee, {
+        name: 'Coffee -0.30 €',
+        kind: 'fixed_amount',
+        percentage_off: null,
+        amount_off_cents: 30,
+        segment_code: 'loyalty',
+        status: 'active',
+      }),
+    );
+    const coffeeLine = {
+      productId: coffee,
+      unitPriceCents: 450,
+      applied: [{ ruleId: tenPercent, discountCents: 45 }],
+    };
+    await insertSaleWithLines(pool, '2026-10-15T10:00:00Z', [coffeeLine, coffeeLine]);
+    await insertSaleWithLines(pool, '2026-11-10T10:00:00Z', [coffeeLine]);
+    await insertSaleWithLines(pool, '2026-11-12T10:00:00Z', [{ ...coffeeLine, applied: [] }]);
+    app = await createTestApp();
+    tokens = await issueTokens(app);
+    await refresh().expect(204);
+  });
+
+  afterEach(async () => {
+    await app.close();
+  });
+
+  afterAll(async () => {
+    await pool.end();
+  });
+
+  describe('GET /reports/rules/effectiveness', () => {
+    it('reports each rule valid over the period, money in cents, rates to 4 decimals', async () => {
+      const response = await get('/reports/rules/effectiveness', NOVEMBER).expect(200);
+
+      expect(response.headers['cache-control']).toBe('private, no-cache');
+      expect(response.headers['etag']).toMatch(/^W\//);
+      expect(response.body as EffectivenessPageResponse).toEqual({
+        period: { from: '2026-10-31T23:00:00.000Z', to: '2026-11-30T23:00:00.000Z' },
+        items: [
+          {
+            ruleId: tenPercent,
+            name: 'Coffee -10 %',
+            kind: 'percentage',
+            status: 'active',
+            segmentCode: null,
+            lines: 1,
+            units: 1,
+            revenueCents: 405,
+            discountCents: 45,
+            sales: 1,
+            averageBasketCents: 405,
+            eligibleSales: 2,
+            usageRate: 0.5,
+          },
+          {
+            ruleId: unused,
+            name: 'Coffee -0.30 €',
+            kind: 'fixed_amount',
+            status: 'active',
+            segmentCode: 'loyalty',
+            lines: 0,
+            units: 0,
+            revenueCents: 0,
+            discountCents: 0,
+            sales: 0,
+            averageBasketCents: null,
+            eligibleSales: 0,
+            usageRate: null,
+          },
+        ],
+        page: 1,
+        pageSize: 20,
+        total: 2,
+      });
+    });
+
+    it('filters, sorts and pages', async () => {
+      const response = await get('/reports/rules/effectiveness', {
+        ...NOVEMBER,
+        kind: 'fixed_amount',
+        sort: 'discount',
+        order: 'asc',
+        pageSize: 1,
+      }).expect(200);
+
+      const page = response.body as EffectivenessPageResponse;
+      expect(page.items.map((rule) => rule.ruleId)).toEqual([unused]);
+      expect(page).toMatchObject({ page: 1, pageSize: 1, total: 1 });
+    });
+
+    it('answers 304 to a client holding the same report', async () => {
+      const first = await get('/reports/rules/effectiveness', NOVEMBER).expect(200);
+
+      await get('/reports/rules/effectiveness', NOVEMBER)
+        .set('If-None-Match', String(first.headers['etag']))
+        .expect(304);
+    });
+
+    it('is open to pricing managers too', async () => {
+      await get('/reports/rules/effectiveness', NOVEMBER, 'pricing_manager').expect(200);
+    });
+  });
+
+  describe('GET /reports/rules/top', () => {
+    it('ranks the best and the worst rules on the metric', async () => {
+      const response = await get('/reports/rules/top', {
+        ...NOVEMBER,
+        metric: 'units',
+        limit: 1,
+      }).expect(200);
+
+      const ranking = response.body as TopRulesResponse;
+      expect(ranking.metric).toBe('units');
+      expect(ranking.top.map((rule) => rule.ruleId)).toEqual([tenPercent]);
+      expect(ranking.flop.map((rule) => rule.ruleId)).toEqual([unused]);
+    });
+  });
+
+  describe('GET /reports/rules/:id/daily', () => {
+    const OCTOBER_WEEK = { from: '2026-10-14', to: '2026-10-17' };
+
+    it('reads one entry per Paris day, zeros included, as fresh as the last refresh', async () => {
+      const response = await get(`/reports/rules/${tenPercent}/daily`, OCTOBER_WEEK).expect(200);
+
+      const stats = response.body as RuleDailyStatsResponse;
+      expect(stats).toMatchObject({ ruleId: tenPercent, ...OCTOBER_WEEK });
+      expect(stats.days).toEqual([
+        { day: '2026-10-14', lines: 0, units: 0, revenueCents: 0, discountCents: 0 },
+        { day: '2026-10-15', lines: 2, units: 2, revenueCents: 810, discountCents: 90 },
+        { day: '2026-10-16', lines: 0, units: 0, revenueCents: 0, discountCents: 0 },
+      ]);
+      expect(Date.parse(stats.refreshedAt)).not.toBeNaN();
+      expect(response.headers['cache-control']).toBe('private, max-age=60');
+    });
+
+    it('keeps its ETag until the next refresh, then changes it', async () => {
+      const path = `/reports/rules/${tenPercent}/daily`;
+      const first = await get(path, OCTOBER_WEEK).expect(200);
+      const etag = String(first.headers['etag']);
+
+      await get(path, OCTOBER_WEEK).set('If-None-Match', etag).expect(304);
+      const otherRange = await get(path, { from: '2026-10-14', to: '2026-10-18' }).expect(200);
+      await refresh().expect(204);
+      const refreshed = await get(path, OCTOBER_WEEK).set('If-None-Match', etag).expect(200);
+
+      expect(etag).toMatch(/^W\/"[\w-]+"$/);
+      expect(otherRange.headers['etag']).not.toBe(etag);
+      expect(refreshed.headers['etag']).not.toBe(etag);
+      expect(Date.parse((refreshed.body as RuleDailyStatsResponse).refreshedAt)).toBeGreaterThan(
+        Date.parse((first.body as RuleDailyStatsResponse).refreshedAt),
+      );
+    });
+  });
+
+  describe('GET /reports/rules/:id/uplift', () => {
+    it('compares the targeted revenue with a reference period of the same length', async () => {
+      const response = await get(`/reports/rules/${tenPercent}/uplift`, {
+        from: '2026-11-01T00:00:00Z',
+        to: '2026-11-21T00:00:00Z',
+        referenceFrom: '2026-10-01T00:00:00Z',
+        referenceTo: '2026-10-21T00:00:00Z',
+      }).expect(200);
+
+      expect(response.body as RuleUpliftResponse).toEqual({
+        ruleId: tenPercent,
+        period: { from: '2026-11-01T00:00:00.000Z', to: '2026-11-21T00:00:00.000Z' },
+        reference: { from: '2026-10-01T00:00:00.000Z', to: '2026-10-21T00:00:00.000Z' },
+        periodRevenueCents: 405 + 450,
+        referenceRevenueCents: 810,
+        upliftRate: 0.0556,
+      });
+    });
+
+    it('has no rate when nothing sold in the reference period', async () => {
+      const response = await get(`/reports/rules/${tenPercent}/uplift`, {
+        from: '2026-11-01T00:00:00Z',
+        to: '2026-11-21T00:00:00Z',
+      }).expect(200);
+
+      expect(response.body as RuleUpliftResponse).toMatchObject({
+        reference: { from: '2026-10-12T00:00:00.000Z', to: '2026-11-01T00:00:00.000Z' },
+        referenceRevenueCents: 810,
+      });
+      const empty = await get(`/reports/rules/${tenPercent}/uplift`, {
+        from: '2026-09-01T00:00:00Z',
+        to: '2026-09-02T00:00:00Z',
+      }).expect(200);
+      expect((empty.body as RuleUpliftResponse).upliftRate).toBeNull();
+    });
+  });
+
+  describe('POST /reports/refresh', () => {
+    it('refreshes for a pricing manager, at most twice a minute', async () => {
+      // The beforeEach already spent one refresh of this app.
+      await refresh().expect(204);
+      const throttled = await refresh().expect(429);
+
+      expect(throttled.headers['content-type']).toMatch(PROBLEM_JSON);
+    });
+
+    it('answers 403 to a data analyst', async () => {
+      const response = await refresh('data_analyst').expect(403);
+
+      expect(response.headers['content-type']).toMatch(PROBLEM_JSON);
+    });
+  });
+
+  describe('errors', () => {
+    it.each([
+      '/reports/rules/effectiveness',
+      '/reports/rules/top',
+      '/reports/rules/1/daily',
+      '/reports/rules/1/uplift',
+    ])('answers 401 to %s without a token', async (path) => {
+      const response = await request(server()).get(path).expect(401);
+
+      expect(response.headers['content-type']).toMatch(PROBLEM_JSON);
+    });
+
+    it('answers 401 to a refresh without a token', async () => {
+      await request(server()).post('/reports/refresh').expect(401);
+    });
+
+    it.each([
+      ['a date that is not an instant', '/reports/rules/effectiveness', { from: 'yesterday' }],
+      ['a bad sort', '/reports/rules/effectiveness', { sort: 'name' }],
+      ['a bad order', '/reports/rules/effectiveness', { order: 'up' }],
+      ['a page size over 100', '/reports/rules/effectiveness', { pageSize: 101 }],
+      ['a limit of 0', '/reports/rules/top', { limit: 0 }],
+      ['a limit over 50', '/reports/rules/top', { limit: 51 }],
+      ['a bad metric', '/reports/rules/top', { metric: 'margin' }],
+      ['a day that does not exist', '/reports/rules/1/daily', { from: '2026-02-30' }],
+      ['an instant for a day', '/reports/rules/1/daily', { from: '2026-11-01T00:00:00Z' }],
+    ])('answers 400 to %s', async (_case, path, query) => {
+      const response = await get(path, query).expect(400);
+
+      expect(response.headers['content-type']).toMatch(PROBLEM_JSON);
+      expect(problemOf(response).status).toBe(400);
+    });
+
+    it.each([
+      ['from after to', '/reports/rules/effectiveness', { from: NOVEMBER.to, to: NOVEMBER.from }],
+      ['an empty period', '/reports/rules/top', { from: NOVEMBER.from, to: NOVEMBER.from }],
+      [
+        'a period over 366 days',
+        '/reports/rules/effectiveness',
+        { from: '2025-01-01T00:00:00Z', to: '2026-01-03T00:00:00Z' },
+      ],
+      [
+        'days in the wrong order',
+        '/reports/rules/1/daily',
+        { from: '2026-11-02', to: '2026-11-01' },
+      ],
+      ['over 366 days', '/reports/rules/1/daily', { from: '2025-01-01', to: '2026-01-03' }],
+      [
+        'a reference given by one bound',
+        '/reports/rules/1/uplift',
+        { referenceFrom: '2026-10-01T00:00:00Z' },
+      ],
+      [
+        'a reference of another length',
+        '/reports/rules/1/uplift',
+        { ...NOVEMBER, referenceFrom: '2026-10-01T00:00:00Z', referenceTo: '2026-10-02T00:00:00Z' },
+      ],
+    ])('answers 400 invalid_report_period to %s', async (_case, path, query) => {
+      const response = await get(path, query).expect(400);
+
+      expect(problemOf(response)).toMatchObject({ status: 400, code: 'invalid_report_period' });
+    });
+
+    it.each(['daily', 'uplift'])(
+      'answers 404 to the %s report of an unknown rule',
+      async (report) => {
+        const response = await get(`/reports/rules/999999/${report}`).expect(404);
+
+        expect(problemOf(response)).toMatchObject({ status: 404, code: 'pricing_rule_not_found' });
+      },
+    );
+
+    it('answers 400 to an id that is not one', async () => {
+      await get('/reports/rules/abc/daily').expect(400);
+    });
+  });
+});
+
+describe('/reports on the seeded database', () => {
+  let app: NestExpressApplication;
+  let pool: Pool;
+  let token: string;
+
+  beforeAll(async () => {
+    pool = createTestPool();
+    await runSqlFiles(pool, seedDirectory());
+    app = await createTestApp();
+    token = (await issueTokens(app)).get('data_analyst') ?? '';
+  });
+
+  afterAll(async () => {
+    await app.close();
+    await clearTestData(pool);
+    await pool.end();
+  });
+
+  it(`answers the effectiveness of a month in under ${REPORT_BUDGET_MS} ms (median of 10 warm calls)`, async () => {
+    const call = (): request.Test =>
+      request(app.getHttpServer())
+        .get('/reports/rules/effectiveness')
+        .query(NOVEMBER)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+
+    for (let warmUp = 0; warmUp < 2; warmUp++) {
+      await call();
+    }
+    const durations: number[] = [];
+    for (let attempt = 0; attempt < 10; attempt++) {
+      const started = performance.now();
+      await call();
+      durations.push(performance.now() - started);
+    }
+
+    const sorted = [...durations].sort((left, right) => left - right);
+    const median = ((sorted[4] ?? 0) + (sorted[5] ?? 0)) / 2;
+    expect(median).toBeLessThan(REPORT_BUDGET_MS);
+  });
+});
