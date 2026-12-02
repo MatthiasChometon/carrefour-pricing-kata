@@ -24,5 +24,5 @@ export const createApiClient = ({ accessToken, clientIp }: ApiCaller): ApiClient
   if (clientIp !== undefined) {
     headers['x-forwarded-for'] = clientIp;
   }
-  return createClient<paths>({ baseUrl: serverEnv.API_BASE_URL, headers, cache: 'no-store' });
+  return createClient<paths>({ baseUrl: serverEnv().API_BASE_URL, headers, cache: 'no-store' });
 };

@@ -28,14 +28,14 @@ export const signIn = async (_previous: SignInState, form: FormData): Promise<Si
     return { status: 'error', error: 'invalidInput', email: emailOf(form) };
   }
   const input = parsed.data;
-  if (serverEnv.CAPTCHA_ENABLED && input.captchaToken === '') {
+  if (serverEnv().CAPTCHA_ENABLED && input.captchaToken === '') {
     return { status: 'error', error: 'captchaRequired', email: input.email };
   }
 
   const clientIp = readClientIp(await headers());
   const api = createApiClient(clientIp === undefined ? {} : { clientIp });
   const result = await toApiResult(() =>
-    api.POST('/auth/token', { body: toTokenRequest(input, serverEnv.CAPTCHA_ENABLED) }),
+    api.POST('/auth/token', { body: toTokenRequest(input, serverEnv().CAPTCHA_ENABLED) }),
   );
   if (!result.ok) {
     return { status: 'error', error: signInErrorFromProblem(result.problem), email: input.email };

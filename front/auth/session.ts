@@ -36,7 +36,7 @@ export const saveSession = async ({
   const jar = await cookies();
   const options = sessionCookieOptions({
     maxAgeSeconds: expiresInSeconds,
-    secure: serverEnv.NODE_ENV === 'production',
+    secure: serverEnv().NODE_ENV === 'production',
   });
   jar.set(SESSION_COOKIE, accessToken, options);
   jar.set(SESSION_EMAIL_COOKIE, email, options);
