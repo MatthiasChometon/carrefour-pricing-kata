@@ -1,12 +1,10 @@
-import { existsSync } from 'node:fs';
+import { loadEnvFileIfPresent } from '../config/load-env-file.ts';
 
 export const readDatabaseUrl = (envFilePath: string): string => {
-  if (existsSync(envFilePath)) {
-    process.loadEnvFile(envFilePath);
-  }
+  loadEnvFileIfPresent(envFilePath);
   const databaseUrl = process.env['DATABASE_URL'];
   if (databaseUrl === undefined || databaseUrl === '') {
-    throw new Error('DATABASE_URL is not set (see back/.env.example)');
+    throw new Error('DATABASE_URL is not set (see .env.example)');
   }
   return databaseUrl;
 };
