@@ -8,6 +8,12 @@ import {
   VIEWPORTS,
 } from '../testing/visual.ts';
 
+/** Seeded data (back/db/seed), on the pinned seed calendar (e2e/stack/seed-calendar.constants.ts). */
+const ACTIVE_RULE = { id: 1, name: 'Carte fidélité : -30 % sur le café' };
+const COFFEE = 'Café en grains Carrefour Bio 1 kg';
+const SEEDED_TUESDAY_MORNING = '2026-11-24T10:00';
+const SEEDED_MONTH = { from: '2026-11-01', to: '2026-11-30' };
+
 // Fonts and anti-aliasing differ between systems: baselines exist for the Docker image only.
 test.skip(
   process.platform !== SCREENSHOTS_PLATFORM,
@@ -56,6 +62,55 @@ for (const [device, viewport] of Object.entries(VIEWPORTS)) {
           await expect(appShell.themeToggle).toBeEnabled();
 
           await expect(page).toHaveScreenshot(`home-${device}-${colorScheme}.png`, {
+            fullPage: true,
+            mask: dynamicContent(page),
+          });
+        });
+
+        test('rules list', async ({ page, rulesList }) => {
+          // Active rules only: the drafts other specs create and delete meanwhile never show.
+          await rulesList.goto('?status=active');
+          await expect(rulesList.ruleLink(ACTIVE_RULE.name)).toBeVisible();
+
+          await expect(page).toHaveScreenshot(`rules-${device}-${colorScheme}.png`, {
+            fullPage: true,
+            mask: dynamicContent(page),
+          });
+        });
+
+        test('rule detail', async ({ page, ruleDetail }) => {
+          await ruleDetail.goto(ACTIVE_RULE.id);
+          await expect(ruleDetail.heading(ACTIVE_RULE.name)).toBeVisible();
+          await expect(ruleDetail.editLink).toBeVisible();
+
+          await expect(page).toHaveScreenshot(`rule-detail-${device}-${colorScheme}.png`, {
+            fullPage: true,
+            mask: dynamicContent(page),
+          });
+        });
+
+        test('simulator with a priced basket', async ({ page, simulator }) => {
+          await simulator.goto();
+          await simulator.addProduct('caf', COFFEE);
+          await simulator.quantityOf(COFFEE).fill('2');
+          await simulator.segment.selectOption('Loyalty card holders');
+          await simulator.instant.fill(SEEDED_TUESDAY_MORNING);
+          await simulator.priceButton.click();
+          await expect(simulator.result).toBeVisible();
+          await expect(await simulator.basketTotal('To pay')).toHaveText('€12.03');
+
+          await expect(page).toHaveScreenshot(`simulator-${device}-${colorScheme}.png`, {
+            fullPage: true,
+            mask: dynamicContent(page),
+          });
+        });
+
+        test('reports', async ({ page, reports }) => {
+          await reports.goto(SEEDED_MONTH);
+          await expect(reports.heading).toBeVisible();
+          await expect(reports.table.getByRole('row')).not.toHaveCount(0);
+
+          await expect(page).toHaveScreenshot(`reports-${device}-${colorScheme}.png`, {
             fullPage: true,
             mask: dynamicContent(page),
           });

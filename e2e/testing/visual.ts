@@ -20,8 +20,13 @@ export const freezeClock = async (page: Page): Promise<void> => {
   await page.clock.setFixedTime(FROZEN_NOW);
 };
 
-/** Values the server computes per request (the session end time): masked, never compared. */
+/**
+ * Values that change from one run to the next, masked and never compared: the session end time
+ * (computed per request) and when the daily statistics were refreshed (the seed's load time).
+ */
 export const dynamicContent = (page: Page): Locator[] => [
   page.getByText(/^Your session ends at /),
   page.getByText(/^Votre session se termine à /),
+  page.getByText(/^Daily statistics refreshed on /),
+  page.getByText(/^Statistiques quotidiennes actualisées le /),
 ];
