@@ -28,7 +28,7 @@ x-api-image: &api-image
 
 # Public values, inlined by Next.js into the server and client bundles at build time: build
 # arguments only. The image's runtime stage copies them into its environment for the start-up check,
-# so the container cannot be started with values other than the built ones.
+# so the check reads the built values unless a service's `environment:` overrides them (none does).
 x-web-public-build-args: &web-public-build-args
   NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${NEXT_PUBLIC_TURNSTILE_SITE_KEY:-}
   NEXT_PUBLIC_SENTRY_DSN: ${NEXT_PUBLIC_SENTRY_DSN:-}
