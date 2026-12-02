@@ -1,0 +1,26 @@
+{
+  "name": "carrefour-pricing-kata",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "OnePrice — pricing rules management and effectiveness reporting (Carrefour BackEnd JavaScript SQL Kata)",
+  "license": "UNLICENSED",
+  "packageManager": "pnpm@11.9.0",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "pnpm -r lint",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "pnpm -r test",
+    "test:e2e": "pnpm -r test:e2e",
+    "db:up": "docker compose up -d --wait postgres",
+    "db:down": "docker compose down"
+  },
+  "devDependencies": {
+    "prettier": "^3.10.1"
+  }
+}

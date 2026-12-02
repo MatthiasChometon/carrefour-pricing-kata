@@ -1,0 +1,6 @@
+packages:
+  - back
+
+allowBuilds:
+  '@swc/core': true
+  esbuild: true
