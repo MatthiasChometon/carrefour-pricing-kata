@@ -3,6 +3,7 @@ import type { Pool } from 'pg';
 import request from 'supertest';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { seedDirectory } from '../db/paths.ts';
+import { toSeedInstant } from '../db/testing/to-seed-instant.ts';
 import { TokenIssuer } from '../auth/domain/token-issuer.ts';
 import type { Role } from '../shared/domain/role.ts';
 import { runSqlFiles } from '../shared/infrastructure/database/run-sql-files.ts';
@@ -37,9 +38,6 @@ const NOVEMBER = { from: '2026-11-01T00:00:00+01:00', to: '2026-12-01T00:00:00+0
  * and a month cost about the same (~10 ms in SQL on the seed) and share this one budget.
  */
 const REPORT_BUDGET_MS = Number(process.env['REPORT_BUDGET_MS'] ?? 200);
-
-/** The first week of November 2026 in Paris, half-open. */
-const NOVEMBER_WEEK = { from: '2026-11-02T00:00:00+01:00', to: '2026-11-09T00:00:00+01:00' };
 
 type Query = Record<string, string | number>;
 
@@ -437,6 +435,12 @@ describe('/reports on the seeded database', () => {
     token = (await issueTokens(app)).get('data_analyst') ?? '';
   });
 
+  /** A half-open period of the loaded seed, named in Paris wall-clock time as the seed is written. */
+  const seededPeriod = async (from: string, to: string): Promise<Query> => ({
+    from: await toSeedInstant(pool, from),
+    to: await toSeedInstant(pool, to),
+  });
+
   afterAll(async () => {
     await app.close();
     await clearTestData(pool);
@@ -451,7 +455,11 @@ describe('/reports on the seeded database', () => {
 
     const response = await request(app.getHttpServer())
       .get('/reports/rules/top')
-      .query({ ...NOVEMBER, metric: 'usage', limit: 50 })
+      .query({
+        ...(await seededPeriod('2026-11-01 00:00', '2026-12-01 00:00')),
+        metric: 'usage',
+        limit: 50,
+      })
       .set('Authorization', `Bearer ${token}`)
       .expect(200);
 
@@ -462,7 +470,7 @@ describe('/reports on the seeded database', () => {
   });
 
   it('counts a seeded rule eligible only while it really ran, and leaves out the rules archived from draft', async () => {
-    const SEPTEMBER = { from: '2026-09-01T00:00:00+02:00', to: '2026-10-01T00:00:00+02:00' };
+    const september = await seededPeriod('2026-09-01 00:00', '2026-10-01 00:00');
     const { rows } = await pool.query<{ id: string; ran: string }>(
       `select rule.id,
          (select count(*) from sale
@@ -477,7 +485,7 @@ describe('/reports on the seeded database', () => {
 
     const response = await request(app.getHttpServer())
       .get('/reports/rules/effectiveness')
-      .query({ ...SEPTEMBER, pageSize: 100 })
+      .query({ ...september, pageSize: 100 })
       .set('Authorization', `Bearer ${token}`)
       .expect(200);
 
@@ -494,11 +502,12 @@ describe('/reports on the seeded database', () => {
   });
 
   it.each([
-    ['a week', NOVEMBER_WEEK, REPORT_BUDGET_MS],
-    ['a month', NOVEMBER, REPORT_BUDGET_MS],
+    ['a week', '2026-11-02 00:00', '2026-11-09 00:00', REPORT_BUDGET_MS],
+    ['a month', '2026-11-01 00:00', '2026-12-01 00:00', REPORT_BUDGET_MS],
   ])(
     'answers the effectiveness of %s within its budget (median of 10 warm calls)',
-    async (_period, period, budgetMs) => {
+    async (_period, from, to, budgetMs) => {
+      const period = await seededPeriod(from, to);
       const call = (): request.Test =>
         request(app.getHttpServer())
           .get('/reports/rules/effectiveness')
