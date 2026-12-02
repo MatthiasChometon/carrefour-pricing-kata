@@ -6,9 +6,9 @@ import {
   TEST_CAPTCHA_TOKEN,
   UNAVAILABLE_CAPTCHA_TOKEN,
 } from './auth/testing/captcha/fake-captcha-verifier.ts';
-import { ErrorReporter } from './shared/application/http/error-reporting/error-reporter.ts';
+import { ErrorReporter } from './shared/application/ports/error-reporting/error-reporter.ts';
 import { ProbeModule } from './testing/probe/probe.module.ts';
-import { RecordingErrorReporter } from './shared/application/testing/recording-error-reporter.ts';
+import { RecordingErrorReporter } from './shared/testing/recording-error-reporter.ts';
 import { createTestApp } from './testing/create-test-app.ts';
 import { problemOf } from './shared/infrastructure/testing/response-body.ts';
 
