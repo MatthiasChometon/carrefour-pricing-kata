@@ -1,16 +1,18 @@
 import { isIP } from 'node:net';
 import type { ClientAddress } from './client-address.type.ts';
-import type { IsTrustedPeer } from './is-trusted-peer.type.ts';
+import type { ClientIpTrust } from './client-ip-trust.type.ts';
 
 /**
- * The visitor's address. CF-Connecting-IP is taken only when the deployment trusts Cloudflare
- * AND the TCP peer of this request lies inside Cloudflare's ranges: a client reaching the API
- * directly cannot pick its own address with the header, whatever X-Forwarded-For says. Anything
- * that is not a single IP address falls back to `req.ip`.
+ * The visitor's address. CF-Connecting-IP is taken only when the deployment trusts Cloudflare,
+ * the TCP peer of this request lies inside Cloudflare's ranges, and the header names someone
+ * outside every trusted range. When it names a trusted proxy (the BFF sits between the browser
+ * and Cloudflare), the visitor is further left in X-Forwarded-For, which `req.ip` already walked.
+ * A direct client cannot pick its own address with the header, and anything that is not a single
+ * IP address falls back to `req.ip`.
  */
 export const resolveClientIp = (
   { ip, peer, cfConnectingIp }: ClientAddress,
-  isCloudflarePeer: IsTrustedPeer | undefined,
+  { isCloudflarePeer, isTrustedProxy }: ClientIpTrust,
 ): string | undefined => {
   if (isCloudflarePeer === undefined || !isCloudflarePeer(peer)) {
     return ip;
@@ -19,5 +21,8 @@ export const resolveClientIp = (
     return ip;
   }
   const candidate = cfConnectingIp.trim();
-  return isIP(candidate) === 0 ? ip : candidate;
+  if (isIP(candidate) === 0 || isTrustedProxy?.(candidate) === true) {
+    return ip;
+  }
+  return candidate;
 };

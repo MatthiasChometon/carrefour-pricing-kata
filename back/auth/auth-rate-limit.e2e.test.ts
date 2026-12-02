@@ -196,7 +196,7 @@ describe('rate limiting', () => {
       await attempt(app, 'spray-last@oneprice.test', forwardedFor('203.0.113.8')).expect(401);
     });
 
-    it('walks X-Forwarded-For through the BFF and Cloudflare, ignoring what the visitor forged', async () => {
+    it('browser, Cloudflare, BFF, API: walks X-Forwarded-For and ignores what the visitor forged', async () => {
       app = await startWith({
         trustedProxyRanges: LOOPBACK_AS_BFF,
         cloudflareIpRanges: ['198.41.128.0/17'],
@@ -208,6 +208,28 @@ describe('rate limiting', () => {
       }).expect(401);
 
       expect(captcha.challenges).toEqual([{ token: TEST_CAPTCHA_TOKEN, remoteIp: '203.0.113.7' }]);
+    });
+
+    it('browser, BFF, Cloudflare, API: skips CF-Connecting-IP when it names the BFF', async () => {
+      app = await startWith({
+        trustedProxyRanges: ['10.0.0.0/24'],
+        cloudflareIpRanges: LOOPBACK_AS_CLOUDFLARE,
+      });
+
+      await exhaust(app, 'brute@oneprice.test', {
+        'x-forwarded-for': '6.6.6.6, 203.0.113.7, 10.0.0.5',
+        'cf-connecting-ip': '10.0.0.5',
+      });
+
+      await attempt(app, 'brute@oneprice.test', {
+        'x-forwarded-for': '6.6.6.7, 203.0.113.7, 10.0.0.5',
+        'cf-connecting-ip': '10.0.0.5',
+      }).expect(429);
+      await attempt(app, 'brute@oneprice.test', {
+        'x-forwarded-for': '203.0.113.8, 10.0.0.5',
+        'cf-connecting-ip': '10.0.0.5',
+      }).expect(401);
+      expect(captcha.challenges[0]).toEqual({ token: TEST_CAPTCHA_TOKEN, remoteIp: '203.0.113.7' });
     });
   });
 

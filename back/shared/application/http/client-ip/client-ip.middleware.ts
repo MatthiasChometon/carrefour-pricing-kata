@@ -1,7 +1,7 @@
 import type { NextFunction, Request, Response } from 'express';
 import { CF_CONNECTING_IP_HEADER } from './cf-connecting-ip.constants.ts';
+import type { ClientIpTrust } from './client-ip-trust.type.ts';
 import { attachClientIp } from './client-ip.store.ts';
-import type { IsTrustedPeer } from './is-trusted-peer.type.ts';
 import { resolveClientIp } from './resolve-client-ip.ts';
 
 /**
@@ -9,7 +9,7 @@ import { resolveClientIp } from './resolve-client-ip.ts';
  * `remoteip` read it from the client IP store.
  */
 export const clientIpMiddleware =
-  (isCloudflarePeer: IsTrustedPeer | undefined) =>
+  (trust: ClientIpTrust) =>
   (request: Request, _response: Response, next: NextFunction): void => {
     const ip = resolveClientIp(
       {
@@ -17,7 +17,7 @@ export const clientIpMiddleware =
         peer: request.socket.remoteAddress,
         cfConnectingIp: request.headers[CF_CONNECTING_IP_HEADER],
       },
-      isCloudflarePeer,
+      trust,
     );
     if (ip !== undefined) {
       attachClientIp(request, ip);
