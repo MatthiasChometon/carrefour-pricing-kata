@@ -39,10 +39,10 @@ export const environmentSchema = z
     LOG_LEVEL: z.enum(LOG_LEVELS).default('info'),
     /** Defaults to on outside production, off in production. */
     SWAGGER_ENABLED: booleanFlag.optional(),
-    /** `load-test` lifts the global rate limit for k6 runs; never allowed in production. */
+    /** `load-test` lifts the global rate limit for k6 runs; only allowed when NODE_ENV=test. */
     RATE_LIMIT_PROFILE: z.enum(RATE_LIMIT_PROFILES).default('standard'),
   })
-  .refine((env) => env.NODE_ENV !== 'production' || env.RATE_LIMIT_PROFILE === 'standard', {
+  .refine((env) => env.RATE_LIMIT_PROFILE === 'standard' || env.NODE_ENV === 'test', {
     path: ['RATE_LIMIT_PROFILE'],
-    error: 'must be standard in production: the rate limit is never lifted there',
+    error: 'must be standard unless NODE_ENV=test: the rate limit is only lifted for load runs',
   });

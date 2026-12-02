@@ -87,7 +87,7 @@ services:
     <<: [*hardened, *api-image]
     environment:
       <<: *database-url
-      NODE_ENV: ${API_NODE_ENV:-production}
+      NODE_ENV: production
       PORT: 4010
       # Empty by default: the API refuses to start until .env provides a secret.
       JWT_SECRET: ${JWT_SECRET:-}
@@ -97,8 +97,8 @@ services:
       TRUST_PROXY: 0
       SWAGGER_ENABLED: ${SWAGGER_ENABLED:-false}
       LOG_LEVEL: ${LOG_LEVEL:-info}
-      # `load-test` only through devops/load/compose.load.yml, refused when NODE_ENV=production.
-      RATE_LIMIT_PROFILE: ${RATE_LIMIT_PROFILE:-standard}
+      # Only devops/load/compose.load.yml switches it to `load-test` (with NODE_ENV=test).
+      RATE_LIMIT_PROFILE: standard
     ports:
       - '${BIND_ADDRESS:-127.0.0.1}:${API_PORT:-4010}:4010'
     depends_on:

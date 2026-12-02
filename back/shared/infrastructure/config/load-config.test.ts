@@ -40,16 +40,24 @@ describe('loadConfig', () => {
   });
 
   it('lifts the global rate limit for a load-test environment', () => {
-    const config = loadConfig({ ...validEnvironment, RATE_LIMIT_PROFILE: 'load-test' });
+    const config = loadConfig({
+      ...validEnvironment,
+      NODE_ENV: 'test',
+      RATE_LIMIT_PROFILE: 'load-test',
+    });
 
     expect(config.values.rateLimitPerMinute).toBe(1_000_000);
   });
 
-  it('never lifts the rate limit in production', () => {
+  it.each([
+    ['production', { NODE_ENV: 'production' }],
+    ['development', { NODE_ENV: 'development' }],
+    ['unset', {}],
+  ])('never lifts the rate limit outside NODE_ENV=test (%s)', (_label, nodeEnvironment) => {
     const load = (): unknown =>
-      loadConfig({ ...validEnvironment, NODE_ENV: 'production', RATE_LIMIT_PROFILE: 'load-test' });
+      loadConfig({ ...validEnvironment, ...nodeEnvironment, RATE_LIMIT_PROFILE: 'load-test' });
 
-    expect(load).toThrow(/- RATE_LIMIT_PROFILE: must be standard in production/);
+    expect(load).toThrow(/- RATE_LIMIT_PROFILE: must be standard unless NODE_ENV=test/);
   });
 
   it('reads the trusted proxy hops and the database timeouts', () => {
