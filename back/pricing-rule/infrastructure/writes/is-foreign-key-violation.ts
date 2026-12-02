@@ -1,8 +1,8 @@
-const FOREIGN_KEY_VIOLATION = '23503';
+import { POSTGRES_ERROR_CODES } from '../../../shared/application/http/problem-details/postgres-errors/postgres-error-codes.constants.ts';
 
 /** A PostgreSQL error raised because a row still referred to the one being deleted. */
 export const isForeignKeyViolation = (error: unknown): boolean =>
   typeof error === 'object' &&
   error !== null &&
   'code' in error &&
-  error.code === FOREIGN_KEY_VIOLATION;
+  error.code === POSTGRES_ERROR_CODES.foreignKeyViolation;
