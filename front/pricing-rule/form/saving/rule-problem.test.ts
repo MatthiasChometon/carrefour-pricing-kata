@@ -63,13 +63,11 @@ describe('ruleProblemToFormErrors', () => {
     expect(ruleProblemToFormErrors(problem({ status: 403 })).formError).toBe('forbidden');
   });
 
-  it('keeps the API words for a refusal it cannot place, like a missing target', () => {
+  it('never shows the API words for a refusal it cannot place, only the reference', () => {
     expect(
-      ruleProblemToFormErrors(problem({ detail: 'The targeted product does not exist.' })),
-    ).toEqual({
-      fieldErrors: {},
-      formError: 'rejected',
-      detail: 'The targeted product does not exist.',
-    });
+      ruleProblemToFormErrors(
+        problem({ code: 'some_new_code', detail: 'Internal words.', correlationId: 'abc-123' }),
+      ),
+    ).toEqual({ fieldErrors: {}, formError: 'rejected', reference: 'abc-123' });
   });
 });

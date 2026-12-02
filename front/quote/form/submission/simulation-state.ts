@@ -20,7 +20,6 @@ export type SimulationState =
       attempt: number;
       error: SimulationError;
       fieldErrors: SimulationFieldErrors;
-      detail?: string;
       reference?: string;
     };
 

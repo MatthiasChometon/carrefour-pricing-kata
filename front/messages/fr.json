@@ -298,7 +298,7 @@
         "archived": "Cette règle est archivée : elle ne peut plus être modifiée.",
         "forbidden": "Seul un responsable pricing peut créer ou modifier une règle.",
         "notFound": "Cette règle n’existe plus.",
-        "rejected": "La règle a été refusée : {detail}",
+        "rejected": "L’API de prix a refusé la règle. Vérifiez les champs et réessayez ; si le problème persiste, contactez le support avec la référence ci-dessous.",
         "unavailable": "L’API de prix est indisponible. Votre saisie est conservée : réessayez dans un instant."
       },
       "editShortTitle": "Modifier une règle de prix",
@@ -344,7 +344,7 @@
       "rateLimited": "Trop de simulations en peu de temps. Patientez un instant puis réessayez.",
       "forbidden": "Votre rôle ne permet pas de simuler un panier.",
       "unavailable": "L’API de prix est indisponible. Votre panier est conservé : réessayez dans un instant.",
-      "rejected": "Le panier a été refusé : {detail}"
+      "rejected": "L’API de prix a refusé le panier. Réessayez ; si le problème persiste, contactez le support avec la référence ci-dessous."
     },
     "result": {
       "title": "Prix du panier",

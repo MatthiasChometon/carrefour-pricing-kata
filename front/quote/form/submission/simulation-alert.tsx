@@ -5,13 +5,11 @@ import type { SimulationError } from './simulation-state';
 /** Why the basket got no price; a failure that is not the basket's fault offers to try again. */
 export const SimulationAlert = ({
   error,
-  detail,
   reference,
   formId,
   ref,
 }: {
   error: SimulationError;
-  detail?: string | undefined;
   reference?: string | undefined;
   /** The simulator form, which the retry button submits again from outside it. */
   formId: string;
@@ -25,7 +23,7 @@ export const SimulationAlert = ({
     rateLimited: t('failures.rateLimited'),
     forbidden: t('failures.forbidden'),
     unavailable: t('failures.unavailable'),
-    rejected: t('failures.rejected', { detail: detail ?? '' }),
+    rejected: t('failures.rejected'),
   };
   const retryable = error === 'unavailable' || error === 'rateLimited' || error === 'rejected';
   return (

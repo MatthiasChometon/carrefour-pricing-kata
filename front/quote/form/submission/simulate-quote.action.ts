@@ -29,7 +29,6 @@ export const simulateQuote = async (
     attempt,
     error,
     fieldErrors: {},
-    ...(error === 'rejected' ? { detail: result.problem.detail } : {}),
     ...(result.problem.correlationId === undefined
       ? {}
       : { reference: result.problem.correlationId }),

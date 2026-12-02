@@ -1,4 +1,6 @@
-import { BFF_PROBLEM_CODES, type Problem } from '@/shared/api/problem';
+import type { Problem } from '@/shared/api/problem';
+import { byProblemCode, type ProblemCode } from '@/shared/api/problem-code';
+import { commonRuleRefusal } from '../../refusal/common-rule-refusal';
 import type { RuleField, RuleFieldError, RuleFieldErrors } from '../values/rule-form.schema';
 
 /** Why a whole save was refused, each with one translated message (RuleForm.formErrors). */
@@ -15,14 +17,12 @@ export type RuleFormError =
 export type RuleProblem = {
   fieldErrors: RuleFieldErrors;
   formError: RuleFormError;
-  /** The API's own words, for the answers no field or known code explains. */
-  detail?: string;
   /** The correlation id, for support. */
   reference?: string;
 };
 
 /** Business violations (422) of the API, onto the field and message the form schema uses. */
-const VIOLATIONS: Record<string, [RuleField, RuleFieldError]> = {
+export const RULE_VIOLATION_BY_CODE = {
   name_blank: ['name', 'nameBlank'],
   name_too_long: ['name', 'nameTooLong'],
   description_too_long: ['description', 'descriptionTooLong'],
@@ -41,7 +41,7 @@ const VIOLATIONS: Record<string, [RuleField, RuleFieldError]> = {
   unknown_segment: ['segmentCode', 'segmentUnknown'],
   unknown_product: ['productId', 'productUnknown'],
   unknown_category: ['categoryId', 'categoryUnknown'],
-};
+} as const satisfies Partial<Record<ProblemCode, readonly [RuleField, RuleFieldError]>>;
 
 /** Request fields (400) of the API's DTOs, onto the form field that holds them. */
 const REQUEST_FIELDS: Record<string, RuleField> = {
@@ -60,14 +60,11 @@ const REQUEST_FIELDS: Record<string, RuleField> = {
   timeWindows: 'windows',
 };
 
-const FORM_ERRORS: Record<string, RuleFormError> = {
-  stale_version: 'conflict',
+/** The codes only a save meets; the shared ones are in `commonRuleRefusal`. */
+export const RULE_FORM_ERROR_BY_CODE = {
   pricing_rule_frozen: 'frozen',
   archived_rule_immutable: 'archived',
-  pricing_rule_not_found: 'notFound',
-  [BFF_PROBLEM_CODES.unreachable]: 'unavailable',
-  [BFF_PROBLEM_CODES.unexpectedBody]: 'unavailable',
-};
+} as const satisfies Partial<Record<ProblemCode, RuleFormError>>;
 
 const requestFieldErrors = (problem: Problem): RuleFieldErrors => {
   const errors: RuleFieldErrors = {};
@@ -80,29 +77,24 @@ const requestFieldErrors = (problem: Problem): RuleFieldErrors => {
   return errors;
 };
 
-const formErrorOf = (problem: Problem): RuleFormError => {
-  const known = problem.code === undefined ? undefined : FORM_ERRORS[problem.code];
-  if (known !== undefined) {
-    return known;
-  }
-  if (problem.status === 403) {
-    return 'forbidden';
-  }
-  if (problem.status === 404) {
-    return 'notFound';
-  }
-  return problem.status >= 500 ? 'unavailable' : 'rejected';
-};
+const formErrorOf = (problem: Problem): RuleFormError =>
+  byProblemCode<RuleFormError>(RULE_FORM_ERROR_BY_CODE, problem) ??
+  commonRuleRefusal(problem) ??
+  'rejected';
 
 const withReference = (outcome: RuleProblem, problem: Problem): RuleProblem =>
   problem.correlationId === undefined ? outcome : { ...outcome, reference: problem.correlationId };
 
 /**
  * Puts the API's refusal where the person can act on it: a violation next to its field, a stale
- * version as a conflict to reload, anything else as a message over the form.
+ * version as a conflict to reload, anything else as a translated message over the form with the
+ * reference for support: never the API's own words, which are English and meant for developers.
  */
 export const ruleProblemToFormErrors = (problem: Problem): RuleProblem => {
-  const violation = problem.code === undefined ? undefined : VIOLATIONS[problem.code];
+  const violation = byProblemCode<readonly [RuleField, RuleFieldError]>(
+    RULE_VIOLATION_BY_CODE,
+    problem,
+  );
   if (violation !== undefined) {
     const [field, error] = violation;
     return withReference({ fieldErrors: { [field]: error }, formError: 'invalid' }, problem);
@@ -111,10 +103,5 @@ export const ruleProblemToFormErrors = (problem: Problem): RuleProblem => {
   if (Object.keys(fieldErrors).length > 0) {
     return withReference({ fieldErrors, formError: 'invalid' }, problem);
   }
-  const formError = formErrorOf(problem);
-  const outcome: RuleProblem =
-    formError === 'rejected'
-      ? { fieldErrors, formError, detail: problem.detail }
-      : { fieldErrors, formError };
-  return withReference(outcome, problem);
+  return withReference({ fieldErrors, formError: formErrorOf(problem) }, problem);
 };

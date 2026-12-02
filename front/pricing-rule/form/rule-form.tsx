@@ -14,7 +14,8 @@ import { DiscountFields } from './fields/discount-fields';
 import { FrozenFields } from './fields/frozen-fields';
 import { validateRuleForm, type RuleFieldErrors } from './values/rule-form.schema';
 import { INITIAL_RULE_FORM_STATE, type RuleFormState } from './saving/rule-form-state';
-import { readRuleForm, type RuleFormValues } from './values/rule-form-values';
+import { readRuleForm } from './values/read-rule-form';
+import type { RuleFormValues } from './values/rule-form-values';
 import { RuleFormAlert } from './rule-form-alert';
 import { TargetFields } from './fields/target-fields';
 import { TimeWindowsField } from './fields/time-windows-field';
@@ -102,12 +103,7 @@ export const RuleForm = ({
       )}
       {mode.kind === 'create' && <input type="hidden" name="ruleId" value="" />}
       {browserErrors === undefined && state.status === 'refused' && (
-        <RuleFormAlert
-          ref={alertRef}
-          error={state.formError}
-          detail={state.detail}
-          reference={state.reference}
-        />
+        <RuleFormAlert ref={alertRef} error={state.formError} reference={state.reference} />
       )}
       {browserErrors !== undefined && <RuleFormAlert ref={alertRef} error="invalid" />}
       <div key={state.attempt} className="grid gap-8">

@@ -208,7 +208,6 @@ export const Simulator = ({
             ref={alertRef}
             formId={FORM_ID}
             error={state.error}
-            detail={state.detail}
             reference={state.reference}
           />
         )}

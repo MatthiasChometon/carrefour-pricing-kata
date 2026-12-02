@@ -15,6 +15,8 @@ describe('signInErrorFromProblem', () => {
     [429, undefined, 'tooManyAttempts'],
     [400, 'validation_failed', 'invalidInput'],
     [400, 'captcha_failed', 'captchaRequired'],
+    [400, 'captcha_unavailable', 'captchaRequired'],
+    [400, 'not_a_captcha_code', 'invalidInput'],
     [503, 'api_unreachable', 'unavailable'],
     [500, undefined, 'unavailable'],
   ])('reads a %i (%s) as %s', (status, code, expected) => {
