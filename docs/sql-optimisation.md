@@ -16,7 +16,7 @@ order by r.priority desc, r.id
 limit $n offset $m
 ```
 
-- **`count(*) over ()`** returns the page and the total in one round trip and one snapshot, so the total never disagrees with the page.
+- **`count(*) over ()`** returns the page and the total in one statement, hence one snapshot, so the total never disagrees with the page. The exception is a page past the end: it has no row to carry the count, so `countBeyondLastPage` runs a second statement, which may see rules committed in between. A total off by a concurrent write on an empty page is harmless.
 - **The ordering ends with `id`**, so two rules with the same priority never swap between pages.
 - **The `WHERE` clause holds only the filters given** (`list-filters.ts`). There is no `($1 is null or col = $1)` pattern, which would force one generic plan for every combination.
 - **Windows are aggregated in a correlated subquery**, run only for the 20 rows of the page (`loops=20` below), not for every match.
