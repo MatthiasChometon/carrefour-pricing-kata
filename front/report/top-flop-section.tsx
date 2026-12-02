@@ -20,6 +20,7 @@ export const TopFlopSection = ({
       <h2 id="top-flop" className="text-lg font-semibold">
         {t('title')}
       </h2>
+      <p className="text-muted-foreground text-sm">{t('scope')}</p>
       {!top.ok ? (
         <ErrorState
           title={t('errorTitle')}

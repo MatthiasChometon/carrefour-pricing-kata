@@ -408,6 +408,7 @@
     },
     "top": {
       "title": "Meilleures et moins bonnes règles",
+      "scope": "Tous segments et tous types : les filtres segment et type ne s’appliquent qu’au tableau ci-dessous.",
       "topTitle": "Top en {metric}",
       "flopTitle": "Flop en {metric}",
       "noEligibleSale": "Aucune vente éligible",
@@ -440,6 +441,7 @@
       "showTrendOf": "Voir la tendance de {name}",
       "ruleNumber": "règle n° {id}",
       "title": "Tendance de {name}",
+      "scope": "Toutes les ventes de cette règle, quels que soient les filtres segment et type.",
       "chartTitle": "Chiffre d’affaires et remise de {name}, jour par jour, en euros",
       "notFoundTitle": "Cette règle n’existe pas",
       "notFoundDescription": "Choisissez une autre règle dans le tableau ou le top et le flop.",

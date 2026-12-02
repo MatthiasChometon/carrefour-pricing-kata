@@ -141,6 +141,19 @@ describe('ReportsView', () => {
     expect(focus.getByText('Higher than in the reference period.')).toBeVisible();
   });
 
+  it('says the top and flop and the rule in focus ignore the segment and kind filters', () => {
+    renderView();
+
+    expect(
+      within(section('Best and worst rules')).getByText(/^All segments and all kinds/),
+    ).toBeVisible();
+    expect(
+      within(section('Trend of Coffee -10 %')).getByText(
+        'All the sales of this rule, whatever the segment and kind filters.',
+      ),
+    ).toBeVisible();
+  });
+
   it('sorts the table through links that keep the period', () => {
     renderView();
 

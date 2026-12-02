@@ -408,6 +408,7 @@
     },
     "top": {
       "title": "Best and worst rules",
+      "scope": "All segments and all kinds: the segment and kind filters apply to the table below only.",
       "topTitle": "Top on {metric}",
       "flopTitle": "Flop on {metric}",
       "noEligibleSale": "No eligible sale",
@@ -440,6 +441,7 @@
       "showTrendOf": "Show the trend of {name}",
       "ruleNumber": "rule #{id}",
       "title": "Trend of {name}",
+      "scope": "All the sales of this rule, whatever the segment and kind filters.",
       "chartTitle": "Revenue and discount of {name}, day by day, in euros",
       "notFoundTitle": "This rule does not exist",
       "notFoundDescription": "Choose another rule in the table or the top and flop.",

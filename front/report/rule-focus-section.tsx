@@ -13,6 +13,7 @@ export const RuleFocusSection = ({ focus }: { focus: RuleFocus }): React.JSX.Ele
       <h2 id="trend" tabIndex={-1} className="text-lg font-semibold outline-none">
         {t('title', { name })}
       </h2>
+      <p className="text-muted-foreground text-sm">{t('scope')}</p>
       <RuleTrend daily={focus.daily} name={name} />
       <h3 className="text-base font-semibold">{t('upliftTitle')}</h3>
       {focus.uplift.ok ? (
