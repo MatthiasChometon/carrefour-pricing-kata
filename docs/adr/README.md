@@ -18,3 +18,4 @@ Each file records one significant decision in the format popularised by Michael 
 | [0012](0012-delete-only-unused-drafts.md)          | Hard-delete only unused drafts, archive everything else | Amended by [0014](0014-one-row-per-applied-rule.md)                 |
 | [0013](0013-quote-rounding-and-stacking.md)        | Quote rounding (half up, basis points) and stacking     | Accepted                                                            |
 | [0014](0014-one-row-per-applied-rule.md)           | One row per rule applied to a sale line                 | Accepted                                                            |
+| [0020](0020-end-to-end-package.md)                 | A dedicated `e2e` package drives the production stack   | Accepted                                                            |

@@ -80,6 +80,12 @@ Good Price team, head-office tool “OnePrice”: a **pricing manager** sets up 
   - [ ] When LS merges (API checks `captchaToken`): flip the front's `CAPTCHA_ENABLED` default to `true`.
 - [ ] L8 — Front screens: rules list/form/archive, simulator, dashboard, four states, a11y.
 - [ ] L9 — Front tests: components, Playwright E2E, visual, axe, Lighthouse.
+  - [ ] `e2e/` package (ADR 0020): production stack on a dedicated seeded database, Turnstile stub, hermetic network, sessions per role.
+  - [ ] Specs on L7: sign-in, access control and safe `next`, sign-out, roles, locale, theme, skip link, 404, security headers + CSP nonce, interaction latency.
+  - [ ] axe (WCAG 2.2 AA) on every visited page; visual regression (360/768/1280, light/dark) with Linux baselines from `pnpm e2e:docker`.
+  - [ ] Lighthouse CI budgets (LCP ≤ 2.5 s, CLS ≤ 0.1, TBT ≤ 200 ms); CI job `e2e`; `docs/testing.md`.
+  - [ ] Once L8 merges: turn the `test.fixme` of `business-screens.e2e.test.ts` into specs, add their visual baselines and Lighthouse URLs.
+  - [ ] Front soft 404 (status 200 because of `app/[locale]/loading.tsx`): fix, then drop `test.fail` in `not-found.e2e.test.ts`.
 - [ ] L10 — k6 + budgets, full docker compose, final security pass.
 - [ ] L11 — README, acceptance criteria linked to tests, `docs/`, debrief notes; one full run of every long test.
 - [ ] L12 — BigQuery bonus if time allows; final push to GitLab.
