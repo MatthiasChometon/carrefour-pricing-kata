@@ -1,7 +1,7 @@
 import { type CanActivate, type ExecutionContext, ForbiddenException } from '@nestjs/common';
 import type { Reflector } from '@nestjs/core';
 import { ROLES_KEY } from './roles-metadata.constants.ts';
-import type { Role } from '../../domain/account/role.ts';
+import type { Role } from '../../../domain/account/role.ts';
 import type { AuthenticatedRequest } from '../bearer/authenticated-request.type.ts';
 
 /** Runs after JwtGuard: a route tagged @Roles(...) is reserved to those roles. */

@@ -1,6 +1,6 @@
 import { Controller, Get, ServiceUnavailableException } from '@nestjs/common';
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
-import { Public } from '../../shared/application/auth/public.decorator.ts';
+import { Public } from '../../shared/application/http/access-control/public.decorator.ts';
 import { ApiProblemResponses } from '../../shared/application/http/openapi/api-problem-responses.decorator.ts';
 import { DatabaseProbe } from '../domain/database-probe.ts';
 import { HealthStatusDto } from './health-status.dto.ts';

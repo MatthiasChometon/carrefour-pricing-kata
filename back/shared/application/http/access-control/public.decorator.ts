@@ -1,6 +1,6 @@
 import { applyDecorators, SetMetadata } from '@nestjs/common';
 import { ApiSecurity } from '@nestjs/swagger';
-import { IS_PUBLIC_KEY } from './auth-metadata.constants.ts';
+import { IS_PUBLIC_KEY } from './access-control-metadata.constants.ts';
 
 /**
  * Opts a controller or a route out of the global JWT guard: every route is private otherwise.

@@ -1,7 +1,7 @@
 import { Body, Controller, HttpCode, HttpStatus, Post, Req } from '@nestjs/common';
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
-import { Public } from '../../shared/application/auth/public.decorator.ts';
+import { Public } from '../../shared/application/http/access-control/public.decorator.ts';
 import { findClientIp } from '../../shared/application/http/client-ip/client-ip.store.ts';
 import { ApiProblemResponses } from '../../shared/application/http/openapi/api-problem-responses.decorator.ts';
 import type { AccessToken } from '../domain/token/access-token.type.ts';

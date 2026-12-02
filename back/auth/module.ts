@@ -5,8 +5,8 @@ import { ConstraintProblems } from '../shared/application/http/problem-details/c
 import { AppConfig } from '../shared/infrastructure/config/app-config.ts';
 import { AuthController } from './application/controller.ts';
 import { AUTH_CONSTRAINT_PROBLEMS } from './application/auth-constraint-problems.constants.ts';
-import { JwtGuard } from './application/bearer/jwt.guard.ts';
-import { RolesGuard } from './application/roles/roles.guard.ts';
+import { JwtGuard } from './application/access-control/bearer/jwt.guard.ts';
+import { RolesGuard } from './application/access-control/roles/roles.guard.ts';
 import { CaptchaVerifier } from './domain/captcha/captcha-verifier.ts';
 import { IssueAccessToken } from './domain/issue-access-token.use-case.ts';
 import { PasswordHasher } from './domain/account/password-hasher.ts';
