@@ -22,5 +22,14 @@ export const loadConfig = (environment: NodeJS.ProcessEnv): AppConfig => {
     corsOrigins: env.CORS_ORIGINS,
     logLevel: env.LOG_LEVEL,
     swaggerEnabled: env.SWAGGER_ENABLED ?? env.NODE_ENV !== 'production',
+    bigQueryExport:
+      env.BIGQUERY_PROJECT_ID === undefined || env.BIGQUERY_DATASET === undefined
+        ? null
+        : {
+            projectId: env.BIGQUERY_PROJECT_ID,
+            datasetId: env.BIGQUERY_DATASET,
+            tableId: env.BIGQUERY_TABLE,
+            location: env.BIGQUERY_LOCATION,
+          },
   });
 };

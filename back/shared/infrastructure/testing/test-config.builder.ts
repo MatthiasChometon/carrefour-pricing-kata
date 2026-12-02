@@ -15,5 +15,6 @@ export const buildTestConfig = (overrides: Partial<AppConfigValues> = {}): AppCo
     corsOrigins: [TEST_CORS_ORIGIN],
     logLevel: 'silent',
     swaggerEnabled: true,
+    bigQueryExport: null,
     ...overrides,
   });

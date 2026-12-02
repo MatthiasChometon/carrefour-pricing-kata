@@ -28,6 +28,7 @@ const PLACEHOLDER_CONFIG = new AppConfig({
   corsOrigins: [],
   logLevel: 'silent',
   swaggerEnabled: false,
+  bigQueryExport: null,
 });
 
 const generate = async (): Promise<void> => {
