@@ -52,7 +52,7 @@ What the specs rely on:
   - `rules.e2e.test.ts`: a pricing manager filters, sorts and pages the list (all kept in the URL), opens an active rule with the actions its status allows, then creates a draft (after a refused empty form), edits it and deletes it; a data analyst reads without any write control and is sent back from the write screens.
   - `simulator.e2e.test.ts`: prices a two-coffee basket for a loyalty card holder at a seeded instant and checks the totals and the rule that won.
   - `reports.e2e.test.ts`: a data analyst reads November's effectiveness, filters by segment and focuses a rule's trend (chart and its data table); a pricing manager also sees the refresh button.
-- **Seed calendar**: the seed is loaded as of a pinned day (`stack/seed-calendar.constants.ts`), so the specs and screenshots name seeded periods and instants as written.
+- **Seed calendar**: the seed is loaded as of a pinned day (`stack/database/seed-calendar.constants.ts`), so the specs and screenshots name seeded periods and instants as written.
 
 Reports: `e2e/playwright-report/` (open with `pnpm --filter @oneprice/e2e exec playwright show-report`), traces of failed tests in `e2e/test-results/`.
 

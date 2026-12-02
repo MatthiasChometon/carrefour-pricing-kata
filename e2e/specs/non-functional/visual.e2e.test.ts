@@ -8,7 +8,7 @@ import {
   VIEWPORTS,
 } from '../../testing/visual.ts';
 
-/** Seeded data (back/db/seed), on the pinned seed calendar (e2e/stack/seed-calendar.constants.ts). */
+/** Seeded data (back/db/seed), on the pinned seed calendar (e2e/stack/database/seed-calendar.constants.ts). */
 const ACTIVE_RULE = { id: 1, name: 'Carte fidélité : -30 % sur le café' };
 const COFFEE = 'Café en grains Carrefour Bio 1 kg';
 const SEEDED_TUESDAY_MORNING = '2026-11-24T10:00';
