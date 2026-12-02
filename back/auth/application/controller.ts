@@ -4,11 +4,12 @@ import type { Request } from 'express';
 import { Public } from '../../shared/application/http/access-control/public.decorator.ts';
 import { findClientIp } from '../../shared/application/http/client-ip/client-ip.store.ts';
 import { ApiProblemResponses } from '../../shared/application/http/openapi/api-problem-responses.decorator.ts';
-import type { AccessToken } from '../domain/token/access-token.type.ts';
 import { IssueAccessToken } from '../domain/issue-access-token.use-case.ts';
 import { LoginRateLimited } from './login-rate-limit/login-rate-limited.decorator.ts';
-import { TokenRequestDto } from './token-request.dto.ts';
-import { TokenResponseDto } from './token-response.dto.ts';
+import { toTokenResponse } from './token/to-token-response.ts';
+import { TokenRequestDto } from './token/token-request.dto.ts';
+import { TokenResponseDto } from './token/token-response.dto.ts';
+import type { TokenResponse } from './token/token-response.type.ts';
 
 @ApiTags('auth')
 @Controller('auth')
@@ -28,12 +29,13 @@ export class AuthController {
     500: 'Unexpected error.',
     503: 'The captcha check is unavailable (`captcha_unavailable`, with `Retry-After`); the login fails closed.',
   })
-  token(@Body() body: TokenRequestDto, @Req() request: Request): Promise<AccessToken> {
-    return this.issueAccessToken.execute({
+  async token(@Body() body: TokenRequestDto, @Req() request: Request): Promise<TokenResponse> {
+    const issued = await this.issueAccessToken.execute({
       email: body.email,
       password: body.password,
       captchaToken: body.captchaToken,
       remoteIp: findClientIp(request),
     });
+    return toTokenResponse(issued);
   }
 }

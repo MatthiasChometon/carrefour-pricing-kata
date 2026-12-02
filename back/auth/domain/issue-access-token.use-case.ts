@@ -1,4 +1,3 @@
-import type { AccessToken } from './token/access-token.type.ts';
 import { CaptchaFailedError } from './captcha/captcha-failed.error.ts';
 import { CaptchaUnavailableError } from './captcha/captcha-unavailable.error.ts';
 import type { CaptchaVerifier } from './captcha/captcha-verifier.ts';
@@ -7,6 +6,7 @@ import { InvalidCredentialsError } from './invalid-credentials.error.ts';
 import type { LoginAttempt } from './login-attempt.type.ts';
 import { EmailAddress } from './account/email-address.ts';
 import type { PasswordHasher } from './account/password-hasher.ts';
+import type { IssuedToken } from './token/issued-token.type.ts';
 import type { TokenIssuer } from './token/token-issuer.ts';
 import type { UserAccountRepository } from './account/user-account-repository.ts';
 
@@ -22,7 +22,7 @@ export class IssueAccessToken {
     private readonly tokens: TokenIssuer,
   ) {}
 
-  async execute({ captchaToken, remoteIp, ...credentials }: LoginAttempt): Promise<AccessToken> {
+  async execute({ captchaToken, remoteIp, ...credentials }: LoginAttempt): Promise<IssuedToken> {
     await this.ensureHuman(captchaToken, remoteIp);
     return this.authenticate(credentials);
   }
@@ -37,7 +37,7 @@ export class IssueAccessToken {
     }
   }
 
-  private async authenticate({ email, password }: Credentials): Promise<AccessToken> {
+  private async authenticate({ email, password }: Credentials): Promise<IssuedToken> {
     const account = await this.accounts.findByEmail(EmailAddress.of(email));
     const passwordMatches = await this.passwords.verify(
       password,
@@ -46,7 +46,6 @@ export class IssueAccessToken {
     if (account === undefined || !passwordMatches) {
       throw new InvalidCredentialsError();
     }
-    const issued = await this.tokens.issue({ id: account.id, role: account.role });
-    return { accessToken: issued.token, tokenType: 'Bearer', expiresIn: issued.expiresInSeconds };
+    return this.tokens.issue({ id: account.id, role: account.role });
   }
 }

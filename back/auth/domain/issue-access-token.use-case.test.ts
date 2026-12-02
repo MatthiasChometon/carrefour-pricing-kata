@@ -55,11 +55,7 @@ describe('IssueAccessToken', () => {
 
     const token = await issueAccessToken.execute(attempt());
 
-    expect(token).toEqual({
-      accessToken: 'token-for-7-data_analyst',
-      tokenType: 'Bearer',
-      expiresIn: 900,
-    });
+    expect(token).toEqual({ token: 'token-for-7-data_analyst', expiresInSeconds: 900 });
   });
 
   it('finds the account whatever the case and surrounding spaces of the email', async () => {

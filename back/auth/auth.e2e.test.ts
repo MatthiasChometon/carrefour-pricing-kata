@@ -6,7 +6,7 @@ import type { Role } from './domain/account/role.ts';
 import { createTestApp } from '../testing/create-test-app.ts';
 import { problemOf } from '../shared/infrastructure/testing/response-body.ts';
 import { createTestPool } from '../shared/infrastructure/testing/test-pool.ts';
-import type { AccessToken } from './domain/token/access-token.type.ts';
+import type { TokenResponse } from './application/token/token-response.type.ts';
 import { issueTestToken } from './testing/issue-test-token.ts';
 import { type TestUser, clearAppUsers, insertAppUser } from './testing/app-user.builder.ts';
 import {
@@ -55,7 +55,7 @@ describe('authentication and authorisation', () => {
         })
         .expect(200);
 
-      const token = login.body as AccessToken;
+      const token = login.body as TokenResponse;
       expect(token.tokenType).toBe('Bearer');
       expect(token.expiresIn).toBe(900);
       await request(app.getHttpServer())
