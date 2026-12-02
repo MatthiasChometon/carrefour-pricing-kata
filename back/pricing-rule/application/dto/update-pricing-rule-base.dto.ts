@@ -8,6 +8,7 @@ import {
   IsNumber,
   IsOptional,
   IsPositive,
+  Max,
   IsString,
   MaxLength,
   Min,
@@ -15,7 +16,13 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { IsInstant } from '../../../shared/application/http/validation/is-instant.decorator.ts';
-import { MAX_TEXT_LENGTH, MAX_TIME_WINDOWS } from './pricing-rule-validation.constants.ts';
+import {
+  MAX_CATEGORY_ID,
+  MAX_DESCRIPTION_LENGTH,
+  MAX_NAME_LENGTH,
+  MAX_PRODUCT_ID,
+  MAX_TIME_WINDOWS,
+} from './pricing-rule-validation.constants.ts';
 import { TimeWindowDto } from './time-window.dto.ts';
 
 const isPresent = (_dto: object, value: unknown): boolean => value !== undefined;
@@ -31,42 +38,47 @@ export class UpdatePricingRuleBaseDto {
   @Min(1)
   readonly version!: number;
 
-  @ApiPropertyOptional({ example: 'Coffee -15 % on Saturday evenings', maxLength: 120 })
+  @ApiPropertyOptional({ example: 'Coffee -15 % on Saturday evenings', maxLength: MAX_NAME_LENGTH })
   @ValidateIf(isPresent)
   @IsString()
-  @MaxLength(MAX_TEXT_LENGTH)
+  @MaxLength(MAX_NAME_LENGTH)
   readonly name?: string;
 
   @ApiPropertyOptional({
     type: String,
     example: 'Loyalty week, extended',
+    maxLength: MAX_DESCRIPTION_LENGTH,
     nullable: true,
   })
   @IsOptional()
   @IsString()
-  @MaxLength(MAX_TEXT_LENGTH)
+  @MaxLength(MAX_DESCRIPTION_LENGTH)
   readonly description?: string | null;
 
   @ApiPropertyOptional({
     type: Number,
     nullable: true,
+    maximum: MAX_PRODUCT_ID,
     description: 'Retargets the rule to this product.',
     example: 12,
   })
   @IsOptional()
   @IsInt()
   @IsPositive()
+  @Max(MAX_PRODUCT_ID)
   readonly productId?: number | null;
 
   @ApiPropertyOptional({
     type: Number,
     nullable: true,
+    maximum: MAX_CATEGORY_ID,
     description: 'Retargets the rule to this category.',
     example: 3,
   })
   @IsOptional()
   @IsInt()
   @IsPositive()
+  @Max(MAX_CATEGORY_ID)
   readonly categoryId?: number | null;
 
   @ApiPropertyOptional({

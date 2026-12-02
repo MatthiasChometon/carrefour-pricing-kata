@@ -8,52 +8,63 @@ import {
   IsNumber,
   IsOptional,
   IsPositive,
+  Max,
   IsString,
   MaxLength,
   ValidateNested,
 } from 'class-validator';
 import { IsInstant } from '../../../shared/application/http/validation/is-instant.decorator.ts';
-import { MAX_TEXT_LENGTH, MAX_TIME_WINDOWS } from './pricing-rule-validation.constants.ts';
+import {
+  MAX_CATEGORY_ID,
+  MAX_DESCRIPTION_LENGTH,
+  MAX_NAME_LENGTH,
+  MAX_PRODUCT_ID,
+  MAX_TIME_WINDOWS,
+} from './pricing-rule-validation.constants.ts';
 import { TimeWindowDto } from './time-window.dto.ts';
 
 /** The fields every kind of rule shares. DTOs check the shape; the domain checks the values. */
 export abstract class CreatePricingRuleBaseDto {
-  @ApiProperty({ example: 'Coffee -10 % on Saturday evenings', maxLength: 120 })
+  @ApiProperty({ example: 'Coffee -10 % on Saturday evenings', maxLength: MAX_NAME_LENGTH })
   @IsString()
-  @MaxLength(MAX_TEXT_LENGTH)
+  @MaxLength(MAX_NAME_LENGTH)
   readonly name!: string;
 
   @ApiPropertyOptional({
     type: String,
     example: 'Loyalty week',
-    maxLength: 1000,
+    maxLength: MAX_DESCRIPTION_LENGTH,
     nullable: true,
   })
   @IsOptional()
   @IsString()
-  @MaxLength(MAX_TEXT_LENGTH)
+  @MaxLength(MAX_DESCRIPTION_LENGTH)
   readonly description?: string | null;
 
   @ApiPropertyOptional({
     type: Number,
     nullable: true,
+    maximum: MAX_PRODUCT_ID,
     description: 'Targeted product; exactly one of productId and categoryId.',
     example: 12,
   })
   @IsOptional()
   @IsInt()
   @IsPositive()
+  @Max(MAX_PRODUCT_ID)
   readonly productId?: number | null;
 
   @ApiPropertyOptional({
     type: Number,
     nullable: true,
+    maximum: MAX_CATEGORY_ID,
     description: 'Targeted category; exactly one of productId and categoryId.',
     example: 3,
   })
   @IsOptional()
   @IsInt()
   @IsPositive()
+  @Max(MAX_CATEGORY_ID)
   readonly categoryId?: number | null;
 
   @ApiPropertyOptional({

@@ -385,7 +385,7 @@ describe('/pricing-rules', () => {
       expect(response.body).toEqual({ items: [], page: 1, pageSize: 20, total: 0 });
     });
 
-    it('combines the status, kind, target and segment filters', async () => {
+    it('combines the status, kind, target and segmentCode filters', async () => {
       const otherProductId = await insertProduct(pool, categoryId, { ean: validEan(2) });
       const wanted = await create(percentageRule({ segmentCode: 'loyalty' }));
       await create(percentageRule({ segmentCode: 'pass' }));
@@ -401,7 +401,7 @@ describe('/pricing-rules', () => {
 
       const filtered = await request(server())
         .get(
-          `/pricing-rules?status=draft&kind=percentage&productId=${String(productId)}&segment=loyalty`,
+          `/pricing-rules?status=draft&kind=percentage&productId=${String(productId)}&segmentCode=loyalty`,
         )
         .set('Authorization', as('data_analyst'))
         .expect(200);
@@ -447,6 +447,9 @@ describe('/pricing-rules', () => {
       'status=deleted',
       'kind=bogus',
       'productId=-1',
+      'productId=9007199254740992',
+      'categoryId=32768',
+      'segment=loyalty',
       'activeAt=2026-10-03T18:30:00',
       'unknown=1',
     ])('answers 400 to %s', async (query) => {
@@ -481,6 +484,22 @@ describe('/pricing-rules', () => {
         () => percentageRule({ timeWindows: [{ isoWeekday: 1 }] }),
         'timeWindows.0.startsAt',
       ],
+      ['a name over 120 characters', () => percentageRule({ name: 'n'.repeat(121) }), 'name'],
+      [
+        'a description over 1000 characters',
+        () => percentageRule({ description: 'd'.repeat(1001) }),
+        'description',
+      ],
+      [
+        'a product id beyond the safe integers',
+        () => percentageRule({ productId: 1e19 }),
+        'productId',
+      ],
+      [
+        'a category id beyond a smallint',
+        () => percentageRule({ productId: undefined, categoryId: 32_768 }),
+        'categoryId',
+      ],
     ])('rejects %s on creation', async (_case, body, field) => {
       const response = await request(server())
         .post('/pricing-rules')
@@ -496,6 +515,14 @@ describe('/pricing-rules', () => {
       ['a missing version', { name: 'x' }, 'version'],
       ['a discount field without kind', { version: 1, percentageOff: 5 }, 'percentageOff'],
       ['a null name', { version: 1, name: null }, 'name'],
+      ['a name over 120 characters', { version: 1, name: 'n'.repeat(121) }, 'name'],
+      [
+        'a description over 1000 characters',
+        { version: 1, description: 'd'.repeat(1001) },
+        'description',
+      ],
+      ['a category id beyond a smallint', { version: 1, categoryId: 32_768 }, 'categoryId'],
+      ['a product id beyond the safe integers', { version: 1, productId: 2 ** 53 }, 'productId'],
       [
         'a field of another kind',
         { version: 1, kind: 'percentage', percentageOff: 5, buyQuantity: 2 },
@@ -562,11 +589,6 @@ describe('/pricing-rules', () => {
         'The targeted category does not exist.',
       ],
       ['segment', { segmentCode: 'vip' }, 'The customer segment does not exist.'],
-      [
-        'product id too large for a bigint',
-        { productId: 1e19 },
-        'A number is too large to be stored.',
-      ],
     ])('answers 422 with a readable detail for an unknown %s', async (_case, overrides, detail) => {
       const response = await request(server())
         .post('/pricing-rules')

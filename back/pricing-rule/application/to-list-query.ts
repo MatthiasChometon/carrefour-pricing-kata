@@ -7,7 +7,7 @@ export const toListQuery = (dto: ListPricingRulesQueryDto): PricingRuleQuery => 
   ...(dto.kind !== undefined && { kind: dto.kind }),
   ...(dto.productId !== undefined && { productId: dto.productId }),
   ...(dto.categoryId !== undefined && { categoryId: dto.categoryId }),
-  ...(dto.segment !== undefined && { segmentCode: dto.segment }),
+  ...(dto.segmentCode !== undefined && { segmentCode: dto.segmentCode }),
   ...(dto.activeAt !== undefined && { activeAt: new Date(dto.activeAt) }),
   page: dto.page ?? 1,
   pageSize: dto.pageSize ?? DEFAULT_PAGE_SIZE,

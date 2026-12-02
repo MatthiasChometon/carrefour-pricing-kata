@@ -5,6 +5,7 @@ import { IsInstant } from '../../../shared/application/http/validation/is-instan
 import { PRICING_RULE_KINDS, type PricingRuleKind } from '../../domain/pricing-rule-kind.ts';
 import { PRICING_RULE_STATUSES, type PricingRuleStatus } from '../../domain/pricing-rule-status.ts';
 import { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE } from './pagination.constants.ts';
+import { MAX_CATEGORY_ID, MAX_PRODUCT_ID } from './pricing-rule-validation.constants.ts';
 
 export class ListPricingRulesQueryDto {
   @ApiPropertyOptional({ enum: PRICING_RULE_STATUSES, example: 'active' })
@@ -17,18 +18,28 @@ export class ListPricingRulesQueryDto {
   @IsIn(PRICING_RULE_KINDS)
   readonly kind?: PricingRuleKind;
 
-  @ApiPropertyOptional({ description: 'Rules targeting this product.', example: 12 })
+  @ApiPropertyOptional({
+    description: 'Rules targeting this product.',
+    maximum: MAX_PRODUCT_ID,
+    example: 12,
+  })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
   @IsPositive()
+  @Max(MAX_PRODUCT_ID)
   readonly productId?: number;
 
-  @ApiPropertyOptional({ description: 'Rules targeting this category.', example: 3 })
+  @ApiPropertyOptional({
+    description: 'Rules targeting this category.',
+    maximum: MAX_CATEGORY_ID,
+    example: 3,
+  })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
   @IsPositive()
+  @Max(MAX_CATEGORY_ID)
   readonly categoryId?: number;
 
   @ApiPropertyOptional({
@@ -37,7 +48,7 @@ export class ListPricingRulesQueryDto {
   })
   @IsOptional()
   @IsString()
-  readonly segment?: string;
+  readonly segmentCode?: string;
 
   @ApiPropertyOptional({
     description:
