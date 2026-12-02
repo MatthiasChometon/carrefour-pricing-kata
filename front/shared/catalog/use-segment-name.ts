@@ -2,8 +2,8 @@ import { useTranslations } from 'next-intl';
 import type { CustomerSegment } from './catalog.type';
 
 /**
- * The name of a customer segment in the page language: the three seeded segments are translated,
- * any segment added later shows the API label.
+ * The name of a customer segment in the page language. The three reference segments inserted by
+ * migration 0001 have translations; any segment added later shows the API label, else its code.
  */
 export const useSegmentName = (
   segments: readonly CustomerSegment[],
