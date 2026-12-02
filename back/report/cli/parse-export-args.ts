@@ -1,5 +1,5 @@
 import { parseArgs } from 'node:util';
-import type { ExportRequest } from '../report/domain/export-request.type.ts';
+import type { ExportRequest } from '../domain/export-request.type.ts';
 import { InvalidExportArgumentError } from './invalid-export-argument.error.ts';
 
 const CALENDAR_DAY = /^\d{4}-\d{2}-\d{2}$/;

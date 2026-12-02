@@ -80,8 +80,8 @@ export default defineConfig(
     // only places that create the app are allowed to do so.
     files: [
       'main.ts',
-      'scripts/export-reports.ts',
-      'scripts/generate-openapi.ts',
+      'report/cli/export-reports.ts',
+      'generate-openapi.ts',
       'testing/create-test-app.ts',
     ],
     rules: { '@typescript-eslint/no-unsafe-class-instance-assignment': 'off' },

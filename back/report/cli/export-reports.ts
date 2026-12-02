@@ -1,13 +1,13 @@
 import 'reflect-metadata';
 import { join } from 'node:path';
 import { NestFactory } from '@nestjs/core';
-import { AppModule } from '../app.module.ts';
-import { toExportSummaryResponse } from '../report/application/to-report-response.ts';
-import { ExportRuleDailyStats } from '../report/domain/export-rule-daily-stats.use-case.ts';
-import { DomainError } from '../shared/domain/domain-error.ts';
-import { InvalidConfigError } from '../shared/infrastructure/config/invalid-config.error.ts';
-import { loadConfig } from '../shared/infrastructure/config/load-config.ts';
-import { loadEnvFileIfPresent } from '../shared/infrastructure/config/load-env-file.ts';
+import { AppModule } from '../../app.module.ts';
+import { toExportSummaryResponse } from '../application/to-report-response.ts';
+import { ExportRuleDailyStats } from '../domain/export-rule-daily-stats.use-case.ts';
+import { DomainError } from '../../shared/domain/domain-error.ts';
+import { InvalidConfigError } from '../../shared/infrastructure/config/invalid-config.error.ts';
+import { loadConfig } from '../../shared/infrastructure/config/load-config.ts';
+import { loadEnvFileIfPresent } from '../../shared/infrastructure/config/load-env-file.ts';
 import { InvalidExportArgumentError } from './invalid-export-argument.error.ts';
 import { parseExportArgs } from './parse-export-args.ts';
 
@@ -18,6 +18,9 @@ import { parseExportArgs } from './parse-export-args.ts';
  * `report:export:run` runs the dist already built (what a scheduler calls after the deploy's
  * build). Prints the summary as JSON and exits 1 on a refused period, a bad argument or a missing
  * configuration.
+ *
+ * It sits in `report/cli/`, beside `module.ts`, as a composition root of the slice (it reads the
+ * configuration and boots the app), not in `application/`, which never reaches the infrastructure.
  */
 const exportReports = async (): Promise<void> => {
   loadEnvFileIfPresent(join(process.cwd(), '.env'));
