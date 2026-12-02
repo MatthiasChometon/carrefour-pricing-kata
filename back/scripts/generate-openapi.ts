@@ -28,6 +28,7 @@ const PLACEHOLDER_CONFIG = new AppConfig({
   corsOrigins: [],
   logLevel: 'silent',
   swaggerEnabled: false,
+  rateLimitPerMinute: 100,
 });
 
 const generate = async (): Promise<void> => {

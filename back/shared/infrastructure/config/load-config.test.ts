@@ -23,6 +23,7 @@ describe('loadConfig', () => {
       corsOrigins: ['http://localhost:3000'],
       logLevel: 'info',
       swaggerEnabled: true,
+      rateLimitPerMinute: 100,
     });
   });
 
@@ -36,6 +37,19 @@ describe('loadConfig', () => {
     [{ NODE_ENV: 'development', SWAGGER_ENABLED: 'false' }, false],
   ])('serves Swagger UI outside production unless told otherwise (%o)', (overrides, enabled) => {
     expect(loadConfig({ ...validEnvironment, ...overrides }).values.swaggerEnabled).toBe(enabled);
+  });
+
+  it('lifts the global rate limit for a load-test environment', () => {
+    const config = loadConfig({ ...validEnvironment, RATE_LIMIT_PROFILE: 'load-test' });
+
+    expect(config.values.rateLimitPerMinute).toBe(1_000_000);
+  });
+
+  it('never lifts the rate limit in production', () => {
+    const load = (): unknown =>
+      loadConfig({ ...validEnvironment, NODE_ENV: 'production', RATE_LIMIT_PROFILE: 'load-test' });
+
+    expect(load).toThrow(/- RATE_LIMIT_PROFILE: must be standard in production/);
   });
 
   it('reads the trusted proxy hops and the database timeouts', () => {

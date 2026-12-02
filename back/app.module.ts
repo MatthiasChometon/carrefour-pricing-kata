@@ -34,7 +34,12 @@ export class AppModule {
             pinoHttp: pinoHttpOptions(appConfig.values.logLevel),
           }),
         }),
-        ThrottlerModule.forRoot({ throttlers: [DEFAULT_RATE_LIMIT, ...LOGIN_THROTTLERS] }),
+        ThrottlerModule.forRoot({
+          throttlers: [
+            { ...DEFAULT_RATE_LIMIT, limit: config.values.rateLimitPerMinute },
+            ...LOGIN_THROTTLERS,
+          ],
+        }),
         DatabaseModule,
         ClockModule,
         HealthModule,
