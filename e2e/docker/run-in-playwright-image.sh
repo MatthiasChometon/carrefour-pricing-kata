@@ -8,7 +8,7 @@
 # The repository is mounted at /src and copied into the container (/work) without node_modules,
 # builds or Git data: dependencies and Linux builds never touch the host's checkout, so a local
 # run keeps working afterwards. node_modules live in Docker volumes (fast reinstalls). Only the
-# baselines and the reports are copied back.
+# baselines, the reports and the test results (traces, diffs) are copied back.
 # Postgres is the host's dev container (127.0.0.1:5440), reached through host.docker.internal.
 set -euo pipefail
 
@@ -32,6 +32,7 @@ status=$?
 mkdir -p /src/e2e/specs/__screenshots__
 cp -r e2e/specs/__screenshots__/. /src/e2e/specs/__screenshots__/ 2>/dev/null
 rm -rf /src/e2e/playwright-report && cp -r e2e/playwright-report /src/e2e/ 2>/dev/null
+rm -rf /src/e2e/test-results && cp -r e2e/test-results /src/e2e/ 2>/dev/null
 exit "$status"
 '
 
