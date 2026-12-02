@@ -5,11 +5,13 @@ import { AppConfig } from '../shared/infrastructure/config/app-config.ts';
 import { AuthController } from './application/controller.ts';
 import { JwtGuard } from './application/jwt.guard.ts';
 import { RolesGuard } from './application/roles.guard.ts';
+import { CaptchaVerifier } from './domain/captcha-verifier.ts';
 import { IssueAccessToken } from './domain/issue-access-token.use-case.ts';
 import { PasswordHasher } from './domain/password-hasher.ts';
 import { TokenIssuer } from './domain/token-issuer.ts';
 import { TokenVerifier } from './domain/token-verifier.ts';
 import { UserAccountRepository } from './domain/user-account-repository.ts';
+import { createCaptchaVerifier } from './infrastructure/create-captcha-verifier.ts';
 import { JoseTokenIssuer } from './infrastructure/jose-token-issuer.ts';
 import { JoseTokenVerifier } from './infrastructure/jose-token-verifier.ts';
 import { PgUserAccountRepository } from './infrastructure/pg-user-account-repository.ts';
@@ -29,6 +31,12 @@ import { ScryptPasswordHasher } from './infrastructure/scrypt-password-hasher.ts
     },
     { provide: PasswordHasher, useFactory: (): PasswordHasher => new ScryptPasswordHasher() },
     {
+      provide: CaptchaVerifier,
+      useFactory: (config: AppConfig): CaptchaVerifier =>
+        createCaptchaVerifier(config.values.captcha),
+      inject: [AppConfig],
+    },
+    {
       provide: TokenIssuer,
       useFactory: (config: AppConfig): TokenIssuer =>
         new JoseTokenIssuer(config.values.jwt.secret, config.values.jwt.ttlSeconds),
@@ -43,11 +51,12 @@ import { ScryptPasswordHasher } from './infrastructure/scrypt-password-hasher.ts
     {
       provide: IssueAccessToken,
       useFactory: (
+        captcha: CaptchaVerifier,
         accounts: UserAccountRepository,
         passwords: PasswordHasher,
         tokens: TokenIssuer,
-      ): IssueAccessToken => new IssueAccessToken(accounts, passwords, tokens),
-      inject: [UserAccountRepository, PasswordHasher, TokenIssuer],
+      ): IssueAccessToken => new IssueAccessToken(captcha, accounts, passwords, tokens),
+      inject: [CaptchaVerifier, UserAccountRepository, PasswordHasher, TokenIssuer],
     },
     {
       provide: APP_GUARD,

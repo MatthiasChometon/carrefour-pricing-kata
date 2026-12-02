@@ -11,4 +11,16 @@ export class TokenRequestDto {
   @IsString()
   @Length(1, 128)
   readonly password!: string;
+
+  @ApiProperty({
+    description:
+      'Cloudflare Turnstile response token produced by the sign-in widget, single use, checked ' +
+      'before the credentials.',
+    example: 'XXXX.DUMMY.TOKEN.XXXX',
+    minLength: 1,
+    maxLength: 2048,
+  })
+  @IsString()
+  @Length(1, 2048)
+  readonly captchaToken!: string;
 }
