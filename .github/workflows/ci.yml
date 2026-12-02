@@ -92,7 +92,7 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: front/.next/cache
-          key: next-e2e-${{ hashFiles('pnpm-lock.yaml') }}-${{ hashFiles('front/**/*.ts', 'front/**/*.tsx', 'front/**/*.json', 'front/**/*.css') }}
+          key: next-e2e-${{ hashFiles('pnpm-lock.yaml') }}-${{ hashFiles('front/**/*.ts', 'front/**/*.tsx', 'front/**/*.json', 'front/**/*.css', '!front/node_modules/**', '!front/.next/**') }}
           restore-keys: |
             next-e2e-${{ hashFiles('pnpm-lock.yaml') }}-
       - run: pnpm e2e:build
