@@ -1,4 +1,5 @@
--- 60,000 receipts over 8 stores, opened 08:30-21:00 Paris time, 2026-06-01 -> 2026-11-30.
+-- 60,000 receipts over 8 stores, opened 08:30-21:00 Paris time, 2026-06-01 -> 2026-11-30 as written,
+-- translated to the week of the run by pg_temp.seed_day (see 0001_clear.sql).
 -- June to August has no active promotion: it is the reference period of the uplift report.
 select setseed(0.1201);
 set local max_parallel_workers_per_gather = 0;
@@ -7,7 +8,7 @@ insert into sale (sold_at, segment_code, store_code)
 select sold_at, segment_code, store_code
 from (
   select
-    date_trunc('second', (date '2026-06-01' + floor(day_draw * 183)::int) + time '08:30'
+    date_trunc('second', (pg_temp.seed_day(date '2026-06-01') + floor(day_draw * 183)::int) + time '08:30'
       + time_draw * interval '12 hours 30 minutes') at time zone 'Europe/Paris' as sold_at,
     case
       when segment_draw < 0.55 then 'standard'

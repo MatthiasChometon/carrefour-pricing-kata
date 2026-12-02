@@ -76,7 +76,7 @@ select
   category_id,
   floor((min_cents + (max_cents - min_cents) * ((pack_rank - 1) * 0.14 + random() * 0.3)) / 10)::int
     * 10 + 9,
-  timestamptz '2026-08-01 06:00 Europe/Paris'
+  pg_temp.seed_at('2026-08-01 06:00')
 from (
   select
     '3' || lpad(spec.position::text, 3, '0') || lpad(brand.position::text, 3, '0')
