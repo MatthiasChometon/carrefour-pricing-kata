@@ -424,14 +424,14 @@ flowchart LR
     browser["Browser"] --> front["Front<br/>Next.js on its own host"]
     browser -. "Turnstile widget" .-> ts["Cloudflare Turnstile"]
     front -- "HTTPS" --> cf["Cloudflare<br/>proxy · WAF · rate limit"]
-    cf -- "CF-Connecting-IP<br/>firewall: Cloudflare ranges + BFF egress IPs" --> api["Pricing API<br/>pnpm start, Sentry preloaded"]
+    cf -- "X-Forwarded-For: visitor, BFF<br/>firewall: Cloudflare ranges + BFF egress IPs" --> api["Pricing API<br/>pnpm start, Sentry preloaded"]
     api --> pg[("PostgreSQL<br/>private network")]
     api -- "siteverify, 3 s, fail closed" --> ts
     api -. "unexpected 5xx, scrubbed" .-> sentry["Sentry"]
 ```
 
 - **Cloudflare** terminates TLS and filters at the edge (WAF, rate limiting). The origin firewall accepts only [Cloudflare's IP ranges](https://www.cloudflare.com/ips/) and the BFF's egress IPs, with Authenticated Origin Pulls (mTLS) recommended; PostgreSQL is never exposed.
-- **The API** runs with `TRUST_CF_CONNECTING_IP=true`, `TRUSTED_PROXY_RANGES` set to the BFF's egress addresses and `TRUST_PROXY=0`: only peers inside those ranges are trusted proxies. The visitor IP comes from `CF-Connecting-IP` when the immediate peer is Cloudflare, from `X-Forwarded-For` through the BFF; it keys the throttler and goes to Turnstile.
+- **The API** runs with `TRUST_CF_CONNECTING_IP=true`, `TRUSTED_PROXY_RANGES` set to the BFF's egress addresses and `TRUST_PROXY=0`: only peers inside those ranges are trusted proxies. In this chain (browser → BFF → Cloudflare → API) Cloudflare's `CF-Connecting-IP` names the BFF, a trusted proxy, so the visitor comes from the `X-Forwarded-For` walk; `CF-Connecting-IP` gives the visitor only when the browser reaches Cloudflare directly. The other supported chains are listed in [ADR 0015](adr/0015-sentry-turnstile-cloudflare.md). The visitor IP keys the throttler and goes to Turnstile.
 - **Turnstile** guards `POST /auth/token`, after the throttler and before the credentials.
 - **Sentry** (on when `SENTRY_DSN` is set) receives only unexpected `5xx`, tagged with the problem's `correlationId`, without bodies, cookies, credentials or IPs.
 
