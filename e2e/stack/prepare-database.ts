@@ -4,11 +4,21 @@ import pg from 'pg';
 import { backDirectory } from './paths.ts';
 
 const DATABASE_NAME = /^[a-z_][a-z0-9_]{0,62}$/;
+/** The seed wipes the business tables: only a database named as disposable may be targeted. */
+const DISPOSABLE_SEGMENTS: readonly string[] = ['test', 'e2e'];
+
+const isDisposable = (name: string): boolean =>
+  name.split('_').some((segment) => DISPOSABLE_SEGMENTS.includes(segment));
 
 const databaseNameOf = (url: URL): string => {
   const name = decodeURIComponent(url.pathname.slice(1));
   if (!DATABASE_NAME.test(name)) {
     throw new Error(`Unexpected end-to-end database name: "${name}"`);
+  }
+  if (!isDisposable(name)) {
+    throw new Error(
+      `Refusing to seed "${name}": an end-to-end database name needs a "test" or "e2e" segment.`,
+    );
   }
   return name;
 };

@@ -1,5 +1,6 @@
 import { backDirectory, frontDirectory } from './paths.ts';
 import type { StackSettings } from './stack-settings.ts';
+import { E2E_TURNSTILE_SITE_KEY } from './turnstile-site-key.constants.ts';
 
 /** One process of the stack: a Node.js entry point, where it runs, and when it is ready. */
 export type StackServer = {
@@ -12,29 +13,31 @@ export type StackServer = {
 };
 
 /**
- * The real API, built (`back/dist`), in production mode on the dedicated database. Turnstile is
- * off on both sides: the challenge is a third-party widget, stubbed in the browser.
+ * The real API, built (`back/dist`), on the dedicated database, with NODE_ENV=test: production
+ * refuses TURNSTILE_ENABLED=false. The login then accepts any captcha token, so the run
+ * stays hermetic while the browser stub supplies one (ADR 0020).
  */
 const apiServer = (settings: StackSettings): StackServer => ({
   name: 'api',
   nodeArgs: ['dist/main.js'],
   cwd: backDirectory(),
   env: {
-    NODE_ENV: 'production',
+    NODE_ENV: 'test',
     PORT: String(settings.apiPort),
     DATABASE_URL: settings.databaseUrl,
     JWT_SECRET: settings.jwtSecret,
     CORS_ORIGINS: settings.frontOrigin,
     LOG_LEVEL: 'warn',
     TURNSTILE_ENABLED: 'false',
+    SWAGGER_ENABLED: 'false',
   },
   readyUrl: `${settings.apiOrigin}/health/live`,
 });
 
 /**
- * The production build of the front (`next build`, then `next start`). The server runs with
- * NODE_ENV=test so the production-only start-up rules (captcha required, real Turnstile key)
- * stand down; the compiled bundle is the production one (ADR 0020).
+ * The production front (`next build`, then `next start`) exactly as deployed: NODE_ENV=production,
+ * a non-test Turnstile site key baked in at build time, and the Secure session cookie, which
+ * Chromium keeps on http://127.0.0.1 since loopback is a secure context.
  */
 const frontServer = (settings: StackSettings): StackServer => ({
   name: 'front',
@@ -48,10 +51,11 @@ const frontServer = (settings: StackSettings): StackServer => ({
   ],
   cwd: frontDirectory(),
   env: {
-    NODE_ENV: 'test',
+    NODE_ENV: 'production',
+    // The start-up check reads it again at runtime: same non-test key as the build.
+    NEXT_PUBLIC_TURNSTILE_SITE_KEY: E2E_TURNSTILE_SITE_KEY,
     API_BASE_URL: settings.apiOrigin,
     JWT_SECRET: settings.jwtSecret,
-    CAPTCHA_ENABLED: 'false',
     TRUSTED_PROXY_HOPS: '0',
     NEXT_TELEMETRY_DISABLED: '1',
   },
