@@ -5,6 +5,7 @@ import { readRequestId } from '../request-id/read-request-id.ts';
 import type { ProblemDetails } from './problem-details.type.ts';
 import { STATUS_INTERNAL_SERVER_ERROR, STATUS_UNAUTHORIZED } from './status-codes.constants.ts';
 import { toProblem } from './to-problem.ts';
+import { withoutReservedMembers } from './without-reserved-members.ts';
 import { PROBLEM_CONTENT_TYPE } from './problem-content-type.constants.ts';
 
 /** The kata's "error-handling middleware": every error leaves as RFC 9457 problem+json. */
@@ -16,8 +17,9 @@ export class ProblemDetailsFilter implements ExceptionFilter {
     const http = host.switchToHttp();
     const request = http.getRequest<Request>();
     const response = http.getResponse<Response>();
-    const draft = toProblem(exception);
+    const { extensions, ...draft } = toProblem(exception);
     const problem: ProblemDetails = {
+      ...withoutReservedMembers(extensions),
       type: 'about:blank',
       title: STATUS_CODES[draft.status] ?? 'Error',
       instance: request.path,

@@ -36,6 +36,26 @@ describe('toProblem', () => {
     });
   });
 
+  it('carries the extensions of a domain error that has some', () => {
+    class UnknownThingsError extends DomainError {
+      readonly kind = 'unprocessable';
+      readonly code = 'unknown_things';
+
+      override get extensions(): Readonly<Record<string, unknown>> {
+        return { thingIds: [4, 2] };
+      }
+    }
+
+    const problem = toProblem(new UnknownThingsError('No thing has the id 4, 2.'));
+
+    expect(problem).toEqual({
+      status: 422,
+      detail: 'No thing has the id 4, 2.',
+      code: 'unknown_things',
+      extensions: { thingIds: [4, 2] },
+    });
+  });
+
   it('lists the invalid fields of a rejected request', () => {
     const problem = toProblem(
       new RequestValidationException([{ field: 'email', message: 'email must be an email' }]),

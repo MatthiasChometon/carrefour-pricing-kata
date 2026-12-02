@@ -28,7 +28,7 @@ Each significant choice is recorded as an **Architecture Decision Record** in [`
 **Business goal.** Carrefour's Good Price team runs promotions across thousands of products. _OnePrice_ is the head-office tool where:
 
 - a **pricing manager** creates and maintains promotional pricing rules — percentage off, fixed amount off, buy X get Y (BOGO) — targeted at a product or a whole category, a customer segment, a period and optional time windows (US1);
-- the checkout asks OnePrice for the **final price of a basket** and every line tells which rule applied;
+- the pricing manager **simulates the final price of a basket** in the back office (`POST /quotes`), and every line tells which rule applied;
 - a **data analyst** measures how effective each rule was, straight from SQL views (US2).
 
 **Top quality goals**, in priority order:
@@ -62,12 +62,10 @@ flowchart TB
     manager["👤 <b>Pricing manager</b><br/>Good Price team<br/><i>Creates and tunes promotions</i>"]
     analyst["👤 <b>Data analyst</b><br/>Good Price team<br/><i>Measures rule effectiveness</i>"]
     oneprice["<b>OnePrice</b><br/><i>Software system</i><br/>Manages pricing rules, prices baskets,<br/>reports on promotion effectiveness"]
-    checkout["<b>Checkout systems</b><br/><i>External system</i><br/>Store tills and e-commerce basket"]
     bigquery["<b>BigQuery</b><br/><i>External system, optional</i><br/>Group data warehouse"]
 
-    manager -- "Manages rules<br/>[HTTPS]" --> oneprice
+    manager -- "Manages rules, simulates baskets<br/>[HTTPS]" --> oneprice
     analyst -- "Reads reports<br/>[HTTPS, SQL views]" --> oneprice
-    checkout -- "Asks basket prices<br/>[REST/JSON]" --> oneprice
     oneprice -. "Exports daily reports<br/>(planned)" .-> bigquery
 
     classDef person fill:#08427b,stroke:#052e56,color:#fff
@@ -75,25 +73,25 @@ flowchart TB
     classDef external fill:#999,stroke:#6b6b6b,color:#fff
     class manager,analyst person
     class oneprice system
-    class checkout,bigquery external
+    class bigquery external
 ```
 
-_The checkout and BigQuery are outside the kata's scope: the checkout is simulated by the front-end basket simulator and by the k6 load tests; the BigQuery export is a bonus that would sit behind a domain port of the `report` slice._
+_No checkout calls OnePrice: `POST /quotes` is a back-office simulator that stores nothing and is not a till integration (a real checkout would be a new external system and a new ADR). BigQuery is outside the kata's scope: the BigQuery export is a bonus that would sit behind a domain port of the `report` slice._
 
 ## 4. Solution strategy
 
-| Problem                                               | Strategy                                                                                                | Decision                                               |
-| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| Express is imposed but raw Express gives no structure | NestJS on the Express adapter: modules, DI, guards, pipes, Swagger — Express stays the HTTP engine      | [0002](adr/0002-nestjs-on-express.md)                  |
-| No ORM                                                | Repositories write SQL by hand with `pg`; the schema is the source of truth, guarded by constraints     | [0003](adr/0003-hand-written-sql-no-orm.md)            |
-| Keep business rules independent                       | Vertical slices, each split into domain / application / infrastructure; the domain imports no framework | [0004](adr/0004-vertical-slices-clean-architecture.md) |
-| Money must be exact                                   | Integer cents end to end, rounding happens once, at a documented place                                  | [0005](adr/0005-money-in-integer-cents.md)             |
-| Several rules can match the same line                 | SQL selects the candidates, the domain resolves conflicts with a fixed, tested policy                   | [0006](adr/0006-conflict-resolution-policy.md)         |
-| Schema must evolve safely                             | Versioned plain-SQL migrations, a 100-line runner with checksums and an advisory lock                   | [0007](adr/0007-plain-sql-migrations.md)               |
-| Two roles, a browser front-end                        | JWT with roles; the front is a BFF that keeps the token in an httpOnly cookie                           | [0008](adr/0008-jwt-roles-and-bff.md)                  |
-| Errors must be consistent and useful                  | One global exception filter answering RFC 9457 `application/problem+json`                               | [0009](adr/0009-problem-details-errors.md)             |
-| Accessible, fast back-office UI                       | Next.js App Router + shadcn/ui on Radix primitives + Tailwind CSS                                       | [0010](adr/0010-nextjs-and-shadcn-ui.md)               |
-| Sales must keep pointing at their rule                | Hard-delete only a draft no sale refers to; anything else is archived                                   | [0012](adr/0012-delete-only-unused-drafts.md)          |
+| Problem                                               | Strategy                                                                                                | Decision                                                                                        |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Express is imposed but raw Express gives no structure | NestJS on the Express adapter: modules, DI, guards, pipes, Swagger — Express stays the HTTP engine      | [0002](adr/0002-nestjs-on-express.md)                                                           |
+| No ORM                                                | Repositories write SQL by hand with `pg`; the schema is the source of truth, guarded by constraints     | [0003](adr/0003-hand-written-sql-no-orm.md)                                                     |
+| Keep business rules independent                       | Vertical slices, each split into domain / application / infrastructure; the domain imports no framework | [0004](adr/0004-vertical-slices-clean-architecture.md)                                          |
+| Money must be exact                                   | Integer cents end to end, rounding happens once, at a documented place                                  | [0005](adr/0005-money-in-integer-cents.md)                                                      |
+| Several rules can match the same line                 | SQL selects the candidates, the domain resolves conflicts with a fixed, tested policy                   | [0006](adr/0006-conflict-resolution-policy.md), [0013](adr/0013-quote-rounding-and-stacking.md) |
+| Schema must evolve safely                             | Versioned plain-SQL migrations, a 100-line runner with checksums and an advisory lock                   | [0007](adr/0007-plain-sql-migrations.md)                                                        |
+| Two roles, a browser front-end                        | JWT with roles; the front is a BFF that keeps the token in an httpOnly cookie                           | [0008](adr/0008-jwt-roles-and-bff.md)                                                           |
+| Errors must be consistent and useful                  | One global exception filter answering RFC 9457 `application/problem+json`                               | [0009](adr/0009-problem-details-errors.md)                                                      |
+| Accessible, fast back-office UI                       | Next.js App Router + shadcn/ui on Radix primitives + Tailwind CSS                                       | [0010](adr/0010-nextjs-and-shadcn-ui.md)                                                        |
+| Sales must keep pointing at their rule                | Hard-delete only a draft no sale refers to; anything else is archived                                   | [0012](adr/0012-delete-only-unused-drafts.md)                                                   |
 
 ## 5. Building blocks — C4 levels 2 and 3
 
@@ -104,7 +102,6 @@ _The checkout and BigQuery are outside the kata's scope: the checkout is simulat
 flowchart TB
     manager["👤 Pricing manager"]
     analyst["👤 Data analyst"]
-    checkout["Checkout systems<br/><i>External</i>"]
 
     subgraph oneprice["OnePrice — software system"]
         direction TB
@@ -113,10 +110,9 @@ flowchart TB
         db[("<b>Pricing database</b><br/><i>PostgreSQL 17</i><br/>Rules, products, sales,<br/>audit log, report views")]
     end
 
-    manager -- "Uses [HTTPS]" --> front
+    manager -- "Uses, incl. the basket simulator [HTTPS]" --> front
     analyst -- "Uses [HTTPS]" --> front
     analyst -. "Queries report views<br/>[SQL, read-only role]" .-> db
-    checkout -- "POST /quotes<br/>[REST/JSON + JWT]" --> api
     front -- "Calls [REST/JSON + Bearer JWT],<br/>typed from openapi.json" --> api
     api -- "Reads/writes<br/>[SQL over TCP, pg pool]" --> db
 
@@ -127,7 +123,6 @@ flowchart TB
     class manager,analyst person
     class front,api container
     class db database
-    class checkout external
 ```
 
 ### 5.2 Components of the Pricing API (level 3)
@@ -145,8 +140,8 @@ flowchart LR
             rr["PgPricingRuleRepository"]
         end
         subgraph quote["quote"]
-            qc["QuotesController"]
-            quc["QuoteBasket use case<br/><i>+ conflict resolution</i>"]
+            qc["QuoteController<br/><i>POST /quotes</i>"]
+            quc["QuoteBasket use case<br/><i>+ resolveAppliedRules</i>"]
             qr["PgCandidateRuleFinder"]
         end
         subgraph report["report"]
@@ -268,29 +263,37 @@ sequenceDiagram
 
 If anything fails, the transaction is rolled back, the error travels back as a typed domain error or a PostgreSQL error code, and the global `ProblemDetailsFilter` turns it into `application/problem+json` (§9).
 
-### 6.2 The checkout prices a basket
+### 6.2 A basket is priced (`POST /quotes`)
 
 ```mermaid
 %%{init: {'theme': 'base', 'themeVariables': {'fontSize': '14px', 'primaryColor': '#eef4fb', 'primaryBorderColor': '#438dd5', 'primaryTextColor': '#1f2937', 'secondaryColor': '#f1f5f9', 'tertiaryColor': '#ffffff', 'lineColor': '#64748b', 'clusterBkg': '#f8fafc', 'clusterBorder': '#cbd5e1', 'titleColor': '#0f172a', 'edgeLabelBackground': '#ffffff', 'actorBkg': '#1168bd', 'actorBorder': '#0b4884', 'actorTextColor': '#ffffff', 'actorLineColor': '#94a3b8', 'signalColor': '#334155', 'signalTextColor': '#1f2937', 'labelBoxBkgColor': '#eef4fb', 'labelBoxBorderColor': '#438dd5', 'noteBkgColor': '#fff8e1', 'noteBorderColor': '#e0b84d', 'sequenceNumberColor': '#ffffff'}}}%%
 sequenceDiagram
     autonumber
-    participant C as Checkout
-    participant A as API — QuotesController
+    participant U as Pricing manager or data analyst
+    participant A as API — QuoteController
     participant Q as QuoteBasket (domain)
     participant P as PgCandidateRuleFinder
     participant D as PostgreSQL
 
-    C->>A: POST /quotes {segment, at, lines[ean, qty]}
-    A->>Q: execute(basket)
-    Q->>P: findCandidates(products, segment, at)
-    P->>D: ONE query: active rules matching product OR category,<br/>segment, validity range, Europe/Paris time window
-    D-->>P: candidate rules per line
-    Q->>Q: Per line: compute each discount, resolve conflicts (§7), clamp ≥ 0
-    Q-->>A: Quote (lines, applied rules, totals)
-    A-->>C: 200 {lines[base, discount, final, appliedRules], total}
+    U->>A: POST /quotes {lines[productId, quantity], segmentCode?, at?}
+    A->>A: QuoteRequestDto validation (1..100 lines, quantity 1..999, no repeated productId)
+    A->>Q: execute(toQuoteRequest(body))
+    Q->>Q: segmentCode ?? 'standard', at ?? clock()
+    Q->>P: find({productIds, segmentCode, at})
+    P->>D: ONE query (CANDIDATE_QUERY): segment exists?, products,<br/>active rules on product OR category, segment, ruleInForceAt (Paris windows)
+    D-->>P: one row per product × candidate rule
+    P-->>Q: CandidateSearch {segmentKnown, products[candidates]}
+    alt unknown segment or products
+        Q-->>A: UnknownSegmentError / UnknownProductsError
+        A-->>U: 422 problem+json (unknown_segment / unknown_products, every id listed)
+    else
+        Q->>Q: Per line: priceLine → resolveAppliedRules (§7, ADR 0013)
+        Q-->>A: Quote (lines, applied rules, totals)
+        A-->>U: 200 toQuoteResponse {lines[…, appliedRules], baseTotalCents, discountCents, totalCents, segmentCode, at}
+    end
 ```
 
-One SQL round-trip whatever the basket size (no N+1, checked by a test that counts queries).
+One SQL round-trip whatever the basket size (no N+1, checked by `pg-candidate-rule-finder.int.test.ts`, which counts queries). Nothing is written: the simulator neither stores the quote nor touches the audit trail. Today the route is open to the two back-office roles; a checkout system would get its own JWT role.
 
 ### 6.3 The data analyst reads a report (US2)
 
@@ -315,19 +318,22 @@ The materialized view is refreshed `CONCURRENTLY` by a PL/pgSQL function, so rea
 
 ## 7. Pricing engine
 
-How one basket line gets its price — the heart of the kata's "conflict resolution" bonus. Policy and alternatives are discussed in [ADR-0006](adr/0006-conflict-resolution-policy.md).
+How one basket line gets its price — the heart of the kata's "conflict resolution" bonus. Candidate selection comes from [ADR-0006](adr/0006-conflict-resolution-policy.md); rounding and stacking from [ADR-0013](adr/0013-quote-rounding-and-stacking.md), which supersedes 0006 on those points.
 
 ```mermaid
 %%{init: {'theme': 'base', 'themeVariables': {'fontSize': '14px', 'primaryColor': '#eef4fb', 'primaryBorderColor': '#438dd5', 'primaryTextColor': '#1f2937', 'secondaryColor': '#f1f5f9', 'tertiaryColor': '#ffffff', 'lineColor': '#64748b', 'clusterBkg': '#f8fafc', 'clusterBorder': '#cbd5e1', 'titleColor': '#0f172a', 'edgeLabelBackground': '#ffffff', 'actorBkg': '#1168bd', 'actorBorder': '#0b4884', 'actorTextColor': '#ffffff', 'actorLineColor': '#94a3b8', 'signalColor': '#334155', 'signalTextColor': '#1f2937', 'labelBoxBkgColor': '#eef4fb', 'labelBoxBorderColor': '#438dd5', 'noteBkgColor': '#fff8e1', 'noteBorderColor': '#e0b84d', 'sequenceNumberColor': '#ffffff'}}}%%
 flowchart TD
-    start(["Basket line: product, quantity,<br/>segment, instant"]) --> sql["SQL: candidate rules<br/>status = active<br/>AND target = product OR its category<br/>AND segment is null or matches<br/>AND instant ∈ [valid_from, valid_until)<br/>AND (no window OR window contains local time)"]
-    sql --> any{"Any candidate?"}
-    any -- no --> base["Final = base price × qty"]
-    any -- yes --> compute["Compute each candidate's discount<br/>percentage: round(base × qty × % / 100)<br/>fixed: min(amount × qty, base × qty)<br/>buy X get Y: floor(qty / (X+Y)) × Y × base"]
-    compute --> best["Pick the winner among NON-stackable rules:<br/>1. highest priority<br/>2. biggest discount for the customer<br/>3. lowest id (stable)"]
-    best --> stack["Add every stackable candidate<br/>on top of the winner, by priority"]
-    stack --> clamp["Clamp: total discount ≤ base × qty<br/>(a price is never negative)"]
-    clamp --> result(["Line: base, discount, final,<br/>applied rules in order"])
+    start(["Basket line: product, quantity,<br/>segment, instant"]) --> sql["SQL: candidate rules (ruleInForceAt)<br/>status = active<br/>AND target = product OR its category<br/>AND segment is null or matches<br/>AND instant ∈ [valid_from, valid_until)<br/>AND (no window OR window contains Paris time)"]
+    sql --> compute["discountAmount of each candidate on the whole line<br/>percentage: basis points, half up<br/>fixed: amount × qty, capped<br/>buy X get Y: floor(qty / (X+Y)) × Y × unit price"]
+    compute --> keep["Keep the contenders:<br/>discount > 0"]
+    keep --> any{"Any contender?"}
+    any -- no --> base["Total = base price × qty,<br/>no rule applied"]
+    any -- yes --> rank["Rank contenders: 1. highest priority<br/>2. biggest discount<br/>3. lowest id"]
+    rank --> alone["Outcome per non-stackable contender:<br/>that rule alone"]
+    rank --> chain["One outcome for the stackable contenders:<br/>chained in rank order, each on the amount left<br/>(a rule taking 0 is not listed)"]
+    alone --> choose["Choose the outcome:<br/>1. leader with the highest priority (the override)<br/>2. largest total discount<br/>3. lowest leader id"]
+    chain --> choose
+    choose --> result(["Line: base, discount, total ≥ 0,<br/>applied rules in order"])
     base --> result
 
     classDef io fill:#1168bd,stroke:#0b4884,color:#fff
@@ -336,13 +342,13 @@ flowchart TD
     classDef decision fill:#ffffff,stroke:#1d4ed8,color:#0f172a
     class start,result io
     class sql sql
-    class compute,best,stack,clamp,base dom
+    class compute,keep,rank,alone,chain,choose,base dom
     class any decision
 ```
 
 _Grey runs in PostgreSQL, yellow runs in the domain (pure TypeScript, unit-tested)._
 
-All amounts are integer cents; rounding is half-up and happens per rule, once (see [ADR-0005](adr/0005-money-in-integer-cents.md)). The policy is covered by a table of unit tests — one row per conflict scenario.
+All amounts are integer cents. Each discount is capped at what is left, so a line is never negative without a final clamp. The policy is pinned by two tables of unit tests: `quote/domain/discount-amount.test.ts` (rounding, caps) and `resolve-applied-rules.test.ts` (one row per conflict scenario).
 
 ## 8. Deployment view
 
@@ -462,16 +468,17 @@ flowchart TB
 
 Budgets come from UX research, not from what the code happens to do today; a slower endpoint is a bug that fails CI.
 
-| Scenario                                 | Budget                    | Checked by                           |
-| ---------------------------------------- | ------------------------- | ------------------------------------ |
-| Read endpoint (list, get, report)        | p95 ≤ 300 ms              | k6 thresholds per route              |
-| Write endpoint (create, update, archive) | p95 ≤ 400 ms              | k6 thresholds per route              |
-| Quote of a 50-line basket                | p95 ≤ 300 ms, 1 SQL query | k6 + query-count test                |
-| Main content after navigation            | ≤ 1 s                     | Playwright                           |
-| Largest Contentful Paint                 | ≤ 2.5 s                   | Lighthouse (CPU ×4)                  |
-| Interaction to Next Paint                | ≤ 200 ms                  | Playwright / Lighthouse              |
-| Cumulative Layout Shift                  | ≤ 0.1                     | Lighthouse                           |
-| Accessibility                            | WCAG 2.2 AA               | axe in Playwright + manual checklist |
+| Scenario                                 | Budget                       | Checked by                                           |
+| ---------------------------------------- | ---------------------------- | ---------------------------------------------------- |
+| Read endpoint (list, get, report)        | p95 ≤ 300 ms                 | k6 thresholds per route                              |
+| Write endpoint (create, update, archive) | p95 ≤ 400 ms                 | k6 thresholds per route                              |
+| Quote of a 20-line basket                | median < 100 ms, 1 SQL query | `quote.e2e.test.ts` (time budget) + query-count test |
+| Quote of a 50-line basket under load     | p95 ≤ 300 ms                 | k6 thresholds, added with the load tests (L10)       |
+| Main content after navigation            | ≤ 1 s                        | Playwright                                           |
+| Largest Contentful Paint                 | ≤ 2.5 s                      | Lighthouse (CPU ×4)                                  |
+| Interaction to Next Paint                | ≤ 200 ms                     | Playwright / Lighthouse                              |
+| Cumulative Layout Shift                  | ≤ 0.1                        | Lighthouse                                           |
+| Accessibility                            | WCAG 2.2 AA                  | axe in Playwright + manual checklist                 |
 
 ## 11. Risks and technical debt
 

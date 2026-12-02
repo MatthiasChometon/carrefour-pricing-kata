@@ -1011,6 +1011,92 @@
           "pricing-rules"
         ]
       }
+    },
+    "/quotes": {
+      "post": {
+        "operationId": "QuoteController_quote",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuoteRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Every line with the rules applied to it (ADR 0013), and the basket totals.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuoteResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed body: no line or more than 100, a repeated productId, a quantity out of 1..999.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Requires: pricing_manager, data_analyst.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unknown products, all listed (unknown_products), or unknown segment (unknown_segment).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "quotes"
+        ]
+      }
     }
   },
   "info": {
@@ -1096,6 +1182,17 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/FieldErrorDto"
+            }
+          },
+          "productIds": {
+            "description": "Extension member of `unknown_products`: every requested id that does not exist.",
+            "example": [
+              999998,
+              999999
+            ],
+            "type": "array",
+            "items": {
+              "type": "number"
             }
           }
         },
@@ -2138,6 +2235,188 @@
         },
         "required": [
           "version"
+        ]
+      },
+      "QuoteLineRequestDto": {
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 9007199254740991,
+            "example": 12
+          },
+          "quantity": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 999,
+            "example": 3
+          }
+        },
+        "required": [
+          "productId",
+          "quantity"
+        ]
+      },
+      "QuoteRequestDto": {
+        "type": "object",
+        "properties": {
+          "lines": {
+            "minItems": 1,
+            "maxItems": 100,
+            "description": "One line per product; a productId may appear only once.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QuoteLineRequestDto"
+            }
+          },
+          "segmentCode": {
+            "type": "string",
+            "description": "The customer segment; 422 if it does not exist.",
+            "default": "standard",
+            "maxLength": 30,
+            "example": "loyalty"
+          },
+          "at": {
+            "type": "string",
+            "description": "The instant to price at, with an offset; defaults to now.",
+            "example": "2026-11-13T18:30:00+01:00"
+          }
+        },
+        "required": [
+          "lines"
+        ]
+      },
+      "AppliedRuleResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number",
+            "example": 7
+          },
+          "name": {
+            "type": "string",
+            "example": "Drinks happy hour -20 %"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "percentage",
+              "fixed_amount",
+              "buy_x_get_y"
+            ],
+            "example": "percentage"
+          },
+          "discountCents": {
+            "type": "number",
+            "description": "What this rule took off the line, in cents.",
+            "example": 54
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "discountCents"
+        ]
+      },
+      "QuoteLineResponseDto": {
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "number",
+            "example": 12
+          },
+          "label": {
+            "type": "string",
+            "example": "Sparkling water 1.5 L"
+          },
+          "quantity": {
+            "type": "number",
+            "example": 3
+          },
+          "unitPriceCents": {
+            "type": "number",
+            "description": "Shelf price of one unit, in cents.",
+            "example": 90
+          },
+          "baseTotalCents": {
+            "type": "number",
+            "description": "unitPriceCents × quantity.",
+            "example": 270
+          },
+          "discountCents": {
+            "type": "number",
+            "description": "Sum of the applied rules.",
+            "example": 54
+          },
+          "totalCents": {
+            "type": "number",
+            "description": "baseTotalCents - discountCents, never negative.",
+            "example": 216
+          },
+          "appliedRules": {
+            "description": "In the order they were applied (ADR 0013); empty when no rule applies.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AppliedRuleResponseDto"
+            }
+          }
+        },
+        "required": [
+          "productId",
+          "label",
+          "quantity",
+          "unitPriceCents",
+          "baseTotalCents",
+          "discountCents",
+          "totalCents",
+          "appliedRules"
+        ]
+      },
+      "QuoteResponseDto": {
+        "type": "object",
+        "properties": {
+          "lines": {
+            "description": "In the order of the request.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QuoteLineResponseDto"
+            }
+          },
+          "baseTotalCents": {
+            "type": "number",
+            "description": "Sum of the line base totals.",
+            "example": 1110
+          },
+          "discountCents": {
+            "type": "number",
+            "description": "Sum of the line discounts.",
+            "example": 164
+          },
+          "totalCents": {
+            "type": "number",
+            "description": "Sum of the line totals.",
+            "example": 946
+          },
+          "segmentCode": {
+            "type": "string",
+            "description": "The segment priced for.",
+            "example": "loyalty"
+          },
+          "at": {
+            "type": "string",
+            "description": "The instant priced at, in UTC.",
+            "example": "2026-11-13T17:30:00.000Z"
+          }
+        },
+        "required": [
+          "lines",
+          "baseTotalCents",
+          "discountCents",
+          "totalCents",
+          "segmentCode",
+          "at"
         ]
       }
     }
