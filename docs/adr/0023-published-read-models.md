@@ -21,6 +21,7 @@ A runtime port (call `pricing-rule` to get the rules, then `catalog` to get the 
   - in SQL, the reporting functions and views created by migrations 0009, 0011 and 0012 read `pricing_rule`, `pricing_rule_time_window` and `product`. Those migrations are released history and are never edited; a later migration can redefine the functions over published views.
 
   The code reads will move to published views in a follow-up change. Until then, the tables of `pricing-rule` and `catalog` are private to their owner **except towards `report`**.
+
 - **Plain views, not materialized.** Each is a projection of one table, so PostgreSQL inlines it into the calling query: same plan, same partial indexes, still one round trip. Changing a view is a new migration, like any schema change ([ADR 0007](0007-plain-sql-migrations.md)).
 
 ## Consequences
