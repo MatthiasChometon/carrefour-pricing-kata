@@ -18,9 +18,26 @@ A pricing rule goes through `draft → active → archived` (US1). Pricing manag
 - **The deletion is audited like any other write:** it runs in a transaction that sets `oneprice.actor` to the JWT subject, so the trigger records who deleted the draft and its last state.
 - Time windows go with the rule (`on delete cascade`): they are part of the aggregate.
 
+### What an active rule may still change
+
+Deleting is not the only way to rewrite history: patching what an active rule does would make past discounts point at a rule that no longer explains them. So the same principle (archive, then create) applies to patches:
+
+- **A draft stays fully editable.**
+- **An active rule only accepts `name`, `description`, `priority` and `validUntil`.** These change neither which lines the rule matches nor how much it takes off, and ending a promotion early is a normal need. `validUntil` must stay after `validFrom` and after now (`422 validity_end_past`).
+- **Any other field present in the patch** (`kind` and its values, the target, the segment, `stackable`, `validFrom`, `timeWindows`) answers `409 pricing_rule_frozen`, with a detail saying to archive the rule and create a new one. The check looks at the fields sent, not at whether their value differs.
+- **An archived rule accepts nothing** (`409 archived_rule_immutable`).
+
+### Transitions are versioned too
+
+- **`POST …/activate` and `POST …/archive` require the `version` the client read**, like a patch. A transition based on an older version answers `409 stale_version`, so a manager cannot activate a rule a colleague changed after they reviewed it. The guard is part of the `UPDATE … where version = $n and status = any(…)`.
+- **Activating a rule whose `validUntil` is already past answers `422 pricing_rule_expired`**: it would be active without ever applying. Archiving an expired rule stays allowed.
+- The checks run in this order: transition allowed by the lifecycle (`409 invalid_status_transition`), then version (`409 stale_version`), then expiry (`422 pricing_rule_expired`).
+
 ## Consequences
 
 - History stays consistent: every discount in `sale_line` keeps pointing at an existing rule, and reports never meet a dangling id.
 - Mistakes made in a draft can be cleaned up without polluting the list with archived junk.
 - A draft is not supposed to price anything, so the "used by a sale" case only happens with imported or replayed sales. It is still covered by an integration test and an e2e test.
 - Clients must offer two actions (delete a draft, archive the rest). The `409` detail tells them which one to use.
+- Changing the discount of a running promotion takes two steps (archive, create). In exchange, a rule id always means one discount, which is what the reports rely on.
+- Clients send the version on transitions, as they already do on patches.
