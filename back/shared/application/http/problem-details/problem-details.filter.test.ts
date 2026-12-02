@@ -17,7 +17,9 @@ class HijackingError extends DomainError {
   readonly code = 'hijacking';
 
   override get extensions(): DomainErrorExtensions {
-    return { status: 200, type: 'https://evil.example', errors: [], productIds: [7] };
+    // The type refuses these names; the cast stands for code that slipped past it.
+    const hijacking = { status: 200, type: 'https://evil.example', errors: [], productIds: [7] };
+    return hijacking as unknown as DomainErrorExtensions;
   }
 }
 

@@ -1,6 +1,10 @@
+import type { ReservedErrorMember } from './reserved-error-member.type.ts';
+
 /**
  * Machine-readable facts a business error carries besides its message, such as the ids that
- * caused it. The domain knows nothing of HTTP: the problem-details filter renders them as RFC 9457
- * extension members and drops any name a standard member owns.
+ * caused it. A reserved name is a compile error; the problem-details filter still drops one at
+ * runtime, as a second guard.
  */
-export type DomainErrorExtensions = Readonly<Record<string, unknown>>;
+export type DomainErrorExtensions = Readonly<Record<string, unknown>> & {
+  readonly [K in ReservedErrorMember]?: never;
+};
