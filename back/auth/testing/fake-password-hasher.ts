@@ -1,0 +1,12 @@
+import { PasswordHasher } from '../domain/password-hasher.ts';
+
+/** Readable fake: the hash of `secret` is `hashed:secret`. Records every verification. */
+export class FakePasswordHasher extends PasswordHasher {
+  readonly decoyHash = 'hashed:decoy';
+  readonly verifiedHashes: string[] = [];
+
+  verify(password: string, hash: string): Promise<boolean> {
+    this.verifiedHashes.push(hash);
+    return Promise.resolve(hash === `hashed:${password}`);
+  }
+}
