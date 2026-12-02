@@ -17,29 +17,28 @@ import { ReportPeriodQueryDto } from './report-period-query.dto.ts';
 export class EffectivenessQueryDto extends ReportPeriodQueryDto {
   @ApiPropertyOptional({
     description: 'Only the receipts of this customer segment.',
-    example: 'loyalty',
   })
   @IsOptional()
   @IsString()
   @MaxLength(64)
   readonly segmentCode?: string;
 
-  @ApiPropertyOptional({ enum: PRICING_RULE_KINDS, example: 'percentage' })
+  @ApiPropertyOptional({ enum: PRICING_RULE_KINDS })
   @IsOptional()
   @IsIn(PRICING_RULE_KINDS)
   readonly kind?: PricingRuleKind;
 
-  @ApiPropertyOptional({ enum: EFFECTIVENESS_SORTS, default: 'revenue', example: 'discount' })
+  @ApiPropertyOptional({ enum: EFFECTIVENESS_SORTS, default: 'revenue' })
   @IsOptional()
   @IsIn(EFFECTIVENESS_SORTS)
   readonly sort?: EffectivenessSort;
 
-  @ApiPropertyOptional({ enum: SORT_ORDERS, default: 'desc', example: 'desc' })
+  @ApiPropertyOptional({ enum: SORT_ORDERS, default: 'desc' })
   @IsOptional()
   @IsIn(SORT_ORDERS)
   readonly order?: SortOrder;
 
-  @ApiPropertyOptional({ minimum: 1, default: 1, example: 1 })
+  @ApiPropertyOptional({ minimum: 1, default: 1 })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
@@ -51,7 +50,6 @@ export class EffectivenessQueryDto extends ReportPeriodQueryDto {
     minimum: 1,
     maximum: MAX_REPORT_PAGE_SIZE,
     default: DEFAULT_REPORT_PAGE_SIZE,
-    example: 20,
   })
   @IsOptional()
   @Type(() => Number)

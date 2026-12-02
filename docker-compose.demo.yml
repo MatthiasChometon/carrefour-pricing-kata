@@ -6,6 +6,7 @@
 # This overlay relaxes that for a local run only, through switches that never default on:
 # - API: NODE_ENV=test and TURNSTILE_ENABLED=false (the API only accepts false outside production),
 #   as devops/load/compose.load.yml does. Any non-empty captchaToken is then accepted.
+#   SWAGGER_ENABLED=true serves Swagger UI on /docs, off by default in the production-like stack.
 # - Web: still a production build and server, but built with Cloudflare's always-pass test site key
 #   and NEXT_PUBLIC_ALLOW_TURNSTILE_TEST_KEYS=true, the one switch that lets a production build use
 #   a test key. It is baked into its own image tag, so the production-like image is never reused.
@@ -18,6 +19,7 @@ services:
     environment:
       NODE_ENV: test
       TURNSTILE_ENABLED: 'false'
+      SWAGGER_ENABLED: 'true'
       JWT_SECRET: *demo-jwt-secret
 
   web:

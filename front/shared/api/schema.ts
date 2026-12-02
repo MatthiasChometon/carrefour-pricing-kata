@@ -1281,9 +1281,9 @@ export interface operations {
     CatalogController_products: {
         parameters: {
             query?: {
-                /** @description A part of the label (case-insensitive) or the start of the EAN. */
+                /** @description A part of the label (case-insensitive) or the start of the EAN, e.g. `coffee`. */
                 search?: string;
-                /** @description Comma-separated product ids to keep, at most 100. */
+                /** @description Comma-separated product ids to keep, at most 100, e.g. `12,7`. */
                 ids?: string;
                 limit?: number;
             };
@@ -1443,9 +1443,9 @@ export interface operations {
                 productId?: number;
                 /** @description Rules targeting this category. */
                 categoryId?: number;
-                /** @description Rules restricted to this customer segment. */
+                /** @description Rules restricted to this customer segment, e.g. `loyalty`. */
                 segmentCode?: string;
-                /** @description Only the rules in force at this instant: active, within their validity period and, when they have time windows, within one of them (Europe/Paris). */
+                /** @description Only the rules in force at this instant: active, within their validity period and, when they have time windows, within one of them (Europe/Paris), e.g. `2026-10-03T18:30:00+02:00`. */
                 activeAt?: string;
                 /** @description Sort column; ties are broken by ascending id. */
                 sort?: "priority" | "name" | "validFrom" | "updatedAt";
@@ -2044,7 +2044,7 @@ export interface operations {
     ReportController_ruleEffectiveness: {
         parameters: {
             query?: {
-                /** @description First instant included. Defaults to 30 days before `to`. */
+                /** @description First instant included, e.g. `2026-11-01T00:00:00+01:00`. Defaults to 30 days before `to`. */
                 from?: string;
                 /** @description First instant excluded. Defaults to now. */
                 to?: string;
@@ -2121,7 +2121,7 @@ export interface operations {
     ReportController_top: {
         parameters: {
             query?: {
-                /** @description First instant included. Defaults to 30 days before `to`. */
+                /** @description First instant included, e.g. `2026-11-01T00:00:00+01:00`. Defaults to 30 days before `to`. */
                 from?: string;
                 /** @description First instant excluded. Defaults to now. */
                 to?: string;
@@ -2185,7 +2185,7 @@ export interface operations {
     ReportController_daily: {
         parameters: {
             query?: {
-                /** @description First Paris day included. Defaults to 30 days before `to`. */
+                /** @description First Paris day included, e.g. `2026-11-01`. Defaults to 30 days before `to`. */
                 from?: string;
                 /** @description First Paris day excluded. Defaults to today. */
                 to?: string;
@@ -2257,7 +2257,7 @@ export interface operations {
     ReportController_ruleUplift: {
         parameters: {
             query?: {
-                /** @description First instant included. Defaults to 30 days before `to`. */
+                /** @description First instant included, e.g. `2026-11-01T00:00:00+01:00`. Defaults to 30 days before `to`. */
                 from?: string;
                 /** @description First instant excluded. Defaults to now. */
                 to?: string;
