@@ -129,6 +129,7 @@
       "segment": "Customers",
       "any": "Any",
       "apply": "Apply",
+      "applying": "Applying…",
       "reset": "Reset"
     },
     "columns": {
@@ -405,6 +406,7 @@
       "metric": "Rank top and flop by",
       "any": "All",
       "apply": "Apply",
+      "applying": "Applying…",
       "reset": "Reset"
     },
     "top": {

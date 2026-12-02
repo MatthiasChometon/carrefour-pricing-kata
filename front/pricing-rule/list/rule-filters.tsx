@@ -4,9 +4,9 @@ import type { CustomerSegment } from '@/catalog/catalog.type';
 import { useSegmentName } from '@/catalog/segment-name';
 import { getPathname, Link } from '@/i18n/navigation';
 import { buttonVariants } from '@/shared/ui/button';
-import { Button } from '@/shared/ui/button';
 import { Label } from '@/shared/ui/label';
 import { NativeSelect } from '@/shared/ui/native-select';
+import { PendingSubmitButton } from '@/shared/ui/pending-submit-button';
 import { useKindName } from '../display/use-kind-name';
 import { PRICING_RULE_KINDS, PRICING_RULE_STATUSES } from '../pricing-rule.type';
 import type { RuleListParams } from './rule-list-params';
@@ -69,7 +69,7 @@ export const RuleFilters = ({
         </NativeSelect>
       </div>
       <div className="flex gap-2">
-        <Button type="submit">{t('apply')}</Button>
+        <PendingSubmitButton label={t('apply')} pendingLabel={t('applying')} />
         <Link href="/rules" className={buttonVariants({ variant: 'ghost' })}>
           {t('reset')}
         </Link>

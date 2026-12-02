@@ -129,6 +129,7 @@
       "segment": "Clients",
       "any": "Tous",
       "apply": "Appliquer",
+      "applying": "Application…",
       "reset": "Réinitialiser"
     },
     "columns": {
@@ -405,6 +406,7 @@
       "metric": "Classer le top et le flop par",
       "any": "Tous",
       "apply": "Appliquer",
+      "applying": "Application…",
       "reset": "Réinitialiser"
     },
     "top": {

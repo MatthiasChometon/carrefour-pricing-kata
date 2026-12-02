@@ -5,10 +5,11 @@ import { useSegmentName } from '@/catalog/segment-name';
 import { getPathname, Link } from '@/i18n/navigation';
 import { useKindName } from '@/pricing-rule/display/use-kind-name';
 import { PRICING_RULE_KINDS } from '@/pricing-rule/pricing-rule.type';
-import { Button, buttonVariants } from '@/shared/ui/button';
+import { buttonVariants } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
 import { NativeSelect } from '@/shared/ui/native-select';
+import { PendingSubmitButton } from '@/shared/ui/pending-submit-button';
 import type { ReportParams } from './report-params';
 import { REPORT_METRICS } from './report.type';
 import { useMetricName } from './use-metric-name';
@@ -79,7 +80,7 @@ export const ReportFilters = ({
         </NativeSelect>
       </div>
       <div className="flex gap-2">
-        <Button type="submit">{t('apply')}</Button>
+        <PendingSubmitButton label={t('apply')} pendingLabel={t('applying')} />
         <Link href="/reports" className={buttonVariants({ variant: 'ghost' })}>
           {t('reset')}
         </Link>
