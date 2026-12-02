@@ -28,7 +28,10 @@ export const resolveReference = (
 
 const checkComparable = (period: ReportPeriod, reference: ReportPeriod): void => {
   if (parisLengthOf(reference) !== parisLengthOf(period)) {
-    throw new InvalidReportPeriodError('The reference period must last as long as the period.');
+    throw new InvalidReportPeriodError(
+      'The reference period must span the same number of Paris days (and hours) as the period: ' +
+        'November (30 days) compares with September or June, not with October (31 days).',
+    );
   }
   if (reference.from < period.to && period.from < reference.to) {
     throw new InvalidReportPeriodError('The reference period must not overlap the period.');

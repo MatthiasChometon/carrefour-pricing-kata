@@ -401,6 +401,16 @@ describe('/reports', () => {
       expect(problemOf(response)).toMatchObject({ status: 400, code: 'invalid_report_period' });
     });
 
+    it('explains that a reference month must span the same number of Paris days', async () => {
+      const response = await get('/reports/rules/1/uplift', {
+        ...NOVEMBER,
+        referenceFrom: '2026-10-01T00:00:00+02:00',
+        referenceTo: NOVEMBER.from,
+      }).expect(400);
+
+      expect(problemOf(response).detail).toContain('same number of Paris days');
+    });
+
     it.each(['daily', 'uplift'])(
       'answers 404 to the %s report of an unknown rule',
       async (report) => {

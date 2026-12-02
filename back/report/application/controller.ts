@@ -124,13 +124,13 @@ export class ReportController {
   @ApiOkResponse({
     description:
       'Revenue of the targeted products over the period against a reference period of the ' +
-      'same length. Weak ETag of the body.',
+      'same number of Paris days. Weak ETag of the body.',
     type: RuleUpliftDto,
   })
   @ApiProblemResponses({
     400:
-      `${PERIOD_PROBLEMS} Or a reference period given by one bound only, of another length, ` +
-      'or overlapping the period.',
+      `${PERIOD_PROBLEMS} Or a reference period given by one bound only, spanning another number ` +
+      'of Paris days (November against October), or overlapping the period.',
     404: 'No such rule.',
     429: 'Too many requests.',
   })

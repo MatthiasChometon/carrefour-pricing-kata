@@ -1525,7 +1525,7 @@
             "name": "referenceFrom",
             "required": false,
             "in": "query",
-            "description": "First instant of the reference period. Defaults to `from` minus its length.",
+            "description": "First instant of the reference period. Defaults to `from` minus the same number of Paris days (and hours). The reference must span exactly as many Paris days as the period: a month of 30 days compares with another month of 30 days (November with September), not with October (31 days); a change of time inside either period does not count.",
             "schema": {
               "example": "2026-08-02T00:00:00+02:00",
               "type": "string"
@@ -1554,7 +1554,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Revenue of the targeted products over the period against a reference period of the same length. Weak ETag of the body.",
+            "description": "Revenue of the targeted products over the period against a reference period of the same number of Paris days. Weak ETag of the body.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1564,7 +1564,7 @@
             }
           },
           "400": {
-            "description": "Invalid date, `from` not before `to`, or a period over 366 days. Or a reference period given by one bound only, of another length, or overlapping the period.",
+            "description": "Invalid date, `from` not before `to`, or a period over 366 days. Or a reference period given by one bound only, spanning another number of Paris days (November against October), or overlapping the period.",
             "content": {
               "application/problem+json": {
                 "schema": {
