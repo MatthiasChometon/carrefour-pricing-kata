@@ -242,7 +242,7 @@ sequenceDiagram
     autonumber
     participant M as 👤 Pricing manager
     participant F as Next.js (BFF)
-    participant A as API — RulesController
+    participant A as API — PricingRuleController
     participant U as CreatePricingRule (domain)
     participant R as PgPricingRuleRepository
     participant D as PostgreSQL
@@ -250,20 +250,23 @@ sequenceDiagram
     M->>F: Submits the form
     F->>F: zod validation (same rules as the API)
     F->>A: POST /pricing-rules + Bearer JWT (from httpOnly cookie)
-    A->>A: JwtGuard → RolesGuard(pricing_manager) → ValidationPipe
-    A->>U: execute(command, actor)
-    U->>U: Builds a PricingRule (invariants: target, kind values, period)
-    U->>R: save(rule)
-    R->>D: Transaction: set_config(oneprice.actor), INSERT … RETURNING
-    D-->>D: CHECK constraints + audit trigger writes audit_log
+    A->>A: AppThrottlerGuard → JwtGuard → RolesGuard(pricing_manager)
+    A->>A: DiscriminatedBodyPipe('kind') → CreatePricingRuleDto, @Actor() = JWT subject
+    A->>U: execute(toDefinitionInput(body), actor)
+    U->>U: definePricingRule (invariants: target, kind values, period, windows)
+    U->>R: create(definition, actor)
+    R->>D: inAuditedTransaction: begin, set_config(oneprice.actor)
+    R->>D: INSERT pricing_rule … RETURNING id, INSERT pricing_rule_time_window
+    D-->>D: CHECK and foreign keys + audit_row_change() writes audit_log
+    R->>D: SELECT the rule back (mustFind), commit
     D-->>R: row
     R-->>U: PricingRule
     U-->>A: PricingRule
-    A-->>F: 201 Created + Location
+    A-->>F: 201 Created + Location (toPricingRuleResponse)
     F-->>M: Redirect to the rule, toast announced (aria-live)
 ```
 
-If anything fails, the error travels back as a typed domain error or a PostgreSQL error code, and the global filter turns it into `application/problem+json` (§9).
+If anything fails, the transaction is rolled back, the error travels back as a typed domain error or a PostgreSQL error code, and the global `ProblemDetailsFilter` turns it into `application/problem+json` (§9).
 
 ### 6.2 The checkout prices a basket
 
