@@ -103,6 +103,22 @@ rules), happy-hour time windows, customer segments, an audit trigger on rules an
 windows, SQL functions, a view and a concurrently refreshed materialized view for the reports,
 report ETags, problem+json errors and a committed `openapi.json` checked in CI.
 
+## Edge and observability settings
+
+Set in `back/.env` ([ADR 0015](docs/adr/0015-sentry-turnstile-cloudflare.md)); `back/.env.example` documents every variable.
+
+| Variable                                | Default                              | Purpose                                                                                                         |
+| --------------------------------------- | ------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| `TRUST_PROXY`                           | `0`                                  | Proxy hops in front of the API whose `X-Forwarded-For` is believed                                              |
+| `TRUST_CF_CONNECTING_IP`                | `false`                              | Trust Cloudflare's IP ranges as proxies and take the visitor IP from `CF-Connecting-IP` (needs `TRUST_PROXY=0`) |
+| `CLOUDFLARE_IP_RANGES`                  | committed copy of cloudflare.com/ips | Comma separated CIDRs replacing Cloudflare's published ranges                                                   |
+| `TURNSTILE_ENABLED`                     | `true`                               | Require a Turnstile `captchaToken` on `POST /auth/token`                                                        |
+| `TURNSTILE_SECRET_KEY`                  | Cloudflare's test secret             | Turnstile secret; the example value always passes, production refuses it and `TURNSTILE_ENABLED=false`          |
+| `TURNSTILE_EXPECTED_HOSTNAMES`          | empty (no check)                     | Comma separated hosts the widget may be solved on; the widget's action must be `login`                          |
+| `SENTRY_DSN`                            | empty (off)                          | Report unexpected `5xx` to Sentry; only loaded by `pnpm start` (`node --import`)                                |
+| `SENTRY_ENVIRONMENT` / `SENTRY_RELEASE` | `NODE_ENV` / unset                   | Tags of the Sentry events                                                                                       |
+| `SENTRY_TRACES_SAMPLE_RATE`             | `0.1`                                | Share of requests traced, 0 to 1                                                                                |
+
 ## Demo users
 
 > **Demo only.** These accounts and passwords are public and exist only in the seed, for local
@@ -113,5 +129,6 @@ report ETags, problem+json errors and a committed `openapi.json` checked in CI.
 | `pricing_manager` | `manager@oneprice.example` | `demo-manager-password` |
 | `data_analyst`    | `analyst@oneprice.example` | `demo-analyst-password` |
 
-Get a token with `POST /auth/token` (`{ "email", "password" }`), then send
+Get a token with `POST /auth/token` (`{ "email", "password", "captchaToken" }`; with the Turnstile
+test secret of `back/.env.example` any non-empty `captchaToken` passes), then send
 `Authorization: Bearer <accessToken>`. Another hash for the seed: `pnpm --filter @oneprice/back db:hash-password <password>`.

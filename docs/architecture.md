@@ -417,6 +417,24 @@ flowchart LR
 - Every port is bound to `127.0.0.1`; containers run as a non-root user with a healthcheck; secrets come from `.env` (never committed, never baked into an image).
 - The database uses **separate roles**: the API connects with a role that can read/write business tables; the analyst role can only `SELECT` the report views _(planned, lot L10)_.
 
+### 8.1 Production target, behind Cloudflare ([ADR 0015](adr/0015-sentry-turnstile-cloudflare.md))
+
+```mermaid
+flowchart LR
+    browser["Browser"] --> front["Front<br/>Next.js on its own host"]
+    browser -. "Turnstile widget" .-> ts["Cloudflare Turnstile"]
+    front -- "HTTPS" --> cf["Cloudflare<br/>proxy · WAF · rate limit"]
+    cf -- "CF-Connecting-IP<br/>firewall: Cloudflare ranges only" --> api["Pricing API<br/>pnpm start, Sentry preloaded"]
+    api --> pg[("PostgreSQL<br/>private network")]
+    api -- "siteverify, 3 s, fail closed" --> ts
+    api -. "unexpected 5xx, scrubbed" .-> sentry["Sentry"]
+```
+
+- **Cloudflare** terminates TLS and filters at the edge (WAF, rate limiting). The origin firewall accepts only [Cloudflare's IP ranges](https://www.cloudflare.com/ips/); PostgreSQL is never exposed.
+- **The API** runs with `TRUST_CF_CONNECTING_IP=true` and `TRUST_PROXY=0`: only a peer inside Cloudflare's IP ranges is a trusted proxy, and only then does the visitor IP from `CF-Connecting-IP` key the throttler and go to Turnstile.
+- **Turnstile** guards `POST /auth/token`, after the throttler and before the credentials.
+- **Sentry** (on when `SENTRY_DSN` is set) receives only unexpected `5xx`, tagged with the problem's `correlationId`, without bodies, cookies, credentials or IPs.
+
 ## 9. Cross-cutting concepts
 
 ### Errors — RFC 9457 Problem Details
