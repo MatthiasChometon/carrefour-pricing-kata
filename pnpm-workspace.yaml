@@ -1,6 +1,7 @@
 packages:
   - back
   - front
+  - e2e
 
 allowBuilds:
   '@parcel/watcher': false
