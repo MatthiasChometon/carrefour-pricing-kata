@@ -1,5 +1,5 @@
-import { ReportExportDisabledError } from '../../domain/export/report-export-disabled.error.ts';
-import { ReportExporter } from '../../domain/report-exporter.ts';
+import { ReportExportDisabledError } from '../../domain/exporter/report-export-disabled.error.ts';
+import { ReportExporter } from '../../domain/exporter/report-exporter.ts';
 
 /**
  * Stands in when BigQuery is not configured: the API still starts, and an export says plainly

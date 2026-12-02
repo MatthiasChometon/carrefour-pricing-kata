@@ -6,8 +6,8 @@ import type { Role } from './domain/account/role.ts';
 import { createTestApp } from '../testing/create-test-app.ts';
 import { problemOf } from '../shared/infrastructure/testing/response-body.ts';
 import { createTestPool } from '../shared/infrastructure/testing/test-pool.ts';
-import type { AccessToken } from './domain/token/access-token.type.ts';
-import { TokenIssuer } from './domain/token/token-issuer.ts';
+import type { TokenResponse } from './application/token/token-response.type.ts';
+import { issueTestToken } from './testing/issue-test-token.ts';
 import { type TestUser, clearAppUsers, insertAppUser } from './testing/app-user.builder.ts';
 import {
   TEST_CAPTCHA_TOKEN,
@@ -22,10 +22,7 @@ describe('authentication and authorisation', () => {
   let pool: Pool;
   let analyst: TestUser;
 
-  const tokenFor = async (role: Role): Promise<string> => {
-    const issued = await app.get(TokenIssuer).issue({ id: '1', role });
-    return issued.token;
-  };
+  const tokenFor = (role: Role): Promise<string> => issueTestToken(app, { id: '1', role });
 
   beforeAll(async () => {
     pool = createTestPool();
@@ -58,7 +55,7 @@ describe('authentication and authorisation', () => {
         })
         .expect(200);
 
-      const token = login.body as AccessToken;
+      const token = login.body as TokenResponse;
       expect(token.tokenType).toBe('Bearer');
       expect(token.expiresIn).toBe(900);
       await request(app.getHttpServer())

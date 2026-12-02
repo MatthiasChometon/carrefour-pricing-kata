@@ -1,20 +1,18 @@
 import { addDays, type CalendarDay } from '../../domain/calendar/calendar-day.ts';
-import type { DailyActivityExport } from '../../domain/daily-activity-export.type.ts';
-import type { DailyRuleActivity } from '../../domain/daily-rule-activity.type.ts';
-import { ReportExporter } from '../../domain/report-exporter.ts';
+import type { DailyActivityExport } from '../../domain/exporter/daily-activity-export.type.ts';
+import { ReportExporter } from '../../domain/exporter/report-exporter.ts';
 import type { BigQueryRow } from './table/bigquery-row.type.ts';
-import type { ExportDataset } from './export-dataset.type.ts';
-import { hasApiErrorCode } from './has-api-error-code.ts';
-import { partitionOf } from './partition-of.ts';
+import type { ExportDataset } from './client/export-dataset.type.ts';
+import { ALREADY_EXISTS, NOT_FOUND } from './client/bigquery-api-error-codes.constants.ts';
+import { hasApiErrorCode } from './client/has-api-error-code.ts';
+import { groupByDay } from './loading/group-by-day.ts';
+import { partitionOf } from './loading/partition-of.ts';
 import {
   RULE_DAILY_STATS_FIELDS,
   RULE_DAILY_STATS_TABLE,
 } from './table/rule-daily-stats-table.schema.ts';
 import { toBigQueryRow } from './table/to-bigquery-row.ts';
-import { withNdjsonFile } from './with-ndjson-file.ts';
-
-const NOT_FOUND = 404;
-const ALREADY_EXISTS = 409;
+import { withNdjsonFile } from './loading/with-ndjson-file.ts';
 
 /**
  * Replaces each exported day as one partition: a load job into the partition decorator with
@@ -78,11 +76,3 @@ export class BigQueryReportExporter extends ReportExporter {
     }
   }
 }
-
-const groupByDay = (rows: readonly DailyRuleActivity[]): Map<CalendarDay, DailyRuleActivity[]> => {
-  const byDay = new Map<CalendarDay, DailyRuleActivity[]>();
-  for (const row of rows) {
-    byDay.set(row.day, [...(byDay.get(row.day) ?? []), row]);
-  }
-  return byDay;
-};

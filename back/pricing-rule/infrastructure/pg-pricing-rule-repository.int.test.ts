@@ -6,7 +6,8 @@ import {
   insertSale,
   validEan,
 } from '../../catalog/testing/public.ts';
-import { clearTestData, createTestPool } from '../../shared/infrastructure/testing/test-pool.ts';
+import { createTestPool } from '../../shared/infrastructure/testing/test-pool.ts';
+import { clearTestData } from '../../testing/clear-test-data.ts';
 import type { PricingRuleQuery } from '../domain/listing/pricing-rule-query.type.ts';
 import type { PricingRuleDefinitionInput } from '../domain/rule/definition/pricing-rule-definition-input.type.ts';
 import { PricingRule } from '../domain/rule/pricing-rule.ts';

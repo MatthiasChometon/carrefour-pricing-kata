@@ -1,6 +1,6 @@
 import { Global, Module } from '@nestjs/common';
 import { SentryModule } from '@sentry/nestjs/setup';
-import { ErrorReporter } from '../../application/http/error-reporting/error-reporter.ts';
+import { ErrorReporter } from '../../application/ports/error-reporting/error-reporter.ts';
 import { AppConfig } from '../config/app-config.ts';
 import { NoopErrorReporter } from './noop-error-reporter.ts';
 import { SentryErrorReporter } from './sentry/sentry-error-reporter.ts';

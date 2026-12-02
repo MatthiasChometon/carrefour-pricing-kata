@@ -8,6 +8,7 @@ import { FakePasswordHasher } from '../testing/fake-password-hasher.ts';
 import { FakeTokenIssuer } from '../testing/fake-token-issuer.ts';
 import { InMemoryUserAccountRepository } from '../testing/in-memory-user-account-repository.ts';
 import { buildUserAccount } from '../testing/user-account.builder.ts';
+import { EmailAddress } from './account/email-address.ts';
 import { CaptchaFailedError } from './captcha/captcha-failed.error.ts';
 import { CaptchaUnavailableError } from './captcha/captcha-unavailable.error.ts';
 import { InvalidCredentialsError } from './invalid-credentials.error.ts';
@@ -16,7 +17,7 @@ import type { LoginAttempt } from './login-attempt.type.ts';
 
 const analyst = buildUserAccount({
   id: '7',
-  email: 'analyst@oneprice.test',
+  email: EmailAddress.of('analyst@oneprice.test'),
   passwordHash: 'hashed:s3cret-analyst',
   role: 'data_analyst',
 });
@@ -54,11 +55,7 @@ describe('IssueAccessToken', () => {
 
     const token = await issueAccessToken.execute(attempt());
 
-    expect(token).toEqual({
-      accessToken: 'token-for-7-data_analyst',
-      tokenType: 'Bearer',
-      expiresIn: 900,
-    });
+    expect(token).toEqual({ token: 'token-for-7-data_analyst', expiresInSeconds: 900 });
   });
 
   it('finds the account whatever the case and surrounding spaces of the email', async () => {

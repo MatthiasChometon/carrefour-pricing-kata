@@ -7,7 +7,8 @@ import type { Role } from '../auth/public.ts';
 import { insertCategory, insertProduct, insertSale, validEan } from '../catalog/testing/public.ts';
 import { createTestApp } from '../testing/create-test-app.ts';
 import { problemOf } from '../shared/infrastructure/testing/response-body.ts';
-import { clearTestData, createTestPool } from '../shared/infrastructure/testing/test-pool.ts';
+import { createTestPool } from '../shared/infrastructure/testing/test-pool.ts';
+import { clearTestData } from '../testing/clear-test-data.ts';
 import { readPricingRuleAudit } from './testing/audit-log.reader.ts';
 import { insertSaleLineUsingRule } from './testing/sale-line.builder.ts';
 

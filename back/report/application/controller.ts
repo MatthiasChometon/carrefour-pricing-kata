@@ -16,7 +16,7 @@ import { ApiIdParam } from '../../shared/application/http/openapi/api-id-param.d
 import { ApiProblemResponses } from '../../shared/application/http/openapi/api-problem-responses.decorator.ts';
 import { IdParam } from '../../shared/application/http/validation/id-param/id-param.decorator.ts';
 import { ExportRuleDailyStats } from '../domain/export/export-rule-daily-stats.use-case.ts';
-import { RefreshRuleDailyStats } from '../domain/daily-stats/refresh-rule-daily-stats.use-case.ts';
+import { RefreshRuleDailyStats } from '../domain/refresh/refresh-rule-daily-stats.use-case.ts';
 import { ReportRuleDailyStats } from '../domain/daily-stats/report-rule-daily-stats.use-case.ts';
 import { ReportRuleEffectiveness } from '../domain/effectiveness/report-rule-effectiveness.use-case.ts';
 import { ReportRuleUplift } from '../domain/uplift/report-rule-uplift.use-case.ts';
@@ -32,6 +32,12 @@ import { RuleUpliftDto } from './dto/uplift/rule-uplift.dto.ts';
 import { TopRulesQueryDto } from './dto/ranking/top-rules-query.dto.ts';
 import { TopRulesDto } from './dto/ranking/top-rules.dto.ts';
 import { UpliftQueryDto } from './dto/uplift/uplift-query.dto.ts';
+import {
+  DAILY_STATS_PROBLEMS,
+  EXPORT_PROBLEMS,
+  PERIOD_PROBLEMS,
+  TOP_RULES_PROBLEMS,
+} from './openapi/report-problems.constants.ts';
 import { ExportRateLimitGuard } from './rate-limit/export-rate-limit.guard.ts';
 import { RefreshRateLimitGuard } from './rate-limit/refresh-rate-limit.guard.ts';
 import { ReportCacheHeaders } from './caching/report-cache-headers.decorator.ts';
@@ -56,8 +62,6 @@ import {
   toRuleUpliftResponse,
   toTopRulesResponse,
 } from './to-report-response.ts';
-
-const PERIOD_PROBLEMS = 'Invalid date, `from` not before `to`, or a period over 366 days.';
 
 /**
  * US2, read-only: how effective the pricing rules are. Periods are half-open and at most 366
@@ -105,7 +109,7 @@ export class ReportController {
     type: TopRulesDto,
   })
   @ApiProblemResponses({
-    400: `${PERIOD_PROBLEMS} Or an unknown metric, or a limit out of 1..50.`,
+    400: TOP_RULES_PROBLEMS,
     429: 'Too many requests.',
   })
   async top(@Query() query: TopRulesQueryDto): Promise<TopRulesResponse> {
@@ -123,7 +127,7 @@ export class ReportController {
     type: RuleDailyStatsDto,
   })
   @ApiProblemResponses({
-    400: 'Invalid id or date, `from` not before `to`, or more than 366 days.',
+    400: DAILY_STATS_PROBLEMS,
     404: 'No such rule.',
     429: 'Too many requests.',
   })
@@ -190,7 +194,7 @@ export class ReportController {
     type: ExportSummaryDto,
   })
   @ApiProblemResponses({
-    400: 'Invalid date, `from` not before `to`, or more than 31 days.',
+    400: EXPORT_PROBLEMS,
     403: 'Only a pricing manager exports.',
     409:
       'A day the daily statistics do not cover in full yet (export_period_not_closed): refresh ' +

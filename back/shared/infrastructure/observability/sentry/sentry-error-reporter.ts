@@ -1,6 +1,6 @@
 import * as Sentry from '@sentry/nestjs';
-import type { ErrorReportContext } from '../../../application/http/error-reporting/error-report-context.type.ts';
-import { ErrorReporter } from '../../../application/http/error-reporting/error-reporter.ts';
+import type { ErrorReportContext } from '../../../application/ports/error-reporting/error-report-context.type.ts';
+import { ErrorReporter } from '../../../application/ports/error-reporting/error-reporter.ts';
 
 /** The slice of the Sentry SDK the reporter needs, swapped for a spy in tests. */
 export type CaptureException = (

@@ -1,6 +1,6 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { IsOptional } from 'class-validator';
-import { IsCalendarDay } from '../is-calendar-day.decorator.ts';
+import { IsCalendarDay } from '../../../../shared/application/http/validation/is-calendar-day.decorator.ts';
 
 /** Closed Paris days to export, at most 31; by default the last closed day. */
 export class ExportRequestDto {

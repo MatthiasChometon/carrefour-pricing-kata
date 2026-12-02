@@ -1,6 +1,6 @@
 import * as Sentry from '@sentry/nestjs';
 import { join } from 'node:path';
-import { loadConfig } from './shared/infrastructure/config/loading/load-config.ts';
+import { loadAppConfig } from './shared/infrastructure/config/loading/load-app-config.ts';
 import { loadEnvFileIfPresent } from './shared/infrastructure/config/loading/load-env-file.ts';
 import { buildSentryOptions } from './shared/infrastructure/observability/sentry/sentry-options.ts';
 
@@ -19,9 +19,9 @@ const initSentry = (): void => {
   }
 };
 
-const tryLoadConfig = (): ReturnType<typeof loadConfig> | undefined => {
+const tryLoadConfig = (): ReturnType<typeof loadAppConfig> | undefined => {
   try {
-    return loadConfig(process.env);
+    return loadAppConfig(process.env);
   } catch {
     return undefined;
   }

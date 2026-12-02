@@ -17,7 +17,7 @@ A runtime port (call `pricing-rule` to get the rules, then `catalog` to get the 
   - `catalog_product` and `catalog_customer_segment`, owned by `catalog`.
 - **The view is the contract.** The `quote` candidate query reads only these four views. The "in force at an instant" predicate it splices in is `offerInForceAt`, published by `pricing-rule` in its `public.ts`, and it too reads only `pricing_rule_offer` and `pricing_rule_offer_window`; the slice keeps `ruleInForceAt`, the same predicate over its own tables, for its rule list. A `comment on view` names the owner of each view.
 - **A named, temporary exception: `report`.** It still reads tables of other slices directly, and this ADR does not change it (another change is reworking `report` at the same time):
-  - in code, `PgRuleReportReader.ruleExists` (`report/infrastructure/pg-rule-report-reader.ts`) and `RULE_STATS_SQL` (`report/infrastructure/rule-stats.sql.ts`) read `pricing_rule`, and `PgRuleReportReader.segmentExists` reads `customer_segment`;
+  - in code, `PgReportedRuleDirectory.ruleExists` (`report/infrastructure/directory/pg-reported-rule-directory.ts`) and `RULE_STATS_SQL` (`report/infrastructure/reading/rule-stats.sql.ts`) read `pricing_rule`, and `PgReportedRuleDirectory.segmentExists` reads `customer_segment`;
   - in SQL, the reporting functions and views created by migrations 0009, 0011 and 0012 read `pricing_rule`, `pricing_rule_time_window` and `product`. Those migrations are released history and are never edited; a later migration can redefine the functions over published views.
 
   The code reads will move to published views in a follow-up change. Until then, the tables of `pricing-rule` and `catalog` are private to their owner **except towards `report`**.

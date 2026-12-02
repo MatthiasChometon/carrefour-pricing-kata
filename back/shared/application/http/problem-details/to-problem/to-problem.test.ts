@@ -7,8 +7,10 @@ import { ThrottlerException } from '@nestjs/throttler';
 import { describe, expect, it } from 'vitest';
 import { DomainError } from '../../../../domain/domain-error.ts';
 import { RequestValidationException } from '../../validation/request-validation.exception.ts';
+import { ConstraintProblems } from '../constraint-problems/constraint-problems.ts';
 import { INTERNAL_ERROR_DETAIL } from './internal-error.constants.ts';
-import { toProblem } from './to-problem.ts';
+import type { ProblemDraft } from '../problem-document/problem-details.type.ts';
+import { toProblem as mapToProblem } from './to-problem.ts';
 
 class RuleAlreadyArchivedError extends DomainError {
   readonly kind = 'conflict';
@@ -24,6 +26,27 @@ const postgresError = (code: string, constraint?: string): Error =>
       constraint,
     },
   );
+
+/** Constraints as a slice would register them: shared names none of its own. */
+const constraints = new ConstraintProblems();
+constraints.register({
+  product_ean_uq: { detail: 'A product with this EAN already exists.' },
+  pricing_rule_period_ck: { detail: 'The end of the validity period must be after its start.' },
+  pricing_rule_product_fk: {
+    detail: 'The targeted product does not exist.',
+    code: 'unknown_product',
+  },
+  pricing_rule_category_fk: {
+    detail: 'The targeted category does not exist.',
+    code: 'unknown_category',
+  },
+  pricing_rule_segment_fk: {
+    detail: 'The customer segment does not exist.',
+    code: 'unknown_segment',
+  },
+});
+
+const toProblem = (exception: unknown): ProblemDraft => mapToProblem(exception, constraints);
 
 describe('toProblem', () => {
   it('maps a domain error to the status of its kind, keeping its message and code', () => {

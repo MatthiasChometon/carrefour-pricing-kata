@@ -26,4 +26,5 @@ Each file records one significant decision in the format popularised by Michael 
 | [0021](0021-slice-public-entry-points.md)              | Slices meet through public entry points, shared stays technical    | Accepted                                                            |
 | [0022](0022-object-oriented-domain-model.md)           | An object-oriented domain model, events published after the commit | Accepted                                                            |
 | [0023](0023-published-read-models.md)                  | Slices read each other through published read models               | Accepted                                                            |
+| [0024](0024-back-architecture-fixes.md)                | Slices own their config, constraint problems, tests and vocabulary | Accepted                                                            |
 | [0025](0025-front-feature-boundaries.md)               | Front features import only shared, checked by ESLint               | Accepted                                                            |

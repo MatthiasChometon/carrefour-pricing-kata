@@ -7,7 +7,8 @@ import { ROLES, type Role } from '../auth/public.ts';
 import { insertCategory, insertProduct, validEan } from './testing/catalog.builder.ts';
 import { createTestApp } from '../testing/create-test-app.ts';
 import { problemOf } from '../shared/infrastructure/testing/response-body.ts';
-import { clearTestData, createTestPool } from '../shared/infrastructure/testing/test-pool.ts';
+import { createTestPool } from '../shared/infrastructure/testing/test-pool.ts';
+import { clearTestData } from '../testing/clear-test-data.ts';
 
 const PROBLEM_JSON = /^application\/problem\+json/;
 const ROUTES = ['/products', '/categories', '/customer-segments'];

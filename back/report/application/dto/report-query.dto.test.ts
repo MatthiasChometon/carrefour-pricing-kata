@@ -1,7 +1,7 @@
 import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
 import { describe, expect, it } from 'vitest';
-import { EFFECTIVENESS_SORTS } from '../../domain/effectiveness/effectiveness-sort.ts';
+import { EFFECTIVENESS_SORTS } from '../../domain/effectiveness/ordering/effectiveness-sort.ts';
 import { DailyStatsQueryDto } from './daily-stats/daily-stats-query.dto.ts';
 import { EffectivenessQueryDto } from './effectiveness/effectiveness-query.dto.ts';
 import { TopRulesQueryDto } from './ranking/top-rules-query.dto.ts';

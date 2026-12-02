@@ -3,7 +3,8 @@ import type { JobLoadMetadata, TableMetadata } from '@google-cloud/bigquery';
 import { describe, expect, it } from 'vitest';
 import { buildDailyRuleActivity } from '../../testing/daily-rule-activity.builder.ts';
 import { BigQueryReportExporter } from './bigquery-report-exporter.ts';
-import type { ExportDataset, ExportTable } from './export-dataset.type.ts';
+import type { ExportDataset } from './client/export-dataset.type.ts';
+import type { ExportTable } from './client/export-table.type.ts';
 
 type Call =
   | { kind: 'create'; id: string; options: TableMetadata }

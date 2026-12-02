@@ -151,7 +151,7 @@ flowchart LR
         subgraph report["report"]
             rpc["ReportController<br/><i>GET /reports/rules/…,<br/>POST /reports/refresh, /reports/exports</i>"]
             rpuc["Report use cases<br/><i>effectiveness, top, daily,<br/>uplift, refresh</i>"]
-            rpr["PgRuleReportReader<br/><i>SQL functions, view,<br/>materialized view</i>"]
+            rpr["PgRuleReportReader, PgReportedRuleDirectory,<br/>PgDailyStatsRefresher<br/><i>SQL functions, view,<br/>materialized view</i>"]
         end
         subgraph auth["auth"]
             ac["AuthController<br/><i>POST /auth/token</i>"]
@@ -163,6 +163,7 @@ flowchart LR
             pool["pg Pool + migration runner"]
             config["Validated config"]
             kernel["DomainError, Clock, DomainEvent,<br/>@Public, @Actor"]
+            sqlw["SqlWhereBuilder,<br/>constraint problem registry"]
         end
     end
     db[("PostgreSQL")]
@@ -175,7 +176,6 @@ flowchart LR
     rpr --> pool
     pool --> db
     qr -. "offerInForceAt" .-> rpub
-    rpc -. "rule kinds" .-> rpub
     rc & qc & rpc -. "@Roles" .-> apub
 
     classDef app fill:#dbeafe,stroke:#1d4ed8,color:#0f172a
@@ -184,7 +184,7 @@ flowchart LR
     classDef database fill:#438dd5,stroke:#2e6295,color:#fff
     class rc,qc,rpc,ac,guard,filter,apub app
     class ruc,quc,rpuc,kernel dom
-    class rr,qr,rpr,pool,config,rpub infra
+    class rr,qr,rpr,pool,config,rpub,sqlw infra
     class db database
 ```
 
@@ -194,12 +194,14 @@ _Colours match the layers of §5.3: **blue** = application (HTTP edge), **yellow
 | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `pricing-rule` | US1 — lifecycle of a rule (draft → active → archived), validation, versioning                                                                                                | `GET/POST /pricing-rules`, `GET/PATCH/DELETE /pricing-rules/:id` (delete: unused drafts only, [ADR 0012](adr/0012-delete-only-unused-drafts.md)), `POST /pricing-rules/:id/activate`, `POST /pricing-rules/:id/archive` |
 | `quote`        | Price a basket for a segment at an instant, explain which rules applied                                                                                                      | `POST /quotes`                                                                                                                                                                                                          |
-| `report`       | US2 — effectiveness per rule, top/flop, daily trend, uplift; read-only                                                                                                       | `GET /reports/rules/effectiveness`, `GET /reports/rules/top`, `GET /reports/rules/:id/daily`, `GET /reports/rules/:id/uplift`, `POST /reports/refresh`, `POST /reports/exports` (pricing manager)                       |
+| `report`       | US2 — effectiveness per rule, top/flop, daily trend, uplift; read-only; publishes its own rule kinds and statuses                                                            | `GET /reports/rules/effectiveness`, `GET /reports/rules/top`, `GET /reports/rules/:id/daily`, `GET /reports/rules/:id/uplift`, `POST /reports/refresh`, `POST /reports/exports` (pricing manager)                       |
 | `auth`         | Issue JWTs, guard every route by role                                                                                                                                        | `POST /auth/token`                                                                                                                                                                                                      |
-| `health`       | Liveness and readiness probes                                                                                                                                                | `GET /health/live`, `GET /health/ready`                                                                                                                                                                                 |
-| `shared`       | Technical and cross-cutting only: DB pool, migrations, config, clock, `DomainError`, HTTP edge (problem details, validation, client IP), observability, test harness helpers | —                                                                                                                                                                                                                       |
+| `health`       | Liveness and readiness probes (`CheckReadiness` use case)                                                                                                                    | `GET /health/live`, `GET /health/ready`                                                                                                                                                                                 |
+| `shared`       | Technical and cross-cutting only: DB pool, migrations, SQL `WHERE` builder, clock, `DomainError`, HTTP edge (problem details, validation, client IP), observability, testing | —                                                                                                                                                                                                                       |
 
-**What goes in `shared`.** Only technical, cross-cutting code that knows no business concept: a slice may import `shared`, `shared` imports no slice (nor `app.module.ts`), and business code found in `shared` is the sign of a leaking boundary. A concept used by several slices stays in the slice that owns it and is published through that slice's **public entry point**, `<slice>/public.ts` (`<slice>/testing/public.ts` for test builders): `offerInForceAt` (which rule is in force at an instant, over the published views) and the rule kinds belong to `pricing-rule`, the roles and `@Roles` to `auth`. A slice never imports another slice's internals. Both rules are ESLint errors ([ADR 0021](adr/0021-slice-public-entry-points.md)). The composition roots, `app.module.ts`, `main.ts`, `generate-openapi.ts` and the app-wide test harness in `back/testing/`, sit outside the slices and may import any of them.
+**What goes in `shared`.** Only technical, cross-cutting code that knows no business concept: a slice may import `shared`, `shared` imports no slice (nor `app.module.ts`), and business code found in `shared` is the sign of a leaking boundary. A concept used by several slices stays in the slice that owns it and is published through that slice's **public entry point**, `<slice>/public.ts` (`<slice>/testing/public.ts` for test builders): `offerInForceAt` (which rule is in force at an instant, over the published views) and the rule kinds belong to `pricing-rule`, the roles and `@Roles` to `auth`. A slice never imports another slice's internals. Both rules are ESLint errors ([ADR 0021](adr/0021-slice-public-entry-points.md)). The composition roots, `app.module.ts`, `main.ts`, `generate-openapi.ts`, `back/config/` and the app-wide test harness in `back/testing/`, sit outside the slices and may import any of them.
+
+**What a slice registers.** `shared` offers mechanisms, the slices fill them in ([ADR 0024](adr/0024-back-architecture-fixes.md)): each slice module registers the problem codes of its own database constraints, owns its section of the configuration (composed and validated at once by `back/config/loadConfig`) and lists its tables in `testing/public.ts` for `clearTestData`. `report` keeps its own words for the reported rules (`REPORTED_RULE_KINDS`, `REPORTED_RULE_STATUSES`), checked against `pricing-rule/public.ts` by a contract test, so the report API does not follow the pricing-rule model.
 
 ### 5.3 Inside a slice — the dependency rule (level 4)
 
@@ -296,7 +298,7 @@ flowchart LR
 
     rule -- "published views pricing_rule_offer, pricing_rule_offer_window<br/>+ offerInForceAt (public.ts)" --> quote
     catalog -- "published views catalog_product,<br/>catalog_customer_segment" --> quote
-    rule -- "rule kinds (public.ts)" --> report
+    rule -. "rule kinds (public.ts, contract test only)" .-> report
     rule -. "tables pricing_rule, pricing_rule_time_window<br/>(temporary exception)" .-> report
     catalog -. "tables product, customer_segment<br/>(temporary exception)" .-> report
     auth -- "@Roles (public.ts)" --> rule & quote & report
@@ -550,7 +552,7 @@ sequenceDiagram
     participant Pm as 👤 Pricing manager
     participant A as API — ReportController
     participant U as Report use cases
-    participant R as PgRuleReportReader
+    participant R as Report adapters<br/>(reader, directory, refresher)
     participant D as PostgreSQL
 
     rect rgb(238, 244, 251)
@@ -558,7 +560,7 @@ sequenceDiagram
     An->>A: GET /reports/rules/effectiveness?from&to&sort&page (Bearer JWT)
     A->>A: JwtGuard + RolesGuard (pricing_manager, data_analyst)<br/>ValidationPipe: instants, sort/order/kind whitelists, page bounds
     A->>U: ReportRuleEffectiveness.execute(request)
-    U->>U: resolvePeriod: default last 30 days (Clock),<br/>half-open, from < to, at most 366 days
+    U->>U: resolvePeriod: default last 30 days (Clock),<br/>half-open, from < to, at most 366 days;<br/>default sort, order and page
     U->>R: effectiveness(period, filters, sort, page)
     R->>D: rule_effectiveness($from, $to, $segment)<br/>+ count(*) and the page in one statement
     D-->>R: total + rows (bigint/numeric as strings)
@@ -571,7 +573,7 @@ sequenceDiagram
     Note over An,D: Daily trend, read from the materialized view
     An->>A: GET /reports/rules/:id/daily?from&to (Paris days)
     A->>U: ReportRuleDailyStats.execute
-    U->>R: ruleExists(id) → 404 pricing_rule_not_found if not
+    U->>R: directory.ruleExists(id) → 404 pricing_rule_not_found if not
     U->>R: dailyStats(id, from, to)
     R->>D: generate_series(days) ⟕ rule_daily_stats_mv<br/>× materialized_view_refresh
     D-->>R: one row per day (zeros included) + refreshed_at
@@ -582,7 +584,7 @@ sequenceDiagram
     Note over Pm,D: Refresh (nightly job in production)
     Pm->>A: POST /reports/refresh (pricing_manager only, 2 per minute)
     A->>U: RefreshRuleDailyStats.execute
-    U->>R: refreshDailyStats()
+    U->>R: refresher.refresh()
     R->>D: select refresh_rule_daily_stats()
     D->>D: refresh materialized view concurrently<br/>(readers keep the previous content)<br/>upsert materialized_view_refresh
     D-->>R: refreshed_at
@@ -601,16 +603,16 @@ sequenceDiagram
     participant S as Scheduler or pricing manager
     participant A as POST /reports/exports<br/>or pnpm report:export
     participant U as ExportRuleDailyStats
-    participant R as PgRuleReportReader
+    participant R as PgDailyStatsRefresher<br/>+ PgRuleReportReader
     participant X as ReportExporter
     participant B as BigQuery
 
     S->>A: {from?, to?} (Paris days, at most 31)
     A->>U: execute(request)
-    U->>R: dailyStatsClosedUntil()
+    U->>R: refresher.closedUntil()
     R-->>U: Paris day of refreshed_at − 15 min
     U->>U: to defaults to it, from to the day before;<br/>to after it → 409 export_period_not_closed
-    U->>R: dailyActivity(from, to)
+    U->>R: reader.dailyActivity(from, to)
     R-->>U: rows of rule_daily_stats_mv (day, rule, segment)
     U->>X: replaceDays({from, to, rows, exportedAt})
     X->>B: create the table if missing<br/>(partitioned by sales_day, clustered by pricing_rule_id)

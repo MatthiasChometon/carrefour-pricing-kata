@@ -1,5 +1,10 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { PRICING_RULE_KINDS, PRICING_RULE_STATUSES } from '../../../../pricing-rule/public.ts';
+import {
+  REPORTED_RULE_KINDS,
+  REPORTED_RULE_STATUSES,
+  type ReportedRuleKind,
+  type ReportedRuleStatus,
+} from '../../../domain/directory/reported-rule-vocabulary.ts';
 
 /** What one rule did over the period; money in integer cents. */
 export class RuleEffectivenessDto {
@@ -9,15 +14,15 @@ export class RuleEffectivenessDto {
   @ApiProperty({ example: 'Café : -10 % pour tous' })
   readonly name!: string;
 
-  @ApiProperty({ enum: PRICING_RULE_KINDS, example: 'percentage' })
-  readonly kind!: string;
+  @ApiProperty({ enum: REPORTED_RULE_KINDS, example: 'percentage' })
+  readonly kind!: ReportedRuleKind;
 
   @ApiProperty({
-    enum: PRICING_RULE_STATUSES.filter((status) => status !== 'draft'),
+    enum: REPORTED_RULE_STATUSES,
     description: 'A draft never applied to a sale, so it is never reported.',
     example: 'active',
   })
-  readonly status!: string;
+  readonly status!: ReportedRuleStatus;
 
   @ApiProperty({ type: String, nullable: true, example: null })
   readonly segmentCode!: string | null;

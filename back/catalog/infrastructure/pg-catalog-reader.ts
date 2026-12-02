@@ -4,7 +4,12 @@ import type { CatalogProduct } from '../domain/catalog-product.type.ts';
 import { CatalogReader } from '../domain/catalog-reader.ts';
 import type { CustomerSegment } from '../domain/customer-segment.type.ts';
 import type { ProductSearch } from '../domain/product-search.type.ts';
-import type { ProductRow } from './product-row.type.ts';
+import type { CategoryRow } from './rows/category-row.type.ts';
+import type { CustomerSegmentRow } from './rows/customer-segment-row.type.ts';
+import type { ProductRow } from './rows/product-row.type.ts';
+import { toCatalogCategory } from './rows/to-catalog-category.ts';
+import { toCatalogProduct } from './rows/to-catalog-product.ts';
+import { toCustomerSegment } from './rows/to-customer-segment.ts';
 import { toProductSearchFilters } from './product-search-filters.ts';
 
 /**
@@ -26,26 +31,20 @@ export class PgCatalogReader extends CatalogReader {
        limit $${String(values.length + 1)}`,
       [...values, search.limit],
     );
-    return rows.map((row) => ({
-      id: Number(row.id),
-      ean: row.ean,
-      label: row.label,
-      categoryId: row.category_id,
-      basePriceCents: row.base_price_cents,
-    }));
+    return rows.map(toCatalogProduct);
   }
 
   async categories(): Promise<CatalogCategory[]> {
-    const { rows } = await this.pool.query<CatalogCategory>(
+    const { rows } = await this.pool.query<CategoryRow>(
       'select id, code, label from category order by label, id',
     );
-    return rows;
+    return rows.map(toCatalogCategory);
   }
 
   async customerSegments(): Promise<CustomerSegment[]> {
-    const { rows } = await this.pool.query<CustomerSegment>(
+    const { rows } = await this.pool.query<CustomerSegmentRow>(
       'select code, label from customer_segment order by code',
     );
-    return rows;
+    return rows.map(toCustomerSegment);
   }
 }

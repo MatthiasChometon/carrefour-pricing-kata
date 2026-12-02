@@ -4,3 +4,4 @@ export {
   insertPricingRule,
   type PricingRuleRow,
 } from './pricing-rule-row.builder.ts';
+export { PRICING_RULE_TABLES } from './pricing-rule-tables.constants.ts';

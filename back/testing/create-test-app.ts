@@ -6,7 +6,8 @@ import { withFakeCaptcha } from '../auth/testing/public.ts';
 import { configureApp } from '../shared/application/http/configure.ts';
 import { NEST_APPLICATION_OPTIONS } from '../shared/application/http/security/http-security.constants.ts';
 import type { AppConfigValues } from '../shared/infrastructure/config/app-config-values.type.ts';
-import { buildTestConfig } from '../shared/infrastructure/testing/test-config.builder.ts';
+import { buildTestConfigs } from './build-test-configs.ts';
+import { toHttpOptions } from '../shared/infrastructure/network/to-http-options.ts';
 
 type TestAppOptions = {
   /** Test-only modules (probe routes) mounted next to the real ones. */
@@ -29,14 +30,14 @@ export const createTestApp = async ({
   override = (builder) => builder,
   config: overrides = {},
 }: TestAppOptions = {}): Promise<NestExpressApplication> => {
-  const config = buildTestConfig(overrides);
+  const configs = buildTestConfigs(overrides);
   const moduleRef = await override(
     withFakeCaptcha(
-      Test.createTestingModule({ imports: [AppModule.register(config), ...imports] }),
+      Test.createTestingModule({ imports: [AppModule.register(configs), ...imports] }),
     ),
   ).compile();
   const app = moduleRef.createNestApplication<NestExpressApplication>(NEST_APPLICATION_OPTIONS);
-  configureApp(app, config.values);
+  configureApp(app, toHttpOptions(configs.app.values));
   await app.init();
   return app;
 };

@@ -1,7 +1,7 @@
 -- DEMO ACCOUNTS ONLY, never to be created on a real environment (passwords in README, "Demo users").
 --   manager@oneprice.example / demo-manager-password  -> pricing_manager
 --   analyst@oneprice.example / demo-analyst-password  -> data_analyst
--- Hashes produced by `pnpm --filter @oneprice/back db:hash-password <password>`.
+-- Hashes produced by `pnpm --filter @oneprice/back auth:hash-password <password>`.
 -- 0001_clear.sql leaves app_user alone and the upsert keeps one row per email: re-seeding is idempotent.
 insert into app_user (email, password_hash, role) values
   (

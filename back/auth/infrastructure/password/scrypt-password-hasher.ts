@@ -1,12 +1,8 @@
 import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 import { PasswordHasher } from '../../domain/account/password-hasher.ts';
-import {
-  type ScryptOptions,
-  decodeScryptHash,
-  deriveScryptKey,
-  encodeScryptHash,
-  scryptOptions,
-} from './scrypt-hash.ts';
+import { deriveScryptKey } from './derive-scrypt-key.ts';
+import { decodeScryptHash, encodeScryptHash } from './scrypt-hash-encoding.ts';
+import { type ScryptOptions, scryptOptions } from './scrypt-options.ts';
 import {
   SCRYPT_KEY_LENGTH,
   SCRYPT_PARAMETERS,
@@ -19,7 +15,6 @@ const DEFAULT_OPTIONS: ScryptOptions = scryptOptions(
   SCRYPT_PARAMETERS.parallelization,
 );
 
-/** `hash` is not part of the port: only the seed script and the test builders create hashes. */
 export class ScryptPasswordHasher extends PasswordHasher {
   /** Hash of random bytes no typed password can match, computed once at startup. */
   readonly decoyHash = encodeScryptHash({
