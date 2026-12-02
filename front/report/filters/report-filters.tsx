@@ -1,10 +1,10 @@
 import Form from 'next/form';
 import { useLocale, useTranslations } from 'next-intl';
-import type { CustomerSegment } from '@/catalog/catalog.type';
-import { useSegmentName } from '@/catalog/segment-name';
-import { getPathname, Link } from '@/i18n/navigation';
-import { useKindName } from '@/pricing-rule/display/use-kind-name';
-import { PRICING_RULE_KINDS } from '@/pricing-rule/pricing-rule.type';
+import type { CustomerSegment } from '@/shared/catalog/catalog.type';
+import { useSegmentName } from '@/shared/catalog/use-segment-name';
+import { getPathname, Link } from '@/shared/i18n/navigation';
+import { useKindName } from '@/shared/pricing-vocabulary/use-kind-name';
+import { PRICING_RULE_KINDS } from '@/shared/pricing-vocabulary/rule-kind';
 import { buttonVariants } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';

@@ -1,11 +1,11 @@
 'use server';
 
-import { callApiAsUser } from '@/auth/authenticated-api';
+import { callApiAsUser } from '@/shared/api/authenticated-client';
 import type { ApiResult } from '@/shared/api/api-result';
 import { parsePositiveId } from '@/shared/validation/positive-id';
-import { isRuleWriter } from '../../is-rule-writer';
-import type { PricingRule } from '../../pricing-rule.type';
-import { parseRuleId } from '../../rule-id';
+import { isRuleWriter } from '../../access/is-rule-writer';
+import type { PricingRule } from '../../data/pricing-rule.type';
+import { parseRuleId } from '../../data/rule-id';
 import { validateRuleForm, type RuleInput } from '../values/rule-form.schema';
 import type { RuleFormState } from './rule-form-state';
 import { readRuleForm, type RuleFormValues } from '../values/rule-form-values';

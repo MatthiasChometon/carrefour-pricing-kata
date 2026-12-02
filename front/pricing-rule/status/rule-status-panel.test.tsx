@@ -8,7 +8,7 @@ import { RuleStatusPanel } from './rule-status-panel';
 import { activateRule, archiveRule, deleteRule } from './rule-status.actions';
 
 vi.mock(
-  '@/i18n/navigation',
+  '@/shared/i18n/navigation',
   async () => (await import('@/shared/testing/navigation-mock')).navigationMock,
 );
 vi.mock('./rule-status.actions', () => ({

@@ -1,8 +1,8 @@
 import { useFormatter, useTranslations } from 'next-intl';
-import { useSegmentName } from '@/catalog/segment-name';
-import type { CustomerSegment } from '@/catalog/catalog.type';
+import { useSegmentName } from '@/shared/catalog/use-segment-name';
+import type { CustomerSegment } from '@/shared/catalog/catalog.type';
 import { centsToEuros, EUROS_FORMAT } from '@/shared/format/money';
-import { ConflictPolicy } from '../conflict-policy';
+import { ConflictPolicy } from './conflict-policy';
 import type { Quote } from '../quote.type';
 import { QuoteLineCard } from './quote-line-card';
 

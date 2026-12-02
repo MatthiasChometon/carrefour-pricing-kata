@@ -1,18 +1,21 @@
 import { z } from 'zod';
-import { PRICING_RULE_KINDS, PRICING_RULE_STATUSES } from '../pricing-rule.type';
+import { PRICING_RULE_KINDS, type PricingRuleKind } from '@/shared/pricing-vocabulary/rule-kind';
+import {
+  PRICING_RULE_STATUSES,
+  type PricingRuleStatus,
+} from '@/shared/pricing-vocabulary/rule-status';
+import { SORT_ORDERS, type SortOrder } from '@/shared/url-params/sort-order';
 
 export const RULE_SORTS = ['priority', 'name', 'validFrom', 'updatedAt'] as const;
 
 export type RuleSort = (typeof RULE_SORTS)[number];
 
-export type SortOrder = 'asc' | 'desc';
-
 export const RULE_PAGE_SIZE = 20;
 
 /** The rule list as the URL describes it: what a shared or reloaded link shows again. */
 export type RuleListParams = {
-  status?: (typeof PRICING_RULE_STATUSES)[number];
-  kind?: (typeof PRICING_RULE_KINDS)[number];
+  status?: PricingRuleStatus;
+  kind?: PricingRuleKind;
   segment?: string;
   sort: RuleSort;
   order: SortOrder;
@@ -31,7 +34,7 @@ const PARAMS = {
   kind: z.enum(PRICING_RULE_KINDS),
   segment: z.string().regex(SEGMENT_CODE),
   sort: z.enum(RULE_SORTS),
-  order: z.enum(['asc', 'desc']),
+  order: z.enum(SORT_ORDERS),
   page: z.coerce.number().int().min(1).max(1_000_000),
 };
 

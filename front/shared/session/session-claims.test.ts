@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { verifySessionClaims } from './session-claims';
-import { signedToken, TEST_JWT_SECRET, unsecuredToken } from '../testing/session-token';
+import { signedToken, TEST_JWT_SECRET, unsecuredToken } from './testing/session-token';
 
 const NOW = new Date('2026-12-02T10:00:00Z');
 const IN_FIFTEEN_MINUTES = NOW.getTime() / 1000 + 900;

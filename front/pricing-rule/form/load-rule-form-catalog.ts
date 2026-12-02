@@ -1,6 +1,6 @@
 import 'server-only';
-import type { Category, CustomerSegment } from '@/catalog/catalog.type';
-import { loadCategories, loadSegments } from '@/catalog/catalog-data';
+import type { Category, CustomerSegment } from '@/shared/catalog/catalog.type';
+import { loadCategories, loadSegments } from '@/shared/catalog/catalog-data';
 import type { ApiResult } from '@/shared/api/api-result';
 
 /** The choices of the form's selects. Without them the form cannot be filled in, so it fails. */

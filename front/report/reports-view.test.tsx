@@ -14,7 +14,7 @@ import { ReportsSkeleton } from './reports-skeleton';
 import { ReportsView } from './reports-view';
 
 vi.mock(
-  '@/i18n/navigation',
+  '@/shared/i18n/navigation',
   async () => (await import('@/shared/testing/navigation-mock')).navigationMock,
 );
 vi.mock('next/form', () => ({

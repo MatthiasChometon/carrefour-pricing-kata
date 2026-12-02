@@ -1,14 +1,15 @@
 import Form from 'next/form';
 import { useLocale, useTranslations } from 'next-intl';
-import type { CustomerSegment } from '@/catalog/catalog.type';
-import { useSegmentName } from '@/catalog/segment-name';
-import { getPathname, Link } from '@/i18n/navigation';
+import type { CustomerSegment } from '@/shared/catalog/catalog.type';
+import { useSegmentName } from '@/shared/catalog/use-segment-name';
+import { getPathname, Link } from '@/shared/i18n/navigation';
 import { buttonVariants } from '@/shared/ui/button';
 import { Label } from '@/shared/ui/label';
 import { NativeSelect } from '@/shared/ui/native-select';
 import { PendingSubmitButton } from '@/shared/ui/pending-submit-button';
-import { useKindName } from '../display/use-kind-name';
-import { PRICING_RULE_KINDS, PRICING_RULE_STATUSES } from '../pricing-rule.type';
+import { useKindName } from '@/shared/pricing-vocabulary/use-kind-name';
+import { PRICING_RULE_KINDS } from '@/shared/pricing-vocabulary/rule-kind';
+import { PRICING_RULE_STATUSES } from '@/shared/pricing-vocabulary/rule-status';
 import type { RuleListParams } from './rule-list-params';
 
 /**

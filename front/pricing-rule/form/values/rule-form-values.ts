@@ -1,6 +1,7 @@
 import { centsToEuroText } from '@/shared/format/money';
 import { toParisWallTime } from '@/shared/format/paris-time';
-import type { PricingRule, PricingRuleKind } from '../../pricing-rule.type';
+import type { PricingRule } from '../../data/pricing-rule.type';
+import type { PricingRuleKind } from '@/shared/pricing-vocabulary/rule-kind';
 
 export type TargetType = 'product' | 'category';
 

@@ -1,6 +1,6 @@
 import 'server-only';
-import { loadCategories, loadProducts, loadSegments } from '@/catalog/catalog-data';
-import type { RuleCatalog } from './display/rule-catalog.type';
+import { loadCategories, loadProducts, loadSegments } from '@/shared/catalog/catalog-data';
+import type { RuleCatalog } from '../display/rule-catalog.type';
 import type { PricingRule } from './pricing-rule.type';
 
 /**

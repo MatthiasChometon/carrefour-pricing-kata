@@ -1,5 +1,5 @@
 import { useFormatter, useTranslations } from 'next-intl';
-import type { PricingRule } from '../pricing-rule.type';
+import type { PricingRule } from '../data/pricing-rule.type';
 
 const DATE_TIME = { dateStyle: 'medium', timeStyle: 'short' } as const;
 

@@ -3,8 +3,8 @@
 import { useTranslations } from 'next-intl';
 import { useActionState, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import type { Category, CustomerSegment } from '@/catalog/catalog.type';
-import { Link, useRouter } from '@/i18n/navigation';
+import type { Category, CustomerSegment } from '@/shared/catalog/catalog.type';
+import { Link, useRouter } from '@/shared/i18n/navigation';
 import { Button, buttonVariants } from '@/shared/ui/button';
 import { Checkbox } from '@/shared/ui/checkbox';
 import { FormField } from '@/shared/ui/form-field';

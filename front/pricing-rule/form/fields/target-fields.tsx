@@ -2,9 +2,9 @@
 
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
-import type { Category, CustomerSegment } from '@/catalog/catalog.type';
-import { ProductPicker } from '@/catalog/product-picker';
-import { useSegmentName } from '@/catalog/segment-name';
+import type { Category, CustomerSegment } from '@/shared/catalog/catalog.type';
+import { ProductPicker } from '@/shared/catalog/product-picker';
+import { useSegmentName } from '@/shared/catalog/use-segment-name';
 import { Button } from '@/shared/ui/button';
 import { FormField } from '@/shared/ui/form-field';
 import { NativeSelect } from '@/shared/ui/native-select';

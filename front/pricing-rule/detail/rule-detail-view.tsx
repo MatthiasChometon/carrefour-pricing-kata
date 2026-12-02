@@ -1,13 +1,13 @@
 import { ArrowLeft } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
-import { useSegmentName } from '@/catalog/segment-name';
-import { Link } from '@/i18n/navigation';
+import { useSegmentName } from '@/shared/catalog/use-segment-name';
+import { Link } from '@/shared/i18n/navigation';
 import { Card, CardContent } from '@/shared/ui/card';
 import type { RuleCatalog } from '../display/rule-catalog.type';
 import { RuleDiscountText } from '../display/rule-discount-text';
 import { RuleTargetText } from '../display/rule-target-text';
 import { TimeWindowsTable } from '../display/time-windows-table';
-import type { PricingRule } from '../pricing-rule.type';
+import type { PricingRule } from '../data/pricing-rule.type';
 import { RuleStatusPanel } from '../status/rule-status-panel';
 
 const DATE_TIME = { dateStyle: 'full', timeStyle: 'short' } as const;

@@ -1,13 +1,13 @@
 import { Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { Link } from '@/i18n/navigation';
+import { Link } from '@/shared/i18n/navigation';
 import type { ApiResult } from '@/shared/api/api-result';
 import { buttonVariants } from '@/shared/ui/button';
 import { EmptyState } from '@/shared/ui/empty-state';
 import { ErrorState } from '@/shared/ui/error-state';
 import { Pagination } from '@/shared/ui/pagination';
 import type { RuleCatalog } from '../display/rule-catalog.type';
-import type { PricingRulePage } from '../pricing-rule.type';
+import type { PricingRulePage } from '../data/pricing-rule.type';
 import { RuleFilters } from './rule-filters';
 import { ruleListQuery, type RuleListParams } from './rule-list-params';
 import { RuleTable } from './rule-table';

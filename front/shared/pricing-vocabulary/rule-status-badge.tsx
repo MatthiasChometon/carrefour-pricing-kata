@@ -1,7 +1,7 @@
 import { CircleCheck, CircleDashed, Archive } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Badge } from '@/shared/ui/badge';
-import type { PricingRuleStatus } from '../pricing-rule.type';
+import type { PricingRuleStatus } from './rule-status';
 
 const ICONS = { draft: CircleDashed, active: CircleCheck, archived: Archive } as const;
 

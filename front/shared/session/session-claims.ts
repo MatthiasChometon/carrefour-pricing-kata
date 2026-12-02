@@ -1,6 +1,6 @@
 import { jwtVerify } from 'jose';
 import { z } from 'zod';
-import { ROLES, type Role } from '../role';
+import { ROLES, type Role } from './role';
 import {
   SESSION_TOKEN_ALGORITHM,
   SESSION_TOKEN_AUDIENCE,

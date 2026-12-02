@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { PRICING_RULE_KINDS, type PricingRuleKind } from '@/pricing-rule/pricing-rule.type';
-import type { SortOrder } from '@/pricing-rule/list/rule-list-params';
+import { PRICING_RULE_KINDS, type PricingRuleKind } from '@/shared/pricing-vocabulary/rule-kind';
+import { SORT_ORDERS, type SortOrder } from '@/shared/url-params/sort-order';
 import { addDays, isDay } from '@/shared/format/paris-time';
 import { REPORT_METRICS, type ReportMetric } from '../report.type';
 
@@ -39,7 +39,7 @@ const PARAMS = {
   segment: z.string().regex(SEGMENT_CODE),
   kind: z.enum(PRICING_RULE_KINDS),
   metric: z.enum(REPORT_METRICS),
-  order: z.enum(['asc', 'desc']),
+  order: z.enum(SORT_ORDERS),
   page: z.coerce.number().int().min(1).max(1_000_000),
   rule: z.coerce.number().int().min(1).max(2_147_483_647),
 };

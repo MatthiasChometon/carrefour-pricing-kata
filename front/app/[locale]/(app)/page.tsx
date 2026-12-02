@@ -1,6 +1,6 @@
 import { getFormatter, getTranslations } from 'next-intl/server';
 import { redirect } from 'next/navigation';
-import { getSession } from '@/auth/session/session';
+import { getSession } from '@/shared/session/session';
 import { RoleBadge } from '@/shell/role-badge';
 import { SectionLinks } from '@/shell/navigation/section-links';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card';

@@ -3,7 +3,7 @@ import { NextIntlClientProvider } from 'next-intl';
 import { getLocale, getMessages, getTranslations } from 'next-intl/server';
 import { ThemeProvider } from 'next-themes';
 import { headers } from 'next/headers';
-import { pickClientMessages } from '@/i18n/messages/client-messages';
+import { pickClientMessages } from '@/shared/i18n/messages/client-messages';
 import { SkipLink } from '@/shell/skip-link';
 import { Toaster } from '@/shared/ui/sonner';
 import '../globals.css';

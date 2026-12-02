@@ -1,5 +1,5 @@
-import type { Quote } from '../quote.type';
-import type { SimulationFieldErrors } from './simulation-form';
+import type { Quote } from '../../quote.type';
+import type { SimulationFieldErrors } from '../validation/simulation-form';
 
 /** Why a simulation got no price, each with one translated message (Simulator.errors). */
 export type SimulationError =

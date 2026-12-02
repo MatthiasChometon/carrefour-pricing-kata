@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
-import { Link } from '@/i18n/navigation';
+import { Link } from '@/shared/i18n/navigation';
 import { TableHead } from '@/shared/ui/table';
 import { reportQuery, reportSortedBy, type ReportParams } from '../filters/report-params';
 import type { ReportMetric } from '../report.type';

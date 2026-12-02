@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { NextIntlClientProvider } from 'next-intl';
 import { describe, expect, it, vi } from 'vitest';
-import { messages } from '@/i18n/messages/messages';
+import { messages } from '@/shared/i18n/messages/messages';
 import { SignInForm } from './sign-in-form';
 import type { SignInState } from './sign-in-state';
 

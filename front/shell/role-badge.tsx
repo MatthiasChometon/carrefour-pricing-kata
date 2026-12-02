@@ -1,5 +1,5 @@
 import { getTranslations } from 'next-intl/server';
-import type { Role } from '@/auth/role';
+import type { Role } from '@/shared/session/role';
 
 /** The signed-in user's role, as the API's token states it. */
 export const RoleBadge = async ({ role }: { role: Role }): Promise<React.JSX.Element> => {

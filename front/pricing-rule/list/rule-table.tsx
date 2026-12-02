@@ -1,6 +1,6 @@
 import { useFormatter, useTranslations } from 'next-intl';
-import { useSegmentName } from '@/catalog/segment-name';
-import { Link } from '@/i18n/navigation';
+import { useSegmentName } from '@/shared/catalog/use-segment-name';
+import { Link } from '@/shared/i18n/navigation';
 import {
   Table,
   TableBody,
@@ -12,10 +12,10 @@ import {
 } from '@/shared/ui/table';
 import type { RuleCatalog } from '../display/rule-catalog.type';
 import { RuleDiscountText } from '../display/rule-discount-text';
-import { RuleStatusBadge } from '../display/rule-status-badge';
+import { RuleStatusBadge } from '@/shared/pricing-vocabulary/rule-status-badge';
 import { RuleTargetText } from '../display/rule-target-text';
 import { RuleValidityText } from '../display/rule-validity-text';
-import type { PricingRule } from '../pricing-rule.type';
+import type { PricingRule } from '../data/pricing-rule.type';
 import type { RuleListParams, RuleSort } from './rule-list-params';
 import { RuleSortHeader } from './rule-sort-header';
 

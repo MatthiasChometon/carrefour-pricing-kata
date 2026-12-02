@@ -1,5 +1,5 @@
 import { ArrowLeft } from 'lucide-react';
-import { Link } from '@/i18n/navigation';
+import { Link } from '@/shared/i18n/navigation';
 
 /** The frame of the create and edit pages: a way back, the title, what happens next, the form. */
 export const RuleFormLayout = ({

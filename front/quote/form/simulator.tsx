@@ -2,9 +2,9 @@
 
 import { useFormatter, useTranslations } from 'next-intl';
 import { useActionState, useEffect, useRef, useState } from 'react';
-import type { CustomerSegment, Product } from '@/catalog/catalog.type';
-import { ProductPicker } from '@/catalog/product-picker';
-import { useSegmentName } from '@/catalog/segment-name';
+import type { CustomerSegment, Product } from '@/shared/catalog/catalog.type';
+import { ProductPicker } from '@/shared/catalog/product-picker';
+import { useSegmentName } from '@/shared/catalog/use-segment-name';
 import { centsToEuros, EUROS_FORMAT } from '@/shared/format/money';
 import { Button } from '@/shared/ui/button';
 import { EmptyState } from '@/shared/ui/empty-state';
@@ -12,16 +12,16 @@ import { FormField } from '@/shared/ui/form-field';
 import { Input } from '@/shared/ui/input';
 import { NativeSelect } from '@/shared/ui/native-select';
 import { BasketLines, type BasketLine } from './basket-lines';
-import { QuoteResult } from './result/quote-result';
-import { QuoteResultSkeleton } from './result/quote-result-skeleton';
-import { SimulationAlert } from './simulation/simulation-alert';
+import { QuoteResult } from '../result/quote-result';
+import { QuoteResultSkeleton } from '../result/quote-result-skeleton';
+import { SimulationAlert } from './submission/simulation-alert';
 import {
   DEFAULT_SEGMENT,
   readSimulationForm,
   validateSimulation,
   type SimulationFieldErrors,
-} from './simulation/simulation-form';
-import { INITIAL_SIMULATION_STATE, type SimulationState } from './simulation/simulation-state';
+} from './validation/simulation-form';
+import { INITIAL_SIMULATION_STATE, type SimulationState } from './submission/simulation-state';
 
 const QUANTITY_ERROR_ID = 'basket-quantity-error';
 const FORM_ID = 'simulator-form';

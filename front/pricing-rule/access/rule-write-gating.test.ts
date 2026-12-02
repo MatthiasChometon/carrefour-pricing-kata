@@ -1,17 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Role } from '@/auth/role';
-import type { Session } from '@/auth/session/session';
-import { saveRule } from './form/saving/save-rule.action';
-import { INITIAL_RULE_FORM_STATE } from './form/saving/rule-form-state';
-import { activateRule, archiveRule, deleteRule } from './status/rule-status.actions';
+import type { Role } from '@/shared/session/role';
+import type { Session } from '@/shared/session/session';
+import { saveRule } from '../form/saving/save-rule.action';
+import { INITIAL_RULE_FORM_STATE } from '../form/saving/rule-form-state';
+import { activateRule, archiveRule, deleteRule } from '../status/rule-status.actions';
 
 const { getSession, callApiAsUser } = vi.hoisted(() => ({
   getSession: vi.fn<() => Promise<Session | undefined>>(),
   callApiAsUser: vi.fn(),
 }));
 
-vi.mock('@/auth/session/session', () => ({ getSession }));
-vi.mock('@/auth/authenticated-api', () => ({ callApiAsUser }));
+vi.mock('@/shared/session/session', () => ({ getSession }));
+vi.mock('@/shared/api/authenticated-client', () => ({ callApiAsUser }));
 
 const signedInAs = (role: Role): void => {
   getSession.mockResolvedValue({

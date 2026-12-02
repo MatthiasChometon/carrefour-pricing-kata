@@ -1,6 +1,7 @@
 import { getLocale } from 'next-intl/server';
 import { redirect } from 'next/navigation';
-import { getSession } from '@/auth/session/session';
+import { getSession } from '@/shared/session/session';
+import { SignOutButton } from '@/auth/sign-out/sign-out-button';
 import { AppHeader } from '@/shell/app-header';
 
 /** Shell of the signed-in pages. proxy.ts already gates them; this guards the render too. */
@@ -13,7 +14,7 @@ const SignedInLayout = async ({
   }
   return (
     <>
-      <AppHeader role={session.role} />
+      <AppHeader role={session.role} signOut={<SignOutButton />} />
       {children}
     </>
   );

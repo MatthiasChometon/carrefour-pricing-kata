@@ -1,7 +1,7 @@
 import 'server-only';
-import { callApiAsUser } from '@/auth/authenticated-api';
+import { callApiAsUser } from '@/shared/api/authenticated-client';
 import type { ApiResult } from '@/shared/api/api-result';
-import { RULE_PAGE_SIZE, type RuleListParams } from './list/rule-list-params';
+import { RULE_PAGE_SIZE, type RuleListParams } from '../list/rule-list-params';
 import type { PricingRule, PricingRulePage } from './pricing-rule.type';
 
 /** One page of rules, filtered and sorted as the URL says. */

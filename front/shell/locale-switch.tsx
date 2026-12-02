@@ -1,8 +1,8 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
-import { Link, usePathname } from '@/i18n/navigation';
-import { routing } from '@/i18n/routing';
+import { Link, usePathname } from '@/shared/i18n/navigation';
+import { routing } from '@/shared/i18n/routing';
 
 /** The same page in the other language; the current one is marked for assistive tech. */
 export const LocaleSwitch = (): React.JSX.Element => {

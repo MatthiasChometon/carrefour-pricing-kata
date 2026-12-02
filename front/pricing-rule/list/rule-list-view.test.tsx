@@ -4,13 +4,13 @@ import { describe, expect, it, vi } from 'vitest';
 import type { ApiResult } from '@/shared/api/api-result';
 import { renderWithIntl } from '@/shared/testing/render-with-intl';
 import type { RuleCatalog } from '../display/rule-catalog.type';
-import type { PricingRule, PricingRulePage } from '../pricing-rule.type';
+import type { PricingRule, PricingRulePage } from '../data/pricing-rule.type';
 import { DEFAULT_RULE_LIST, type RuleListParams } from './rule-list-params';
 import { RuleListSkeleton } from './rule-list-skeleton';
 import { RuleListView } from './rule-list-view';
 
 vi.mock(
-  '@/i18n/navigation',
+  '@/shared/i18n/navigation',
   async () => (await import('@/shared/testing/navigation-mock')).navigationMock,
 );
 vi.mock('next/form', () => ({

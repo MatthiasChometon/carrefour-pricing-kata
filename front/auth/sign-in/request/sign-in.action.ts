@@ -6,7 +6,7 @@ import { readClientIp } from '@/shared/api/client-ip/client-ip';
 import { createApiClient } from '@/shared/api/client';
 import { toApiResult } from '@/shared/api/to-api-result';
 import { safeNextPath } from '../../safe-next-path';
-import { saveSession } from '../../session/session';
+import { saveSession } from '@/shared/session/session';
 import { signInErrorFromProblem } from '../sign-in-error/sign-in-error-from-problem';
 import { readSignInForm } from '../sign-in.schema';
 import type { SignInState } from '../sign-in-state';

@@ -1,4 +1,4 @@
-import type { Role } from '@/auth/role';
+import type { Role } from '@/shared/session/role';
 
 /**
  * Only a pricing manager creates, edits, activates, archives or deletes rules; a data analyst

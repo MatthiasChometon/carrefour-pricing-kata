@@ -1,9 +1,9 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
-import { getSession } from '@/auth/session/session';
-import { loadProducts } from '@/catalog/catalog-data';
-import { canWriteRules } from '@/pricing-rule/can-write-rules';
+import { getSession } from '@/shared/session/session';
+import { loadProducts } from '@/shared/catalog/catalog-data';
+import { canWriteRules } from '@/pricing-rule/access/can-write-rules';
 import { loadRuleOrNotFound } from '@/pricing-rule/detail/load-rule-or-not-found';
 import { RuleLoadError } from '@/pricing-rule/detail/rule-load-error';
 import { loadRuleFormCatalog } from '@/pricing-rule/form/load-rule-form-catalog';

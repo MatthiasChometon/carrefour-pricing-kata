@@ -1,7 +1,7 @@
 import { hasLocale } from 'next-intl';
 import { NextResponse, type NextRequest } from 'next/server';
-import { clearSession } from '@/auth/session/session';
-import { routing } from '@/i18n/routing';
+import { clearSession } from '@/shared/session/session';
+import { routing } from '@/shared/i18n/routing';
 
 /**
  * Where a refused token ends up: Server Components cannot delete cookies, so they redirect here,

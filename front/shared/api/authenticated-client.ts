@@ -6,7 +6,7 @@ import type { ApiResult } from '@/shared/api/api-result';
 import { readClientIp } from '@/shared/api/client-ip/client-ip';
 import { createApiClient, type ApiClient } from '@/shared/api/client';
 import { toApiResult, type FetchOutcome } from '@/shared/api/to-api-result';
-import { getSession } from './session/session';
+import { getSession } from '@/shared/session/session';
 
 /**
  * Calls the API as the signed-in user. When the API refuses the token (401: expired, revoked,

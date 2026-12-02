@@ -1,5 +1,5 @@
 import { useTranslations } from 'next-intl';
-import type { PricingRuleKind } from '../pricing-rule.type';
+import type { PricingRuleKind } from './rule-kind';
 
 /** The translated names of the discount kinds. */
 export const useKindName = (): Record<PricingRuleKind, string> => {

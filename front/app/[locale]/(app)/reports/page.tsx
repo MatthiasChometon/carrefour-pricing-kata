@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
-import { getSession } from '@/auth/session/session';
-import { loadSegments } from '@/catalog/catalog-data';
+import { getSession } from '@/shared/session/session';
+import { loadSegments } from '@/shared/catalog/catalog-data';
 import { canRefreshReports } from '@/report/refresh/can-refresh-reports';
 import { refreshReports } from '@/report/refresh/refresh-reports.action';
 import { loadReportDashboard } from '@/report/report-data';

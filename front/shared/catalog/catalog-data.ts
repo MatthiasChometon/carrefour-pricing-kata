@@ -1,5 +1,5 @@
 import 'server-only';
-import { callApiAsUser } from '@/auth/authenticated-api';
+import { callApiAsUser } from '@/shared/api/authenticated-client';
 import type { ApiResult } from '@/shared/api/api-result';
 import type { Category, CustomerSegment, Product } from './catalog.type';
 

@@ -1,5 +1,5 @@
 import { useTranslations } from 'next-intl';
-import type { CustomerSegment } from '@/catalog/catalog.type';
+import type { CustomerSegment } from '@/shared/catalog/catalog.type';
 import { EffectivenessSection } from './effectiveness/effectiveness-section';
 import type { RefreshOutcome } from './refresh/refresh-outcome';
 import type { ReportDashboard } from './report-dashboard.type';

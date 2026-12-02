@@ -1,7 +1,7 @@
 'use server';
 
-import { callApiAsUser } from '@/auth/authenticated-api';
-import { readSimulationForm, validateSimulation } from './simulation-form';
+import { callApiAsUser } from '@/shared/api/authenticated-client';
+import { readSimulationForm, validateSimulation } from '../validation/simulation-form';
 import { simulationProblemToError } from './simulation-problem';
 import type { SimulationState } from './simulation-state';
 

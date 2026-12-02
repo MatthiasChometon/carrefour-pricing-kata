@@ -1,5 +1,5 @@
 import 'server-only';
-import { getSession } from '@/auth/session/session';
+import { getSession } from '@/shared/session/session';
 import { canWriteRules } from './can-write-rules';
 
 /**

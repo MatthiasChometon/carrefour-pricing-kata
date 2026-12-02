@@ -1,6 +1,6 @@
 import { parisWallTimeToInstant } from '@/shared/format/paris-time';
 import { parsePositiveId } from '@/shared/validation/positive-id';
-import type { QuoteRequest } from '../quote.type';
+import type { QuoteRequest } from '../../quote.type';
 
 /** The API's limits on a basket (QuoteRequestDto). */
 export const MAX_BASKET_LINES = 100;

@@ -1,7 +1,7 @@
 import { useTranslations } from 'next-intl';
-import { Link } from '@/i18n/navigation';
-import { RuleStatusBadge } from '@/pricing-rule/display/rule-status-badge';
-import { useKindName } from '@/pricing-rule/display/use-kind-name';
+import { Link } from '@/shared/i18n/navigation';
+import { RuleStatusBadge } from '@/shared/pricing-vocabulary/rule-status-badge';
+import { useKindName } from '@/shared/pricing-vocabulary/use-kind-name';
 import {
   Table,
   TableBody,
@@ -12,7 +12,7 @@ import {
   TableRow,
 } from '@/shared/ui/table';
 import { FocusRuleLink } from './focus-rule-link';
-import { NoValue } from '../format/no-value';
+import { NoValue } from '@/shared/ui/no-value';
 import type { ReportParams } from '../filters/report-params';
 import { ReportSortHeader } from './report-sort-header';
 import type { RuleEffectiveness } from '../report.type';

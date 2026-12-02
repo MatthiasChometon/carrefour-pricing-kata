@@ -1,9 +1,9 @@
 'use server';
 
-import { callApiAsUser } from '@/auth/authenticated-api';
+import { callApiAsUser } from '@/shared/api/authenticated-client';
 import type { ApiResult } from '@/shared/api/api-result';
 import { isPositiveId } from '@/shared/validation/positive-id';
-import { isRuleWriter } from '../is-rule-writer';
+import { isRuleWriter } from '../access/is-rule-writer';
 import { ruleStatusError, type RuleStatusOutcome } from './rule-status-error';
 
 const outcomeOf = <T>(result: ApiResult<T>): RuleStatusOutcome =>
