@@ -11,8 +11,9 @@ permissions:
 # Third-party actions are pinned by commit SHA (the tag in the comment), the images by digest: a
 # moved tag never changes what CI runs.
 
-# The CI database credentials, written once: the Postgres service and both jobs' URLs read them.
-env:
+# The CI database credentials, written once: the Postgres service takes them through the anchor
+# (expressions cannot read `env` in a service), and the jobs build their URLs from them.
+env: &postgres-credentials
   POSTGRES_USER: oneprice
   POSTGRES_PASSWORD: oneprice
   POSTGRES_DB: oneprice
@@ -27,15 +28,13 @@ jobs:
     timeout-minutes: 15
     services:
       postgres: &postgres-service
-        # PostgreSQL 17.10 on Alpine, the digest of docker-compose.yml. The credentials come from the
-        # workflow env; the e2e job reuses this service through the anchor.
+        # PostgreSQL 17.10 on Alpine, the digest of docker-compose.yml. The credentials are the
+        # workflow env's; the e2e job reuses this service through the anchor.
         image: postgres:17-alpine@sha256:742f40ea20b9ff2ff31db5458d127452988a2164df9e17441e191f3b72252193
-        env:
-          POSTGRES_USER: ${{ env.POSTGRES_USER }}
-          POSTGRES_PASSWORD: ${{ env.POSTGRES_PASSWORD }}
-          POSTGRES_DB: ${{ env.POSTGRES_DB }}
+        env: *postgres-credentials
+        # pg_isready only checks that the server accepts connections: no credentials needed.
         options: >-
-          --health-cmd "pg_isready -U ${{ env.POSTGRES_USER }} -d ${{ env.POSTGRES_DB }}"
+          --health-cmd pg_isready
           --health-interval 2s
           --health-timeout 3s
           --health-retries 30
