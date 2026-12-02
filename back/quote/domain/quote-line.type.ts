@@ -1,4 +1,4 @@
-import type { AppliedRule } from './applied-rule.type.ts';
+import type { AppliedRule } from './line-pricing/applied-rule.type.ts';
 
 /** One priced line: `totalCents = baseTotalCents - discountCents`, never negative. */
 export type QuoteLine = {

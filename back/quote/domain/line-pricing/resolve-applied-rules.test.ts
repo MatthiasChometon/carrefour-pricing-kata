@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { buildCandidate, buyXGetY, fixedAmount, percentage } from '../testing/candidate.builder.ts';
-import type { CandidateRule } from './candidate-rule.type.ts';
+import {
+  buildCandidate,
+  buyXGetY,
+  fixedAmount,
+  percentage,
+} from '../../testing/candidate.builder.ts';
+import type { CandidateRule } from '../candidates/candidate-rule.type.ts';
 import type { QuoteDiscount } from './quote-discount.type.ts';
 import { resolveAppliedRules } from './resolve-applied-rules.ts';
 

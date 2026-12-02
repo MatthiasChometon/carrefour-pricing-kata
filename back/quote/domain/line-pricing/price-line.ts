@@ -1,5 +1,5 @@
-import type { QuotableProduct } from './quotable-product.type.ts';
-import type { QuoteLine } from './quote-line.type.ts';
+import type { QuotableProduct } from '../candidates/quotable-product.type.ts';
+import type { QuoteLine } from '../quote-line.type.ts';
 import { resolveAppliedRules } from './resolve-applied-rules.ts';
 
 /** Prices `quantity` units of `product` with the rules conflict resolution keeps. */

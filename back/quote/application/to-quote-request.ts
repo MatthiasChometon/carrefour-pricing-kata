@@ -1,4 +1,4 @@
-import type { QuoteRequest } from '../domain/quote-request.type.ts';
+import type { QuoteRequest } from '../domain/request/quote-request.type.ts';
 import type { QuoteRequestDto } from './dto/quote-request.dto.ts';
 
 export const toQuoteRequest = (body: QuoteRequestDto): QuoteRequest => ({

@@ -1,5 +1,5 @@
 import type { AppliedRule } from './applied-rule.type.ts';
-import type { CandidateRule } from './candidate-rule.type.ts';
+import type { CandidateRule } from '../candidates/candidate-rule.type.ts';
 import { discountAmount } from './discount-amount.ts';
 import type { LinePricing } from './line-pricing.type.ts';
 

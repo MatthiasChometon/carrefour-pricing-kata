@@ -1,5 +1,5 @@
-import type { DomainErrorExtensions } from '../../shared/domain/domain-error-extensions.type.ts';
-import { DomainError } from '../../shared/domain/domain-error.ts';
+import type { DomainErrorExtensions } from '../../../shared/domain/domain-error-extensions.type.ts';
+import { DomainError } from '../../../shared/domain/domain-error.ts';
 
 export class UnknownProductsError extends DomainError {
   readonly kind = 'unprocessable';

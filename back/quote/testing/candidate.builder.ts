@@ -1,6 +1,6 @@
-import type { CandidateRule } from '../domain/candidate-rule.type.ts';
-import type { QuotableProduct } from '../domain/quotable-product.type.ts';
-import type { QuoteDiscount } from '../domain/quote-discount.type.ts';
+import type { CandidateRule } from '../domain/candidates/candidate-rule.type.ts';
+import type { QuotableProduct } from '../domain/candidates/quotable-product.type.ts';
+import type { QuoteDiscount } from '../domain/line-pricing/quote-discount.type.ts';
 
 export const percentage = (basisPoints: number): QuoteDiscount => ({
   kind: 'percentage',

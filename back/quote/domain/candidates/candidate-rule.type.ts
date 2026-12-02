@@ -1,4 +1,4 @@
-import type { QuoteDiscount } from './quote-discount.type.ts';
+import type { QuoteDiscount } from '../line-pricing/quote-discount.type.ts';
 
 /** A rule in force for a product, its segment and the instant of the quote (selected in SQL). */
 export type CandidateRule = {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buyXGetY, fixedAmount, percentage } from '../testing/candidate.builder.ts';
+import { buyXGetY, fixedAmount, percentage } from '../../testing/candidate.builder.ts';
 import { discountAmount } from './discount-amount.ts';
 import type { LinePricing } from './line-pricing.type.ts';
 

@@ -11,7 +11,7 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { IsInstant } from '../../../shared/application/http/validation/is-instant.decorator.ts';
-import { DEFAULT_SEGMENT_CODE } from '../../domain/default-segment.constants.ts';
+import { DEFAULT_SEGMENT_CODE } from '../../domain/request/default-segment.constants.ts';
 import { QuoteLineRequestDto } from './quote-line-request.dto.ts';
 import { MAX_QUOTE_LINES, MAX_SEGMENT_CODE_LENGTH } from './quote-validation.constants.ts';
 

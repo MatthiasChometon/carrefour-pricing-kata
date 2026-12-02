@@ -1,14 +1,14 @@
 import type { Clock } from '../../shared/domain/clock.type.ts';
-import type { CandidateRuleFinder } from './candidate-rule-finder.ts';
-import type { CandidateSearch } from './candidate-search.type.ts';
-import { DEFAULT_SEGMENT_CODE } from './default-segment.constants.ts';
-import { priceLine } from './price-line.ts';
-import type { QuotableProduct } from './quotable-product.type.ts';
-import type { QuoteRequest } from './quote-request.type.ts';
+import type { CandidateRuleFinder } from './candidates/candidate-rule-finder.ts';
+import type { CandidateSearch } from './candidates/candidate-search.type.ts';
+import { DEFAULT_SEGMENT_CODE } from './request/default-segment.constants.ts';
+import { priceLine } from './line-pricing/price-line.ts';
+import type { QuotableProduct } from './candidates/quotable-product.type.ts';
+import type { QuoteRequest } from './request/quote-request.type.ts';
 import type { Quote } from './quote.type.ts';
 import { sumLines } from './sum-lines.ts';
-import { UnknownProductsError } from './unknown-products.error.ts';
-import { UnknownSegmentError } from './unknown-segment.error.ts';
+import { UnknownProductsError } from './request/unknown-products.error.ts';
+import { UnknownSegmentError } from './request/unknown-segment.error.ts';
 
 /**
  * Prices a basket for a segment at an instant. Read-only: nothing is stored, nothing audited.

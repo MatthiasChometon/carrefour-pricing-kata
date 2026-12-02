@@ -7,7 +7,7 @@ import {
   type PricingRuleRow,
 } from '../../pricing-rule/testing/public.ts';
 import { clearTestData, createTestPool } from '../../shared/infrastructure/testing/test-pool.ts';
-import type { CandidateQuery } from '../domain/candidate-query.type.ts';
+import type { CandidateQuery } from '../domain/candidates/candidate-query.type.ts';
 import { QUOTE_NOW } from '../testing/test-clock.ts';
 import { insertTimeWindow } from '../testing/time-window.builder.ts';
 import { PgCandidateRuleFinder } from './pg-candidate-rule-finder.ts';

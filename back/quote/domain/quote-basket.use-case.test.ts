@@ -9,8 +9,8 @@ import {
 import { InMemoryCandidateRuleFinder } from '../testing/in-memory-candidate-rule-finder.ts';
 import { QUOTE_NOW, quoteClock } from '../testing/test-clock.ts';
 import { QuoteBasket } from './quote-basket.use-case.ts';
-import { UnknownProductsError } from './unknown-products.error.ts';
-import { UnknownSegmentError } from './unknown-segment.error.ts';
+import { UnknownProductsError } from './request/unknown-products.error.ts';
+import { UnknownSegmentError } from './request/unknown-segment.error.ts';
 
 const COFFEE = buildQuotableProduct({
   id: 10,
