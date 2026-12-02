@@ -66,7 +66,7 @@ Good Price team, head-office tool “OnePrice”: a **pricing manager** sets up 
 ### Bonus last (if time allows)
 
 - BigQuery export of the reports: a `ReportExporter` port + an `@google-cloud/bigquery` adapter disabled without credentials, tested with a fake.
-- Report caching (ETag + materialized view), zero-downtime migration strategy written down.
+- Report caching (ETag + materialized view), zero-downtime migration strategy written down _(done in L6: ETags on the report routes, `rule_daily_stats_mv`, expand/contract path in ADR 0014)_.
 
 ## Lots (one at a time, fully reviewed before merge)
 
@@ -75,7 +75,7 @@ Good Price team, head-office tool “OnePrice”: a **pricing manager** sets up 
 - [x] L3 — Back foundation: config validation, pg pool, problem+json filter, logs, health, Swagger, JWT auth + roles, security.
 - [x] L4 — US1 rules CRUD: domain + use cases (TDD), SQL repository, controllers + DTOs, Supertest e2e.
 - [x] L5 — Price engine `quotes`: SQL candidate selection, conflict resolution in the domain, time windows, segments, e2e.
-- [ ] L6 — US2 reports: views + materialized view + refresh function, endpoints, documented `EXPLAIN ANALYZE`.
+- [x] L6 — US2 reports: views + materialized view + refresh function, endpoints, documented `EXPLAIN ANALYZE`.
 - [ ] L7 — Front foundation: Next 16 + shadcn/ui + i18n + BFF auth + OpenAPI types.
 - [ ] L8 — Front screens: rules list/form/archive, simulator, dashboard, four states, a11y.
 - [ ] L9 — Front tests: components, Playwright E2E, visual, axe, Lighthouse.

@@ -199,6 +199,46 @@ describe('PgPricingRuleRepository', () => {
       expect(active).toMatchObject({ status: 'active', version: 2 });
     });
 
+    it('stamps the activation, then the archiving, at the instants the audit trail records', async () => {
+      const created = await repository.create(definition(), MANAGER);
+
+      await repository.changeStatus(
+        { id: created.id, expectedVersion: 1, to: 'active', from: ['draft'] },
+        MANAGER,
+      );
+      await repository.changeStatus(
+        { id: created.id, expectedVersion: 2, to: 'archived', from: ['draft', 'active'] },
+        MANAGER,
+      );
+
+      const { rows } = await pool.query<{ stamped: Date[]; audited: Date[] }>(
+        `select array[rule.activated_at, rule.archived_at] as stamped,
+                (select array_agg(audit.occurred_at order by audit.id)
+                 from audit_log as audit
+                 where audit.table_name = 'pricing_rule' and audit.row_id = rule.id
+                   and audit.action = 'UPDATE') as audited
+         from pricing_rule as rule
+         where rule.id = $1`,
+        [created.id],
+      );
+      expect(rows[0]?.stamped).toEqual(rows[0]?.audited);
+    });
+
+    it('archives a draft without ever activating it', async () => {
+      const created = await repository.create(definition(), MANAGER);
+
+      await repository.changeStatus(
+        { id: created.id, expectedVersion: 1, to: 'archived', from: ['draft', 'active'] },
+        MANAGER,
+      );
+
+      const { rows } = await pool.query(
+        'select activated_at, archived_at is not null as archived from pricing_rule where id = $1',
+        [created.id],
+      );
+      expect(rows).toEqual([{ activated_at: null, archived: true }]);
+    });
+
     it('leaves the rule alone otherwise', async () => {
       const created = await repository.create(definition(), MANAGER);
 

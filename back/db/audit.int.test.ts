@@ -57,7 +57,10 @@ describe('pricing rule audit and timestamps', () => {
     try {
       await client.query('begin');
       await client.query("select set_config('oneprice.actor', 'alice', true)");
-      await client.query("update pricing_rule set status = 'active' where id = $1", [ruleId]);
+      await client.query(
+        "update pricing_rule set status = 'active', activated_at = now() where id = $1",
+        [ruleId],
+      );
       await client.query('commit');
     } finally {
       client.release();
