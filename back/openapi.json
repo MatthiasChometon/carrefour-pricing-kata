@@ -1097,6 +1097,581 @@
           "quotes"
         ]
       }
+    },
+    "/reports/rules/effectiveness": {
+      "get": {
+        "operationId": "ReportController_ruleEffectiveness",
+        "parameters": [
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "First instant included. Defaults to 30 days before `to`.",
+            "schema": {
+              "example": "2026-11-01T00:00:00+01:00",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "description": "First instant excluded. Defaults to now.",
+            "schema": {
+              "example": "2026-12-01T00:00:00+01:00",
+              "type": "string"
+            }
+          },
+          {
+            "name": "segmentCode",
+            "required": false,
+            "in": "query",
+            "description": "Only the receipts of this customer segment.",
+            "schema": {
+              "example": "loyalty",
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "percentage",
+              "type": "string",
+              "enum": [
+                "percentage",
+                "fixed_amount",
+                "buy_x_get_y"
+              ]
+            }
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "revenue",
+              "example": "discount",
+              "type": "string",
+              "enum": [
+                "revenue",
+                "discount",
+                "units",
+                "usage"
+              ]
+            }
+          },
+          {
+            "name": "order",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "desc",
+              "example": "desc",
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "example": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Whole Paris days from the daily materialized view, partial days and the days since its last refresh live from the receipts. Weak ETag of the body: 304 when unchanged.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EffectivenessPageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid date, `from` not before `to`, or a period over 366 days. Or an unknown kind, sort or order, or a page out of range.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Requires: pricing_manager, data_analyst.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unknown segment (unknown_segment), like POST /quotes.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/reports/rules/top": {
+      "get": {
+        "operationId": "ReportController_top",
+        "parameters": [
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "First instant included. Defaults to 30 days before `to`.",
+            "schema": {
+              "example": "2026-11-01T00:00:00+01:00",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "description": "First instant excluded. Defaults to now.",
+            "schema": {
+              "example": "2026-12-01T00:00:00+01:00",
+              "type": "string"
+            }
+          },
+          {
+            "name": "metric",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "revenue",
+              "example": "revenue",
+              "type": "string",
+              "enum": [
+                "revenue",
+                "discount",
+                "units",
+                "usage"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Rules in each list.",
+            "schema": {
+              "minimum": 1,
+              "maximum": 50,
+              "default": 5,
+              "example": 5,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The best and the worst rules on one metric. Weak ETag of the body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TopRulesDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid date, `from` not before `to`, or a period over 366 days. Or an unknown metric, or a limit out of 1..50.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Requires: pricing_manager, data_analyst.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/reports/rules/{id}/daily": {
+      "get": {
+        "operationId": "ReportController_daily",
+        "parameters": [
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "First Paris day included. Defaults to 30 days before `to`.",
+            "schema": {
+              "format": "date",
+              "example": "2026-11-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "description": "First Paris day excluded. Defaults to today.",
+            "schema": {
+              "format": "date",
+              "example": "2026-12-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "example": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Read from the daily materialized view, as fresh as `refreshedAt`. Weak ETag derived from `refreshedAt` and the query: 304 until the next refresh. Private, revalidated each time.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RuleDailyStatsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid id or date, `from` not before `to`, or more than 366 days.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Requires: pricing_manager, data_analyst.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such rule.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/reports/rules/{id}/uplift": {
+      "get": {
+        "operationId": "ReportController_ruleUplift",
+        "parameters": [
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "First instant included. Defaults to 30 days before `to`.",
+            "schema": {
+              "example": "2026-11-01T00:00:00+01:00",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "description": "First instant excluded. Defaults to now.",
+            "schema": {
+              "example": "2026-12-01T00:00:00+01:00",
+              "type": "string"
+            }
+          },
+          {
+            "name": "referenceFrom",
+            "required": false,
+            "in": "query",
+            "description": "First instant of the reference period. Defaults to `from` minus the same number of Paris days (and hours). The reference must span exactly as many Paris days as the period: a month of 30 days compares with another month of 30 days (November with September), not with October (31 days); a change of time inside either period does not count.",
+            "schema": {
+              "example": "2026-08-02T00:00:00+02:00",
+              "type": "string"
+            }
+          },
+          {
+            "name": "referenceTo",
+            "required": false,
+            "in": "query",
+            "description": "First instant excluded from the reference period. Defaults to `from`.",
+            "schema": {
+              "example": "2026-09-01T00:00:00+02:00",
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "example": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Revenue of the targeted products over the period against a reference period of the same number of Paris days. Weak ETag of the body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RuleUpliftDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid date, `from` not before `to`, or a period over 366 days. Or a reference period given by one bound only, spanning another number of Paris days (November against October), or overlapping the period.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Requires: pricing_manager, data_analyst.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such rule.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/reports/refresh": {
+      "post": {
+        "operationId": "ReportController_refresh",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "The daily statistics are refreshed (readers kept the previous ones meanwhile); `refreshedAt` of the daily report says when."
+          },
+          "401": {
+            "description": "Missing or invalid token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only a pricing manager refreshes.\n\nRequires: pricing_manager.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Two refreshes a minute at most, per user.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "reports"
+        ]
+      }
     }
   },
   "info": {
@@ -2417,6 +2992,308 @@
           "totalCents",
           "segmentCode",
           "at"
+        ]
+      },
+      "ReportPeriodDto": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "description": "First instant included.",
+            "example": "2026-10-31T23:00:00.000Z"
+          },
+          "to": {
+            "type": "string",
+            "description": "First instant excluded.",
+            "example": "2026-11-30T23:00:00.000Z"
+          }
+        },
+        "required": [
+          "from",
+          "to"
+        ]
+      },
+      "RuleEffectivenessDto": {
+        "type": "object",
+        "properties": {
+          "ruleId": {
+            "type": "number",
+            "example": 7
+          },
+          "name": {
+            "type": "string",
+            "example": "Café : -10 % pour tous"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "percentage",
+              "fixed_amount",
+              "buy_x_get_y"
+            ],
+            "example": "percentage"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "archived"
+            ],
+            "description": "A draft never applied to a sale, so it is never reported.",
+            "example": "active"
+          },
+          "segmentCode": {
+            "type": "string",
+            "nullable": true,
+            "example": null
+          },
+          "lines": {
+            "type": "number",
+            "description": "Sale lines the rule discounted.",
+            "example": 3356
+          },
+          "units": {
+            "type": "number",
+            "description": "Units on those lines.",
+            "example": 5381
+          },
+          "revenueCents": {
+            "type": "number",
+            "description": "What those lines cost after every discount on them. A line discounted by several stackable rules counts for each of them, so revenues of rules do not add up.",
+            "example": 6238859
+          },
+          "discountCents": {
+            "type": "number",
+            "description": "What this rule alone took off.",
+            "example": 538100
+          },
+          "sales": {
+            "type": "number",
+            "description": "Receipts with at least one line it discounted.",
+            "example": 2808
+          },
+          "averageBasketCents": {
+            "type": "number",
+            "nullable": true,
+            "description": "Average total of those receipts, after discounts; null without receipt.",
+            "example": 7887
+          },
+          "eligibleSales": {
+            "type": "number",
+            "description": "Receipts of the period made while the rule was valid, to its segment when it has one and inside one of its time windows (Europe/Paris) when it has some.",
+            "example": 9647
+          },
+          "usageRate": {
+            "type": "number",
+            "nullable": true,
+            "description": "`sales / eligibleSales`, 4 decimals (0.2911 = 29.11 %); null when no receipt was eligible.",
+            "example": 0.2911
+          }
+        },
+        "required": [
+          "ruleId",
+          "name",
+          "kind",
+          "status",
+          "segmentCode",
+          "lines",
+          "units",
+          "revenueCents",
+          "discountCents",
+          "sales",
+          "averageBasketCents",
+          "eligibleSales",
+          "usageRate"
+        ]
+      },
+      "EffectivenessPageDto": {
+        "type": "object",
+        "properties": {
+          "period": {
+            "$ref": "#/components/schemas/ReportPeriodDto"
+          },
+          "items": {
+            "description": "Rules whose validity overlaps the period, unused ones included with zeros.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RuleEffectivenessDto"
+            }
+          },
+          "page": {
+            "type": "number",
+            "example": 1
+          },
+          "pageSize": {
+            "type": "number",
+            "example": 20
+          },
+          "total": {
+            "type": "number",
+            "description": "Rules matching the filters, all pages together.",
+            "example": 23
+          }
+        },
+        "required": [
+          "period",
+          "items",
+          "page",
+          "pageSize",
+          "total"
+        ]
+      },
+      "TopRulesDto": {
+        "type": "object",
+        "properties": {
+          "period": {
+            "$ref": "#/components/schemas/ReportPeriodDto"
+          },
+          "metric": {
+            "type": "string",
+            "enum": [
+              "revenue",
+              "discount",
+              "units",
+              "usage"
+            ],
+            "example": "revenue"
+          },
+          "top": {
+            "description": "Highest on the metric first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RuleEffectivenessDto"
+            }
+          },
+          "flop": {
+            "description": "Lowest on the metric first: rules nobody used come here with their zeros.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RuleEffectivenessDto"
+            }
+          }
+        },
+        "required": [
+          "period",
+          "metric",
+          "top",
+          "flop"
+        ]
+      },
+      "DailyRuleStatsDto": {
+        "type": "object",
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "description": "A day of Europe/Paris.",
+            "example": "2026-11-14"
+          },
+          "lines": {
+            "type": "number",
+            "example": 131
+          },
+          "units": {
+            "type": "number",
+            "example": 209
+          },
+          "revenueCents": {
+            "type": "number",
+            "example": 243120
+          },
+          "discountCents": {
+            "type": "number",
+            "example": 20990
+          }
+        },
+        "required": [
+          "day",
+          "lines",
+          "units",
+          "revenueCents",
+          "discountCents"
+        ]
+      },
+      "RuleDailyStatsDto": {
+        "type": "object",
+        "properties": {
+          "ruleId": {
+            "type": "number",
+            "example": 7
+          },
+          "from": {
+            "type": "string",
+            "format": "date",
+            "description": "First Paris day included.",
+            "example": "2026-11-01"
+          },
+          "to": {
+            "type": "string",
+            "format": "date",
+            "description": "First Paris day excluded.",
+            "example": "2026-12-01"
+          },
+          "refreshedAt": {
+            "type": "string",
+            "description": "When the daily statistics were last refreshed: later sales are not counted.",
+            "example": "2026-12-02T03:00:00.000Z"
+          },
+          "days": {
+            "description": "One entry per day, zeros on the days the rule discounted nothing.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DailyRuleStatsDto"
+            }
+          }
+        },
+        "required": [
+          "ruleId",
+          "from",
+          "to",
+          "refreshedAt",
+          "days"
+        ]
+      },
+      "RuleUpliftDto": {
+        "type": "object",
+        "properties": {
+          "ruleId": {
+            "type": "number",
+            "example": 7
+          },
+          "period": {
+            "$ref": "#/components/schemas/ReportPeriodDto"
+          },
+          "reference": {
+            "description": "As long as the period, before it by default.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReportPeriodDto"
+              }
+            ]
+          },
+          "periodRevenueCents": {
+            "type": "number",
+            "description": "Revenue after discounts of every line of the targeted products (to the rule segment).",
+            "example": 6257052
+          },
+          "referenceRevenueCents": {
+            "type": "number",
+            "example": 7150692
+          },
+          "upliftRate": {
+            "type": "number",
+            "nullable": true,
+            "description": "(period - reference) / reference, 4 decimals; null when the reference revenue is zero.",
+            "example": -0.125
+          }
+        },
+        "required": [
+          "ruleId",
+          "period",
+          "reference",
+          "periodRevenueCents",
+          "referenceRevenueCents",
+          "upliftRate"
         ]
       }
     }

@@ -1,6 +1,6 @@
 # 0012 — Hard-delete only unused drafts, archive everything else
 
-- Status: Accepted
+- Status: Accepted, amended by [0014](0014-one-row-per-applied-rule.md) (the guard reads `sale_line_applied_rule`)
 - Date: 2026-12-02
 
 ## Context

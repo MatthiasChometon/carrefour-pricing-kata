@@ -1,4 +1,5 @@
--- 40,000 receipts over 8 stores, opened 08:30-21:00 Paris time, 2026-09-01 -> 2026-11-30.
+-- 60,000 receipts over 8 stores, opened 08:30-21:00 Paris time, 2026-06-01 -> 2026-11-30.
+-- June to August has no active promotion: it is the reference period of the uplift report.
 select setseed(0.1201);
 set local max_parallel_workers_per_gather = 0;
 
@@ -6,7 +7,7 @@ insert into sale (sold_at, segment_code, store_code)
 select sold_at, segment_code, store_code
 from (
   select
-    date_trunc('second', (date '2026-09-01' + floor(day_draw * 91)::int) + time '08:30'
+    date_trunc('second', (date '2026-06-01' + floor(day_draw * 183)::int) + time '08:30'
       + time_draw * interval '12 hours 30 minutes') at time zone 'Europe/Paris' as sold_at,
     case
       when segment_draw < 0.55 then 'standard'
@@ -21,7 +22,7 @@ from (
   from (
     select draw_number, random() as day_draw, random() as time_draw, random() as segment_draw,
       random() as store_draw
-    from generate_series(1, 40000) as draw_number
+    from generate_series(1, 60000) as draw_number
   ) as draws
 ) as receipts
 order by sold_at, draw_number;
