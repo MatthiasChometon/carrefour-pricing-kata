@@ -361,5 +361,105 @@
       "tie": "At equal priority the customer gets the outcome that takes the most off; if that is still equal, the oldest rule wins.",
       "rounding": "Amounts are whole cents: a percentage is rounded half up to the cent, and a line never goes below zero."
     }
+  },
+  "Reports": {
+    "title": "Rule effectiveness",
+    "period": "From {from} to {to}, both included (Paris time).",
+    "periodReset": "The period in the link was not valid (one day to 366 days, start before end): the last 30 days are shown instead.",
+    "metrics": {
+      "revenue": "Revenue",
+      "discount": "Discount given",
+      "units": "Units",
+      "usage": "Usage rate"
+    },
+    "refresh": {
+      "button": "Refresh the statistics",
+      "running": "Refreshing…",
+      "done": "Statistics refreshed.",
+      "errors": {
+        "forbidden": "Only a pricing manager refreshes the statistics.",
+        "rateLimited": "The statistics were just refreshed. Try again in a minute.",
+        "unavailable": "The pricing API is unavailable. Try again in a moment.",
+        "failed": "The statistics could not be refreshed."
+      }
+    },
+    "freshness": {
+      "unknown": "The daily statistics show when a rule is in focus.",
+      "refreshedAt": "Daily statistics refreshed on {at}: later sales are not in the trend yet."
+    },
+    "filters": {
+      "label": "Report filters",
+      "from": "From",
+      "to": "To (included)",
+      "segment": "Customer segment",
+      "kind": "Discount kind",
+      "metric": "Rank top and flop by",
+      "any": "All",
+      "apply": "Apply",
+      "reset": "Reset"
+    },
+    "top": {
+      "title": "Best and worst rules",
+      "topTitle": "Top on {metric}",
+      "flopTitle": "Flop on {metric}",
+      "noEligibleSale": "No eligible sale",
+      "errorTitle": "The top and flop could not be loaded",
+      "errorDescription": "The pricing API did not answer. Try again in a moment.",
+      "emptyTitle": "No rule in this period",
+      "emptyDescription": "No active or archived rule was valid during these days."
+    },
+    "effectiveness": {
+      "title": "Effectiveness per rule",
+      "description": "Revenue after discounts, discount given, units and usage of every rule valid in the period. Segment and kind filter this table.",
+      "caption": "Effectiveness of each rule over the period",
+      "columns": {
+        "rule": "Rule",
+        "status": "Status",
+        "sales": "Receipts",
+        "averageBasket": "Average basket"
+      },
+      "noSale": "No receipt",
+      "noEligibleSale": "No eligible receipt",
+      "count": "{total, plural, one {# rule} other {# rules}} in this period",
+      "errorTitle": "The effectiveness could not be loaded",
+      "errorDescription": "The pricing API did not answer. Try again in a moment.",
+      "emptyTitle": "No rule matches",
+      "emptyDescription": "No rule with these filters was valid during the period. Widen the period or clear a filter."
+    },
+    "focus": {
+      "showTrend": "Show the trend",
+      "shown": "Trend shown below",
+      "showTrendOf": "Show the trend of {name}",
+      "ruleNumber": "rule #{id}",
+      "title": "Trend of {name}",
+      "chartTitle": "Revenue and discount of {name}, day by day, in euros",
+      "notFoundTitle": "This rule does not exist",
+      "notFoundDescription": "Choose another rule in the table or the top and flop.",
+      "trendErrorTitle": "The daily trend could not be loaded",
+      "upliftErrorTitle": "The uplift could not be loaded",
+      "errorDescription": "The pricing API did not answer. Try again in a moment.",
+      "noSalesTitle": "No sale used this rule",
+      "noSalesDescription": "The rule discounted no line during the period, or the statistics were not refreshed since.",
+      "upliftTitle": "Uplift against the previous period"
+    },
+    "trend": {
+      "revenue": "Revenue",
+      "discount": "Discount",
+      "showTable": "Show the figures as a table",
+      "day": "Day",
+      "lines": "Lines",
+      "units": "Units"
+    },
+    "uplift": {
+      "period": "{from} to {to}",
+      "periodRevenue": "Revenue of the targeted products",
+      "referenceRevenue": "Same products, reference period",
+      "rate": "Uplift",
+      "noReference": "Not measurable",
+      "noReferenceHint": "Nothing was sold in the reference period.",
+      "up": "Higher than in the reference period.",
+      "down": "Lower than in the reference period.",
+      "flat": "The same as in the reference period."
+    }
   }
 }

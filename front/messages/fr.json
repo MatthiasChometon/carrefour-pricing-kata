@@ -361,5 +361,105 @@
       "tie": "À priorité égale, le client obtient le résultat qui retire le plus ; en cas d’égalité encore, la règle la plus ancienne l’emporte.",
       "rounding": "Les montants sont en centimes entiers : un pourcentage est arrondi au centime le plus proche (demi vers le haut), et une ligne ne descend jamais sous zéro."
     }
+  },
+  "Reports": {
+    "title": "Efficacité des règles",
+    "period": "Du {from} au {to} inclus (heure de Paris).",
+    "periodReset": "La période du lien n’était pas valide (d’un à 366 jours, début avant la fin) : les 30 derniers jours sont affichés à la place.",
+    "metrics": {
+      "revenue": "Chiffre d’affaires",
+      "discount": "Remise accordée",
+      "units": "Unités",
+      "usage": "Taux d’utilisation"
+    },
+    "refresh": {
+      "button": "Actualiser les statistiques",
+      "running": "Actualisation…",
+      "done": "Statistiques actualisées.",
+      "errors": {
+        "forbidden": "Seul un responsable des prix actualise les statistiques.",
+        "rateLimited": "Les statistiques viennent d’être actualisées. Réessayez dans une minute.",
+        "unavailable": "L’API de prix est indisponible. Réessayez dans un instant.",
+        "failed": "Les statistiques n’ont pas pu être actualisées."
+      }
+    },
+    "freshness": {
+      "unknown": "Les statistiques quotidiennes s’affichent quand une règle est sélectionnée.",
+      "refreshedAt": "Statistiques quotidiennes actualisées le {at} : les ventes suivantes ne sont pas encore dans la tendance."
+    },
+    "filters": {
+      "label": "Filtres du rapport",
+      "from": "Du",
+      "to": "Au (inclus)",
+      "segment": "Segment de clientèle",
+      "kind": "Type de remise",
+      "metric": "Classer le top et le flop par",
+      "any": "Tous",
+      "apply": "Appliquer",
+      "reset": "Réinitialiser"
+    },
+    "top": {
+      "title": "Meilleures et moins bonnes règles",
+      "topTitle": "Top en {metric}",
+      "flopTitle": "Flop en {metric}",
+      "noEligibleSale": "Aucune vente éligible",
+      "errorTitle": "Le top et le flop n’ont pas pu être chargés",
+      "errorDescription": "L’API de prix n’a pas répondu. Réessayez dans un instant.",
+      "emptyTitle": "Aucune règle sur cette période",
+      "emptyDescription": "Aucune règle active ou archivée n’était valide pendant ces jours."
+    },
+    "effectiveness": {
+      "title": "Efficacité par règle",
+      "description": "Chiffre d’affaires après remises, remise accordée, unités et utilisation de chaque règle valide sur la période. Le segment et le type filtrent ce tableau.",
+      "caption": "Efficacité de chaque règle sur la période",
+      "columns": {
+        "rule": "Règle",
+        "status": "Statut",
+        "sales": "Tickets",
+        "averageBasket": "Panier moyen"
+      },
+      "noSale": "Aucun ticket",
+      "noEligibleSale": "Aucun ticket éligible",
+      "count": "{total, plural, one {# règle} other {# règles}} sur cette période",
+      "errorTitle": "L’efficacité n’a pas pu être chargée",
+      "errorDescription": "L’API de prix n’a pas répondu. Réessayez dans un instant.",
+      "emptyTitle": "Aucune règle ne correspond",
+      "emptyDescription": "Aucune règle avec ces filtres n’était valide sur la période. Élargissez la période ou retirez un filtre."
+    },
+    "focus": {
+      "showTrend": "Voir la tendance",
+      "shown": "Tendance affichée plus bas",
+      "showTrendOf": "Voir la tendance de {name}",
+      "ruleNumber": "règle n° {id}",
+      "title": "Tendance de {name}",
+      "chartTitle": "Chiffre d’affaires et remise de {name}, jour par jour, en euros",
+      "notFoundTitle": "Cette règle n’existe pas",
+      "notFoundDescription": "Choisissez une autre règle dans le tableau ou le top et le flop.",
+      "trendErrorTitle": "La tendance quotidienne n’a pas pu être chargée",
+      "upliftErrorTitle": "L’évolution n’a pas pu être chargée",
+      "errorDescription": "L’API de prix n’a pas répondu. Réessayez dans un instant.",
+      "noSalesTitle": "Aucune vente n’a utilisé cette règle",
+      "noSalesDescription": "La règle n’a remisé aucune ligne sur la période, ou les statistiques n’ont pas été actualisées depuis.",
+      "upliftTitle": "Évolution par rapport à la période précédente"
+    },
+    "trend": {
+      "revenue": "Chiffre d’affaires",
+      "discount": "Remise",
+      "showTable": "Afficher les chiffres sous forme de tableau",
+      "day": "Jour",
+      "lines": "Lignes",
+      "units": "Unités"
+    },
+    "uplift": {
+      "period": "du {from} au {to}",
+      "periodRevenue": "Chiffre d’affaires des produits ciblés",
+      "referenceRevenue": "Mêmes produits, période de référence",
+      "rate": "Évolution",
+      "noReference": "Non mesurable",
+      "noReferenceHint": "Rien n’a été vendu sur la période de référence.",
+      "up": "Plus élevé que sur la période de référence.",
+      "down": "Plus bas que sur la période de référence.",
+      "flat": "Identique à la période de référence."
+    }
   }
 }
