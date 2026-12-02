@@ -105,11 +105,13 @@ flowchart TB
 
     subgraph oneprice["OnePrice — software system"]
         direction TB
-        front["<b>Back-office web app</b><br/><i>Next.js 16, React 19, shadcn/ui</i><br/>Server-rendered UI + BFF:<br/>holds the JWT in an httpOnly cookie"]
+        front["<b>Back-office web app</b><br/><i>Next.js 16, React 19, shadcn/ui</i><br/>Server-rendered UI + BFF:<br/>holds the JWT in an httpOnly cookie,<br/>proxy.ts gates pages + nonce CSP"]
         api["<b>Pricing API</b><br/><i>Node.js, NestJS on Express</i><br/>REST/JSON, OpenAPI on /docs,<br/>JWT + roles"]
         db[("<b>Pricing database</b><br/><i>PostgreSQL 17</i><br/>Rules, products, sales,<br/>audit log, report views")]
     end
 
+    turnstile["Cloudflare Turnstile<br/><i>external</i>"]
+    front -. "Sign-in challenge<br/>[browser widget]" .-> turnstile
     manager -- "Uses, incl. the basket simulator [HTTPS]" --> front
     analyst -- "Uses [HTTPS]" --> front
     analyst -. "Queries report views<br/>[SQL, read-only role]" .-> db
@@ -122,6 +124,7 @@ flowchart TB
     classDef external fill:#999,stroke:#6b6b6b,color:#fff
     class manager,analyst person
     class front,api container
+    class turnstile external
     class db database
 ```
 
@@ -504,7 +507,7 @@ flowchart LR
 - **Rate limiting** ([ADR 0011](adr/0011-rate-limiting.md)): throttler guard before the JWT guard, 100 requests/min per IP and route, plus 20 logins/min per IP and 5 per IP + e-mail; in-memory per instance (Redis store to scale out); trusted proxy ranges (`TRUSTED_PROXY_RANGES`, Cloudflare's) decide which `X-Forwarded-For` to believe.
 - **Swagger UI**: `SWAGGER_ENABLED`, on by default outside production and off in production; `back/openapi.json` stays the committed contract.
 - **Hardening**: helmet headers, CORS allow-list, JSON body ≤ 128 KiB, `whitelist` + `forbidNonWhitelisted` validation, parameterised SQL only, structured logs (pino) without tokens or bodies.
-- **Front**: the JWT lives in an httpOnly, `SameSite=Lax`, `Secure` cookie set by a Server Action; the browser never reads it; `proxy.ts` redirects unauthenticated users.
+- **Front (BFF)**: the JWT lives in an httpOnly, `SameSite=Lax`, `Secure` cookie set by a Server Action; the browser never reads it. `proxy.ts` verifies the token (HS256, shared secret, [ADR 0008](adr/0008-jwt-roles-and-bff.md)), redirects unauthenticated users, keeps only the X-Forwarded-For entry of the `TRUSTED_PROXY_HOPS` trusted proxies, sets a per-request nonce CSP (Turnstile allowed, Sentry ingest only when configured) and the locale; the API client (`openapi-fetch`, types generated from `openapi.json`) is `server-only`, forwards `X-Forwarded-For` and maps problem+json; a `401` clears the cookies and sends the user back to sign-in. Environment validated with zod, server and public variables apart; CI fails if a server-only value reaches `.next/static`.
 
 ### Money and time
 

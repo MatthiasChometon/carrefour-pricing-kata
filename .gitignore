@@ -10,3 +10,6 @@ out
 test-results
 playwright-report
 devops/load/results
+next-env.d.ts
+# Rewritten by `next dev` on every start
+front/AGENTS.md

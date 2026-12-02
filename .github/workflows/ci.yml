@@ -47,6 +47,13 @@ jobs:
       - run: pnpm db:migrate
       - run: pnpm --filter @oneprice/back test:e2e
       - run: pnpm build
+        env:
+          # Server-only setting of the front, used as a canary by the bundle check below.
+          API_BASE_URL: http://server-only-canary.invalid
       - name: OpenAPI document is up to date
         run: pnpm --filter @oneprice/back openapi:generate && git diff --exit-code -- back/openapi.json
+      - name: Front API types match the OpenAPI document
+        run: pnpm api:generate && git diff --exit-code -- front/shared/api/schema.ts
+      - name: Front client bundle holds no server-only setting
+        run: "! grep -rl 'server-only-canary' front/.next/static"
       - run: pnpm audit --prod

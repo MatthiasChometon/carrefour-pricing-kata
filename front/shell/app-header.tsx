@@ -1,0 +1,29 @@
+import { getTranslations } from 'next-intl/server';
+import type { Role } from '@/auth/role';
+import { Link } from '@/i18n/navigation';
+import { LocaleSwitch } from './locale-switch';
+import { MainNav } from './main-nav';
+import { RoleBadge } from './role-badge';
+import { SignOutButton } from './sign-out-button';
+import { ThemeToggle } from './theme-toggle';
+
+/** Banner of every signed-in page: product, sections, who is signed in, preferences, sign-out. */
+export const AppHeader = async ({ role }: { role: Role }): Promise<React.JSX.Element> => {
+  const t = await getTranslations('Shell');
+  return (
+    <header className="border-b">
+      <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-6 gap-y-3 px-4 py-3">
+        <Link href="/" className="text-lg font-semibold tracking-tight">
+          {t('appName')}
+        </Link>
+        <MainNav />
+        <div className="ml-auto flex flex-wrap items-center gap-3">
+          <RoleBadge role={role} />
+          <LocaleSwitch />
+          <ThemeToggle />
+          <SignOutButton />
+        </div>
+      </div>
+    </header>
+  );
+};
