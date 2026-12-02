@@ -1,7 +1,7 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { TokenIssuer } from './auth/domain/token/token-issuer.ts';
+import { issueTestToken } from './auth/testing/public.ts';
 import {
   TEST_CAPTCHA_TOKEN,
   UNAVAILABLE_CAPTCHA_TOKEN,
@@ -31,8 +31,8 @@ describe('error reporting (Sentry port)', () => {
     await app.close();
   });
 
-  const managerToken = async (): Promise<string> =>
-    (await app.get(TokenIssuer).issue({ id: '1', role: 'pricing_manager' })).token;
+  const managerToken = (): Promise<string> =>
+    issueTestToken(app, { id: '1', role: 'pricing_manager' });
 
   it('reports an unexpected 500 tagged with the correlationId of the problem', async () => {
     const response = await request(app.getHttpServer())
