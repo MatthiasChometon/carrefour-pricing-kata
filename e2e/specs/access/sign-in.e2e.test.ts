@@ -7,6 +7,7 @@ test.describe('sign-in', () => {
   test('signs a pricing manager in, home page first, token out of reach of scripts', async ({
     page,
     signInPage,
+    home,
     appShell,
   }) => {
     await signInPage.goto();
@@ -14,8 +15,8 @@ test.describe('sign-in', () => {
     await signInPage.signInAs(DEMO_USERS.pricing_manager);
 
     await expect(page).toHaveURL('/en');
-    await expect(page.getByRole('heading', { name: 'Welcome to OnePrice' })).toBeVisible();
-    await expect(page.getByText('Signed in as manager@oneprice.example')).toBeVisible();
+    await expect(home.heading).toBeVisible();
+    await expect(home.signedInAs(DEMO_USERS.pricing_manager.email)).toBeVisible();
     await expect(appShell.roleBadge('pricing_manager')).toBeVisible();
     const session = (await page.context().cookies()).find(
       (cookie) => cookie.name === 'oneprice_session',

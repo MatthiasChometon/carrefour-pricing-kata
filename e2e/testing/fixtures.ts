@@ -3,6 +3,7 @@ import { readStackSettings } from '../stack/stack-settings.ts';
 import { expectNoAxeViolations } from './axe.ts';
 import { isolateNetwork } from './isolate-network.ts';
 import { appShell, type AppShell } from './pages/app-shell.ts';
+import { homePage, type HomePage } from './pages/home-page.ts';
 import { reportsPage, type ReportsPage } from './pages/reports-page.ts';
 import { ruleDetailPage, type RuleDetailPage } from './pages/rule-detail-page.ts';
 import { ruleFormPage, type RuleFormPage } from './pages/rule-form-page.ts';
@@ -19,6 +20,7 @@ type Options = {
 type Fixtures = {
   signInPage: SignInPage;
   appShell: AppShell;
+  home: HomePage;
   rulesList: RulesListPage;
   ruleDetail: RuleDetailPage;
   ruleForm: RuleFormPage;
@@ -45,6 +47,9 @@ export const test = base.extend<Fixtures & Options>({
   },
   appShell: async ({ page }, use) => {
     await use(appShell(page));
+  },
+  home: async ({ page }, use) => {
+    await use(homePage(page));
   },
   rulesList: async ({ page }, use) => {
     await use(rulesListPage(page));

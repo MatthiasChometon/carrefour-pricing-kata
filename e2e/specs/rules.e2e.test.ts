@@ -1,5 +1,7 @@
 import { expect, test } from '../testing/fixtures.ts';
+import { seedDateTime } from '../testing/seed-calendar.ts';
 import { storageStatePath } from '../testing/storage-state.ts';
+import { uniqueName } from '../testing/unique-name.ts';
 
 /** Seeded rules (back/db/seed): an active one and a draft. */
 const ACTIVE_RULE = { id: 1, name: 'Carte fidélité : -30 % sur le café' };
@@ -50,8 +52,7 @@ test.describe('as a pricing manager', () => {
     ruleForm,
     ruleDetail,
   }, testInfo) => {
-    // Unique per browser and run: the suite may run again on the same database.
-    const name = `E2E draft ${testInfo.project.name} ${Date.now()}`;
+    const name = uniqueName('E2E draft', testInfo);
     await ruleForm.gotoNew();
     await expect(ruleForm.heading).toHaveText('New pricing rule');
 
@@ -65,7 +66,7 @@ test.describe('as a pricing manager', () => {
       percentage: '15',
       category: 'Fromages',
       customers: 'Loyalty card holders',
-      start: '2027-01-04T08:00',
+      start: seedDateTime(34, '08:00'),
       priority: '12',
     });
     await ruleForm.createButton.click();
