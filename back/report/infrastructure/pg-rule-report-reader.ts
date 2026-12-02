@@ -1,5 +1,6 @@
 import type { Pool } from 'pg';
 import type { CalendarDay } from '../domain/calendar-day.ts';
+import type { DailyRuleActivity } from '../domain/daily-rule-activity.type.ts';
 import type { DailyStatsSnapshot } from '../domain/daily-stats-snapshot.type.ts';
 import type { EffectivenessQuery } from '../domain/effectiveness-query.type.ts';
 import type { Ranking } from '../domain/ranking.type.ts';
@@ -8,12 +9,14 @@ import type { ReportPeriod } from '../domain/report-period.type.ts';
 import type { RuleEffectiveness } from '../domain/rule-effectiveness.type.ts';
 import { RuleReportReader } from '../domain/rule-report-reader.ts';
 import type { UpliftFigures } from '../domain/uplift-figures.type.ts';
+import type { DailyActivityRow } from './daily-activity-row.type.ts';
 import type { DailyStatsRow } from './daily-stats-row.type.ts';
 import type { RankedRuleRow } from './ranked-rule-row.type.ts';
 import { SORT_COLUMNS, SORT_DIRECTIONS } from './effectiveness-sort-columns.constants.ts';
 import { RULE_DAILY_STATS_VIEW } from './report-views.constants.ts';
 import type { RuleEffectivenessRow } from './rule-effectiveness-row.type.ts';
 import { RULE_STATS_SQL } from './rule-stats.sql.ts';
+import { toDailyRuleActivity } from './to-daily-rule-activity.ts';
 import { toRuleEffectiveness } from './to-rule-effectiveness.ts';
 import type { UpliftRow } from './uplift-row.type.ts';
 
@@ -166,5 +169,41 @@ export class PgRuleReportReader extends RuleReportReader {
       throw new Error('refresh_rule_daily_stats() returned no row.');
     }
     return refreshedAt;
+  }
+
+  /**
+   * The watermark of rule_effectiveness_summed (migration 0012): the Paris day of the last
+   * refresh minus 15 minutes, so that a sale stamped late on the day before but committed after
+   * the refresh started is never taken as exported.
+   */
+  async dailyStatsClosedUntil(): Promise<CalendarDay> {
+    const { rows } = await this.pool.query<{ closed_until: string }>(
+      `select to_char(
+         ((refresh.refreshed_at - interval '15 minutes') at time zone 'Europe/Paris')::date,
+         'YYYY-MM-DD'
+       ) as closed_until
+       from materialized_view_refresh as refresh
+       where refresh.view_name = $1`,
+      [RULE_DAILY_STATS_VIEW],
+    );
+    const closedUntil = rows[0]?.closed_until;
+    if (closedUntil === undefined) {
+      throw new Error(`${RULE_DAILY_STATS_VIEW} has no row in materialized_view_refresh.`);
+    }
+    return closedUntil;
+  }
+
+  /** A range scan of rule_daily_stats_mv_day_idx; the order makes the export reproducible. */
+  async dailyActivity(from: CalendarDay, to: CalendarDay): Promise<DailyRuleActivity[]> {
+    const { rows } = await this.pool.query<DailyActivityRow>(
+      `select to_char(stats.sales_day, 'YYYY-MM-DD') as day, stats.pricing_rule_id,
+         stats.segment_code, stats.lines, stats.units, stats.revenue_cents, stats.discount_cents,
+         stats.sales, stats.basket_cents, stats.eligible_sales
+       from rule_daily_stats_mv as stats
+       where stats.sales_day >= $1::date and stats.sales_day < $2::date
+       order by stats.sales_day, stats.pricing_rule_id, stats.segment_code`,
+      [from, to],
+    );
+    return rows.map(toDailyRuleActivity);
   }
 }

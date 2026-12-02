@@ -31,6 +31,7 @@ describe('loadConfig', () => {
       logLevel: 'info',
       swaggerEnabled: true,
       rateLimitPerMinute: 100,
+      bigQueryExport: null,
       captcha: {
         enabled: true,
         secretKey: validEnvironment.TURNSTILE_SECRET_KEY,
@@ -38,6 +39,33 @@ describe('loadConfig', () => {
       },
       sentry: { enabled: false },
     });
+  });
+
+  it('enables the BigQuery export with a project and a dataset', () => {
+    const { values } = loadConfig({
+      ...validEnvironment,
+      BIGQUERY_PROJECT_ID: 'oneprice-data',
+      BIGQUERY_DATASET: 'pricing_reports',
+    });
+
+    expect(values.bigQueryExport).toEqual({
+      projectId: 'oneprice-data',
+      datasetId: 'pricing_reports',
+      tableId: 'rule_daily_stats',
+      location: 'EU',
+    });
+  });
+
+  it.each([
+    [{ BIGQUERY_PROJECT_ID: 'oneprice-data' }, /BIGQUERY_DATASET: .*set both, or neither/],
+    [{ BIGQUERY_DATASET: 'pricing_reports' }, /BIGQUERY_DATASET: .*set both, or neither/],
+    [
+      { BIGQUERY_PROJECT_ID: 'oneprice-data', BIGQUERY_DATASET: 'reports', BIGQUERY_TABLE: 't$1' },
+      /BIGQUERY_TABLE/,
+    ],
+    [{ GOOGLE_APPLICATION_CREDENTIALS: '/nowhere/key.json' }, /GOOGLE_APPLICATION_CREDENTIALS/],
+  ])('refuses an incomplete or invalid BigQuery setting (%o)', (overrides, message) => {
+    expect(() => loadConfig({ ...validEnvironment, ...overrides })).toThrow(message);
   });
 
   it('freezes the configuration', () => {

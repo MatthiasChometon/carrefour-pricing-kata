@@ -1,9 +1,11 @@
 import type { DailyStatsRequest } from '../domain/daily-stats-request.type.ts';
 import type { EffectivenessRequest } from '../domain/effectiveness-request.type.ts';
+import type { ExportRequest } from '../domain/export-request.type.ts';
 import type { TopRulesRequest } from '../domain/top-rules-request.type.ts';
 import type { UpliftRequest } from '../domain/uplift-request.type.ts';
 import type { DailyStatsQueryDto } from './dto/daily-stats-query.dto.ts';
 import type { EffectivenessQueryDto } from './dto/effectiveness-query.dto.ts';
+import type { ExportRequestDto } from './dto/export-request.dto.ts';
 import { DEFAULT_REPORT_PAGE_SIZE, DEFAULT_TOP_LIMIT } from './dto/report-pagination.constants.ts';
 import type { TopRulesQueryDto } from './dto/top-rules-query.dto.ts';
 import type { UpliftQueryDto } from './dto/uplift-query.dto.ts';
@@ -44,4 +46,10 @@ export const toUpliftRequest = (ruleId: number, dto: UpliftQueryDto): UpliftRequ
   to: instantOf(dto.to),
   referenceFrom: instantOf(dto.referenceFrom),
   referenceTo: instantOf(dto.referenceTo),
+});
+
+/** A request without a body exports the default period. */
+export const toExportRequest = (dto: ExportRequestDto): ExportRequest => ({
+  ...(dto.from !== undefined && { from: dto.from }),
+  ...(dto.to !== undefined && { to: dto.to }),
 });

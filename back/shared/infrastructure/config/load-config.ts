@@ -29,6 +29,15 @@ export const loadConfig = (environment: NodeJS.ProcessEnv): AppConfig => {
     logLevel: env.LOG_LEVEL,
     swaggerEnabled: env.SWAGGER_ENABLED ?? env.NODE_ENV !== 'production',
     rateLimitPerMinute: RATE_LIMIT_PER_MINUTE_BY_PROFILE[env.RATE_LIMIT_PROFILE],
+    bigQueryExport:
+      env.BIGQUERY_PROJECT_ID === undefined || env.BIGQUERY_DATASET === undefined
+        ? null
+        : {
+            projectId: env.BIGQUERY_PROJECT_ID,
+            datasetId: env.BIGQUERY_DATASET,
+            tableId: env.BIGQUERY_TABLE,
+            location: env.BIGQUERY_LOCATION,
+          },
     captcha:
       env.TURNSTILE_ENABLED && env.TURNSTILE_SECRET_KEY !== undefined
         ? {

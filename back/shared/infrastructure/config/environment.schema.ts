@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { z } from 'zod';
 import { parseCidr } from '../../application/http/client-ip/parse-cidr.ts';
 import { LOG_LEVELS } from './log-level.type.ts';
@@ -23,6 +24,10 @@ const emptyAsUnset = (value: unknown): unknown => (value === '' ? undefined : va
 
 const booleanFlag = z.enum(['true', 'false']).transform((value) => value === 'true');
 
+/** BigQuery dataset and table names: letters, digits and underscores (no `$` partition decorator). */
+const bigQueryName = z
+  .string()
+  .regex(/^\w{1,1024}$/, { error: 'must be letters, digits and underscores only' });
 const optionalText = z.preprocess(emptyAsUnset, z.string().min(1).optional());
 
 /** `a, b,c` → `['a', 'b', 'c']`; blank entries are dropped. */
@@ -73,6 +78,19 @@ export const environmentSchema = z
     SWAGGER_ENABLED: booleanFlag.optional(),
     /** `load-test` lifts the global rate limit for k6 runs; only allowed when NODE_ENV=test. */
     RATE_LIMIT_PROFILE: z.enum(RATE_LIMIT_PROFILES).default('standard'),
+    /** The report export to BigQuery is enabled by setting both the project and the dataset. */
+    BIGQUERY_PROJECT_ID: z
+      .string()
+      .regex(/^[a-z][a-z0-9-]{4,28}[a-z0-9]$/, { error: 'must be a Google Cloud project id' })
+      .optional(),
+    BIGQUERY_DATASET: bigQueryName.optional(),
+    BIGQUERY_TABLE: bigQueryName.default('rule_daily_stats'),
+    BIGQUERY_LOCATION: z.string().min(2).default('EU'),
+    /** Read by the Google client itself (Application Default Credentials); checked here early. */
+    GOOGLE_APPLICATION_CREDENTIALS: z
+      .string()
+      .refine((path) => existsSync(path), { error: 'must point to an existing key file' })
+      .optional(),
     /** Comma separated CIDRs of the proxies (the BFF) whose X-Forwarded-For is believed. */
     TRUSTED_PROXY_RANGES: z.preprocess(
       emptyAsUnset,
@@ -132,5 +150,12 @@ export const environmentSchema = z
     {
       path: ['TURNSTILE_SECRET_KEY'],
       error: "cannot be one of Cloudflare's public test secrets in production",
+    },
+  )
+  .refine(
+    (env) => (env.BIGQUERY_PROJECT_ID === undefined) === (env.BIGQUERY_DATASET === undefined),
+    {
+      error: 'BIGQUERY_PROJECT_ID and BIGQUERY_DATASET go together: set both, or neither',
+      path: ['BIGQUERY_DATASET'],
     },
   );
