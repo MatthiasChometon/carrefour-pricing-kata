@@ -1,0 +1,59 @@
+import type { Pool } from 'pg';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { toProblem } from '../../application/http/problem-details/to-problem.ts';
+import { insertCategory } from '../testing/catalog.builder.ts';
+import { clearTestData, createTestPool } from '../testing/test-pool.ts';
+
+const caught = async (query: Promise<unknown>): Promise<unknown> =>
+  query.then(
+    () => {
+      throw new Error('the statement was expected to fail');
+    },
+    (error: unknown) => error,
+  );
+
+describe('real PostgreSQL errors as HTTP problems', () => {
+  let pool: Pool;
+
+  beforeAll(() => {
+    pool = createTestPool();
+  });
+
+  beforeEach(async () => {
+    await clearTestData(pool);
+  });
+
+  afterAll(async () => {
+    await pool.end();
+  });
+
+  it('turns a unique violation into a 409 named after the constraint', async () => {
+    await insertCategory(pool, 'drinks');
+
+    const error = await caught(insertCategory(pool, 'drinks'));
+
+    expect(toProblem(error)).toEqual({
+      status: 409,
+      detail: 'A category with this code already exists.',
+    });
+  });
+
+  it('turns a foreign key violation into a 422', async () => {
+    const error = await caught(
+      pool.query(
+        `insert into product (ean, label, category_id, base_price_cents)
+         values ('4006381333931', 'Orphan', 32000, 100)`,
+      ),
+    );
+
+    expect(toProblem(error)).toMatchObject({ status: 422 });
+  });
+
+  it('turns a check violation into a 422', async () => {
+    const error = await caught(
+      pool.query("insert into category (code, label) values ('NOT VALID', 'Bad code')"),
+    );
+
+    expect(toProblem(error)).toMatchObject({ status: 422 });
+  });
+});
