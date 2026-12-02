@@ -1,0 +1,13 @@
+# Non-production overlay of docker-compose.yml, shared by the local demo (docker-compose.demo.yml,
+# `pnpm demo:*`) and the load tests (devops/load/compose.load.yml, `pnpm load:*`): never deployed.
+#
+# The API runs with NODE_ENV=test: it only changes which switches the API accepts (a production API
+# refuses every one below) and the Swagger default, which each overlay sets explicitly.
+# Turnstile is off (TURNSTILE_ENABLED=false): any non-empty captchaToken is accepted, so the demo
+# needs no Cloudflare account and k6 measures the API rather than a round trip to Cloudflare.
+# Relative paths resolve from the repository root (the directory of the first compose file).
+services:
+  api:
+    environment:
+      NODE_ENV: test
+      TURNSTILE_ENABLED: 'false'

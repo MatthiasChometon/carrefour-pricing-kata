@@ -52,8 +52,8 @@ Each iteration then runs one **user journey**, drawn with these weights:
 
 The API allows 100 requests per minute per client IP and per route (ADR 0011). Every k6 request comes from the same container IP, so a real load test would mostly measure `429`s. The throttler is **not disabled**:
 
-- `devops/load/compose.load.yml` starts the API with `RATE_LIMIT_PROFILE=load-test`. That profile raises only the global limit, to 1,000,000 per minute (`X-RateLimit-Limit: 1000000`). The guard still runs on every request, so its cost is part of the measure.
-- The configuration **accepts `load-test` only when `NODE_ENV=test`** (an allow-list: production, development and an unset `NODE_ENV` are refused). The overlay sets `NODE_ENV=test`, which in this API only drives that check and the Swagger default; Swagger stays off. Any other deployment that sets the profile fails at start-up.
+- `devops/load/compose.load.yml` starts the API with `RATE_LIMIT_PROFILE=load-test` (on top of `devops/compose.non-prod.yml`, the overlay it shares with the demo: `NODE_ENV=test`, Turnstile off). That profile raises only the global limit, to 1,000,000 per minute (`X-RateLimit-Limit: 1000000`). The guard still runs on every request, so its cost is part of the measure.
+- The configuration **accepts `load-test` only when `NODE_ENV=test`** (an allow-list: production, development and an unset `NODE_ENV` are refused). The non-prod overlay sets `NODE_ENV=test`, which in this API only drives that check and the Swagger default; Swagger stays off. Any other deployment that sets the profile fails at start-up.
 - The login limits (20/min per IP, 5/min per account) and the report-refresh limit (2/min per user) do not change. That is why k6 signs in once per run (plus one staggered renewal per virtual user every ~10 minutes) and never refreshes the reports.
 
 ## Results — 2026-12-02
