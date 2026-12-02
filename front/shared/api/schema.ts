@@ -132,6 +132,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/reports/rules/effectiveness": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ReportController_ruleEffectiveness"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reports/rules/top": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ReportController_top"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reports/rules/{id}/daily": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ReportController_daily"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reports/rules/{id}/uplift": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ReportController_ruleUplift"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reports/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ReportController_refresh"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -766,6 +846,161 @@ export interface components {
              * @example 2026-11-13T17:30:00.000Z
              */
             at: string;
+        };
+        ReportPeriodDto: {
+            /**
+             * @description First instant included.
+             * @example 2026-10-31T23:00:00.000Z
+             */
+            from: string;
+            /**
+             * @description First instant excluded.
+             * @example 2026-11-30T23:00:00.000Z
+             */
+            to: string;
+        };
+        RuleEffectivenessDto: {
+            /** @example 7 */
+            ruleId: number;
+            /** @example Café : -10 % pour tous */
+            name: string;
+            /**
+             * @example percentage
+             * @enum {string}
+             */
+            kind: "percentage" | "fixed_amount" | "buy_x_get_y";
+            /**
+             * @description A draft never applied to a sale, so it is never reported.
+             * @example active
+             * @enum {string}
+             */
+            status: "active" | "archived";
+            /** @example null */
+            segmentCode: string | null;
+            /**
+             * @description Sale lines the rule discounted.
+             * @example 3356
+             */
+            lines: number;
+            /**
+             * @description Units on those lines.
+             * @example 5381
+             */
+            units: number;
+            /**
+             * @description What those lines cost after every discount on them. A line discounted by several stackable rules counts for each of them, so revenues of rules do not add up.
+             * @example 6238859
+             */
+            revenueCents: number;
+            /**
+             * @description What this rule alone took off.
+             * @example 538100
+             */
+            discountCents: number;
+            /**
+             * @description Receipts with at least one line it discounted.
+             * @example 2808
+             */
+            sales: number;
+            /**
+             * @description Average total of those receipts, after discounts; null without receipt.
+             * @example 7887
+             */
+            averageBasketCents: number | null;
+            /**
+             * @description Receipts of the period made while the rule was valid, to its segment when it has one and inside one of its time windows (Europe/Paris) when it has some.
+             * @example 9647
+             */
+            eligibleSales: number;
+            /**
+             * @description `sales / eligibleSales`, 4 decimals (0.2911 = 29.11 %); null when no receipt was eligible.
+             * @example 0.2911
+             */
+            usageRate: number | null;
+        };
+        EffectivenessPageDto: {
+            period: components["schemas"]["ReportPeriodDto"];
+            /** @description Rules whose validity overlaps the period, unused ones included with zeros. */
+            items: components["schemas"]["RuleEffectivenessDto"][];
+            /** @example 1 */
+            page: number;
+            /** @example 20 */
+            pageSize: number;
+            /**
+             * @description Rules matching the filters, all pages together.
+             * @example 23
+             */
+            total: number;
+        };
+        TopRulesDto: {
+            period: components["schemas"]["ReportPeriodDto"];
+            /**
+             * @example revenue
+             * @enum {string}
+             */
+            metric: "revenue" | "discount" | "units" | "usage";
+            /** @description Highest on the metric first. */
+            top: components["schemas"]["RuleEffectivenessDto"][];
+            /** @description Lowest on the metric first: rules nobody used come here with their zeros. */
+            flop: components["schemas"]["RuleEffectivenessDto"][];
+        };
+        DailyRuleStatsDto: {
+            /**
+             * Format: date
+             * @description A day of Europe/Paris.
+             * @example 2026-11-14
+             */
+            day: string;
+            /** @example 131 */
+            lines: number;
+            /** @example 209 */
+            units: number;
+            /** @example 243120 */
+            revenueCents: number;
+            /** @example 20990 */
+            discountCents: number;
+        };
+        RuleDailyStatsDto: {
+            /** @example 7 */
+            ruleId: number;
+            /**
+             * Format: date
+             * @description First Paris day included.
+             * @example 2026-11-01
+             */
+            from: string;
+            /**
+             * Format: date
+             * @description First Paris day excluded.
+             * @example 2026-12-01
+             */
+            to: string;
+            /**
+             * @description When the daily statistics were last refreshed: later sales are not counted.
+             * @example 2026-12-02T03:00:00.000Z
+             */
+            refreshedAt: string;
+            /** @description One entry per day, zeros on the days the rule discounted nothing. */
+            days: components["schemas"]["DailyRuleStatsDto"][];
+        };
+        RuleUpliftDto: {
+            /** @example 7 */
+            ruleId: number;
+            period: components["schemas"]["ReportPeriodDto"];
+            /** @description As long as the period, before it by default. */
+            reference: components["schemas"]["ReportPeriodDto"];
+            /**
+             * @description Revenue after discounts of every line of the targeted products (to the rule segment).
+             * @example 6257052
+             */
+            periodRevenueCents: number;
+            /** @example 7150692 */
+            referenceRevenueCents: number;
+            /**
+             * @description (period - reference) / reference, 4 decimals; null when the reference revenue is zero.
+             * @example -0.125
+             */
+            upliftRate: number | null;
         };
     };
     responses: never;
@@ -1478,6 +1713,344 @@ export interface operations {
                 };
             };
             /** @description Too many requests. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
+    ReportController_ruleEffectiveness: {
+        parameters: {
+            query?: {
+                /** @description First instant included. Defaults to 30 days before `to`. */
+                from?: string;
+                /** @description First instant excluded. Defaults to now. */
+                to?: string;
+                /** @description Only the receipts of this customer segment. */
+                segmentCode?: string;
+                kind?: "percentage" | "fixed_amount" | "buy_x_get_y";
+                sort?: "revenue" | "discount" | "units" | "usage";
+                order?: "asc" | "desc";
+                page?: number;
+                pageSize?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Whole Paris days from the daily materialized view, partial days and the days since its last refresh live from the receipts. Weak ETag of the body: 304 when unchanged. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EffectivenessPageDto"];
+                };
+            };
+            /** @description Invalid date, `from` not before `to`, or a period over 366 days. Or an unknown kind, sort or order, or a page out of range. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description Missing or invalid token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description Requires: pricing_manager, data_analyst. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description Unknown segment (unknown_segment), like POST /quotes. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description Too many requests. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
+    ReportController_top: {
+        parameters: {
+            query?: {
+                /** @description First instant included. Defaults to 30 days before `to`. */
+                from?: string;
+                /** @description First instant excluded. Defaults to now. */
+                to?: string;
+                metric?: "revenue" | "discount" | "units" | "usage";
+                /** @description Rules in each list. */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The best and the worst rules on one metric. Weak ETag of the body. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TopRulesDto"];
+                };
+            };
+            /** @description Invalid date, `from` not before `to`, or a period over 366 days. Or an unknown metric, or a limit out of 1..50. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description Missing or invalid token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description Requires: pricing_manager, data_analyst. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description Too many requests. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
+    ReportController_daily: {
+        parameters: {
+            query?: {
+                /** @description First Paris day included. Defaults to 30 days before `to`. */
+                from?: string;
+                /** @description First Paris day excluded. Defaults to today. */
+                to?: string;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Read from the daily materialized view, as fresh as `refreshedAt`. Weak ETag derived from `refreshedAt` and the query: 304 until the next refresh. Private, revalidated each time. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleDailyStatsDto"];
+                };
+            };
+            /** @description Invalid id or date, `from` not before `to`, or more than 366 days. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description Missing or invalid token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description Requires: pricing_manager, data_analyst. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description No such rule. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description Too many requests. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
+    ReportController_ruleUplift: {
+        parameters: {
+            query?: {
+                /** @description First instant included. Defaults to 30 days before `to`. */
+                from?: string;
+                /** @description First instant excluded. Defaults to now. */
+                to?: string;
+                /** @description First instant of the reference period. Defaults to `from` minus the same number of Paris days (and hours). The reference must span exactly as many Paris days as the period: a month of 30 days compares with another month of 30 days (November with September), not with October (31 days); a change of time inside either period does not count. */
+                referenceFrom?: string;
+                /** @description First instant excluded from the reference period. Defaults to `from`. */
+                referenceTo?: string;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Revenue of the targeted products over the period against a reference period of the same number of Paris days. Weak ETag of the body. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleUpliftDto"];
+                };
+            };
+            /** @description Invalid date, `from` not before `to`, or a period over 366 days. Or a reference period given by one bound only, spanning another number of Paris days (November against October), or overlapping the period. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description Missing or invalid token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description Requires: pricing_manager, data_analyst. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description No such rule. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description Too many requests. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
+    ReportController_refresh: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The daily statistics are refreshed (readers kept the previous ones meanwhile); `refreshedAt` of the daily report says when. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing or invalid token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /**
+             * @description Only a pricing manager refreshes.
+             *
+             *     Requires: pricing_manager.
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description Two refreshes a minute at most, per user. */
             429: {
                 headers: {
                     [name: string]: unknown;
