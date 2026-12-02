@@ -4,10 +4,15 @@ import type { TimeWindowValue } from './time-window-value.type.ts';
 
 /**
  * Value object: the time windows of a rule, sorted by weekday then start, no two of the same
- * weekday overlapping. Empty means the rule applies at any time of its validity period.
+ * weekday overlapping. Empty means the rule applies at any time of its validity period. The list
+ * is frozen and its windows are immutable.
  */
 export class WeeklySchedule {
-  private constructor(readonly windows: readonly TimeWindow[]) {}
+  readonly windows: readonly TimeWindow[];
+
+  private constructor(windows: TimeWindow[]) {
+    this.windows = Object.freeze(windows);
+  }
 
   static of(values: readonly TimeWindowValue[]): WeeklySchedule {
     const windows = [...values].sort(byWeekdayThenStart).map((value) => TimeWindow.of(value));

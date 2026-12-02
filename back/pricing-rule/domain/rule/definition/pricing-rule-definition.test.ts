@@ -3,12 +3,12 @@ import { buildDefinitionInput } from '../../../testing/pricing-rule.builder.ts';
 import type { TimeWindowValue } from '../../scope/time-window-value.type.ts';
 import { InvalidPricingRuleError } from '../violations/invalid-pricing-rule.error.ts';
 import type { PricingRuleViolation } from '../violations/pricing-rule-violation.constants.ts';
-import { definePricingRule } from './pricing-rule-definition.ts';
+import { PricingRuleDefinition } from './pricing-rule-definition.ts';
 import type { PricingRuleDefinitionInput } from './pricing-rule-definition-input.type.ts';
 
 const violationOf = (input: PricingRuleDefinitionInput): PricingRuleViolation | undefined => {
   try {
-    definePricingRule(input);
+    PricingRuleDefinition.of(input);
     return undefined;
   } catch (error) {
     if (error instanceof InvalidPricingRuleError) {
@@ -24,25 +24,25 @@ const slot = (isoWeekday: number, startsAt: string, endsAt: string): TimeWindowV
   endsAt,
 });
 
-describe('definePricingRule', () => {
+describe('PricingRuleDefinition.of', () => {
   it('keeps a valid definition, trimming the texts and resolving the target', () => {
-    const definition = definePricingRule(
+    const definition = PricingRuleDefinition.of(
       buildDefinitionInput({ name: '  Coffee -10 %  ', description: '  Loyalty week ' }),
     );
 
-    expect(definition.name).toBe('Coffee -10 %');
-    expect(definition.description).toBe('Loyalty week');
+    expect(definition.name.value).toBe('Coffee -10 %');
+    expect(definition.description.value).toBe('Loyalty week');
     expect(definition.target.toValue()).toEqual({ type: 'product', productId: 1 });
   });
 
   it('treats a blank description as no description', () => {
-    const definition = definePricingRule(buildDefinitionInput({ description: '   ' }));
+    const definition = PricingRuleDefinition.of(buildDefinitionInput({ description: '   ' }));
 
-    expect(definition.description).toBeUndefined();
+    expect(definition.description.value).toBeUndefined();
   });
 
   it('sorts the time windows by weekday then start', () => {
-    const definition = definePricingRule(
+    const definition = PricingRuleDefinition.of(
       buildDefinitionInput({
         windows: [slot(6, '17:00', '19:00'), slot(1, '17:00', '19:00'), slot(1, '08:00', '10:00')],
       }),

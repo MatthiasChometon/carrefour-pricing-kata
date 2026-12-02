@@ -10,6 +10,7 @@ import { StaleVersionError } from './stale-version.error.ts';
 /**
  * Optimistic concurrency: the aggregate checks the patch against the rule as read, then the
  * repository writes it only if nobody changed it in between (version guard inside the UPDATE).
+ * A patch that changes nothing writes nothing: no new version, no event, the rule as read.
  */
 export class UpdatePricingRule {
   constructor(
@@ -23,7 +24,9 @@ export class UpdatePricingRule {
     if (rule === undefined) {
       throw new PricingRuleNotFoundError(id);
     }
-    rule.patch(patch, this.clock());
+    if (rule.patch(patch, this.clock()).length === 0) {
+      return rule;
+    }
     const saved =
       (await this.rules.save(rule, actor)) ??
       (await this.failureOfConcurrentUpdate(id, patch.version));

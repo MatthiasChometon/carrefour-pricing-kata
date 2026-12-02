@@ -1,14 +1,17 @@
 import { DomainError } from '../../../shared/domain/domain-error.ts';
+import type { ValidityPeriod } from '../scope/validity-period.ts';
 
 /** A rule whose validity already ended would never apply: it cannot be activated. */
 export class PricingRuleExpiredError extends DomainError {
   readonly kind = 'unprocessable';
   readonly code = 'pricing_rule_expired';
 
-  constructor(id: number, validUntil: Date) {
+  /** `validity` has an end, already past (`ValidityPeriod.hasEndedAt`). */
+  constructor(id: number, validity: ValidityPeriod) {
+    const end = validity.validUntil?.toISOString() ?? 'an earlier date';
     super(
-      `The pricing rule ${id} ended on ${validUntil.toISOString()}: set a later end of validity ` +
-        'before activating it.',
+      `The pricing rule ${String(id)} ended on ${end}: set a later end of validity before ` +
+        'activating it.',
     );
   }
 }

@@ -6,7 +6,10 @@ type About<T extends string> = DomainEvent & { readonly type: T; readonly ruleId
 
 export type PricingRuleCreated = About<'PricingRuleCreated'> & { readonly kind: PricingRuleKind };
 
-/** `changedFields` lists what differs from the stored rule: empty when the patch echoed it. */
+/**
+ * `changedFields` lists what differs from the stored rule; a patch that changes nothing records
+ * no event.
+ */
 export type PricingRuleUpdated = About<'PricingRuleUpdated'> & {
   readonly changedFields: readonly PricingRuleChange[];
 };

@@ -3,6 +3,8 @@ import type { PricingRuleQuery } from '../domain/listing/pricing-rule-query.type
 import { PricingRuleRepository } from '../domain/pricing-rule-repository.ts';
 import { PricingRule } from '../domain/rule/pricing-rule.ts';
 import type { PricingRuleSnapshot } from '../domain/rule/pricing-rule-snapshot.type.ts';
+import type { Clock } from '../../shared/domain/clock.type.ts';
+import { testClock } from './test-clock.ts';
 
 type Interference = PricingRuleSnapshot | { deletedId: number };
 
@@ -12,6 +14,7 @@ type Interference = PricingRuleSnapshot | { deletedId: number };
  * rule, never delete a used or non-draft one). It records the actor of each write. Only the
  * filters the use cases rely on are modelled (status); the SQL filters are covered by the
  * repository integration tests. `usedRuleIds` stands for the rules some sale line refers to.
+ * Like the SQL `now()`, it stamps the instants of each write with its clock.
  */
 export class InMemoryPricingRuleRepository extends PricingRuleRepository {
   readonly actors: string[] = [];
@@ -20,7 +23,10 @@ export class InMemoryPricingRuleRepository extends PricingRuleRepository {
   private lastId = 0;
   private interference: Interference | undefined;
 
-  constructor(snapshots: PricingRuleSnapshot[] = []) {
+  constructor(
+    snapshots: PricingRuleSnapshot[] = [],
+    private readonly clock: Clock = testClock,
+  ) {
     super();
     snapshots.forEach((snapshot) => {
       this.snapshots.set(snapshot.id, snapshot);
@@ -50,7 +56,10 @@ export class InMemoryPricingRuleRepository extends PricingRuleRepository {
   }
 
   add(rule: PricingRule, actor: string): Promise<PricingRule> {
-    return Promise.resolve(this.store(rule.toSnapshot(), actor));
+    const now = this.clock();
+    return Promise.resolve(
+      this.store({ ...rule.toSnapshot(), createdAt: now, updatedAt: now }, actor),
+    );
   }
 
   save(rule: PricingRule, actor: string): Promise<PricingRule | undefined> {
@@ -60,7 +69,21 @@ export class InMemoryPricingRuleRepository extends PricingRuleRepository {
     if (stored?.version !== snapshot.version || stored.status === 'archived') {
       return Promise.resolve(undefined);
     }
-    return Promise.resolve(this.store({ ...snapshot, version: snapshot.version + 1 }, actor));
+    const now = this.clock();
+    const becomes = (status: PricingRuleSnapshot['status']): boolean =>
+      stored.status !== status && snapshot.status === status;
+    return Promise.resolve(
+      this.store(
+        {
+          ...snapshot,
+          version: snapshot.version + 1,
+          updatedAt: now,
+          activatedAt: becomes('active') ? now : stored.activatedAt,
+          archivedAt: becomes('archived') ? now : stored.archivedAt,
+        },
+        actor,
+      ),
+    );
   }
 
   delete(rule: PricingRule, actor: string): Promise<boolean> {

@@ -23,12 +23,14 @@ export const WRITTEN_COLUMNS: Readonly<Record<string, (rule: PricingRuleSnapshot
   priority: (rule) => rule.priority,
   stackable: (rule) => rule.stackable,
   status: (rule) => rule.status,
-  activated_at: (rule) => rule.activatedAt ?? null,
-  archived_at: (rule) => rule.archivedAt ?? null,
 };
 
-/** Set by the store: the identity, the optimistic lock and the timestamps. */
-const STORE_COLUMNS = ['id', 'version', 'created_at', 'updated_at'];
+/**
+ * Set by the store: the identity, the optimistic lock and the instants, all stamped with `now()`,
+ * the time of the writing transaction (`activated_at` and `archived_at` by the status UPDATE,
+ * migration 0010).
+ */
+const STORE_COLUMNS = ['id', 'version', 'created_at', 'updated_at', 'activated_at', 'archived_at'];
 
 /**
  * The select list of a `PricingRuleRow` (table alias `r`), its time windows aggregated in the

@@ -76,17 +76,27 @@ export class PgPricingRuleRepository extends PricingRuleRepository {
     });
   }
 
-  /** Guards: still at the version the rule was read at, and never rewrites an archived rule. */
+  /**
+   * Guards: still at the version the rule was read at, and never rewrites an archived rule. A
+   * status change is stamped with `now()`, the transaction time, which is also the `occurred_at`
+   * of its audit row and the new `updated_at` (migration 0010). On the right of `set`, `status`
+   * is the stored value, before this write.
+   */
   save(rule: PricingRule, actor: string): Promise<PricingRule | undefined> {
     const snapshot = rule.toSnapshot();
     const placeholders = writtenPlaceholders(3);
     const assignments = WRITTEN_COLUMN_NAMES.map(
       (column, index) => `${column} = ${placeholders[index] ?? ''}`,
     );
+    const newStatus = `${placeholders[WRITTEN_COLUMN_NAMES.indexOf('status')] ?? ''}::pricing_rule_status`;
     return inAuditedTransaction(this.pool, actor, async (client) => {
       const { rowCount } = await client.query(
         `update pricing_rule
-         set ${assignments.join(', ')}, version = version + 1
+         set ${assignments.join(', ')}, version = version + 1,
+           activated_at = case when status <> 'active' and ${newStatus} = 'active'
+             then now() else activated_at end,
+           archived_at = case when status <> 'archived' and ${newStatus} = 'archived'
+             then now() else archived_at end
          where id = $1 and version = $2 and status <> 'archived'`,
         [snapshot.id, snapshot.version, ...writtenValues(snapshot)],
       );

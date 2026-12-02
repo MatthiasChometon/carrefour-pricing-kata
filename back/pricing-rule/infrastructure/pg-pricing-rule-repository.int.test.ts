@@ -11,10 +11,14 @@ import type { PricingRuleQuery } from '../domain/listing/pricing-rule-query.type
 import type { PricingRuleDefinitionInput } from '../domain/rule/definition/pricing-rule-definition-input.type.ts';
 import { PricingRule } from '../domain/rule/pricing-rule.ts';
 import type { PricingRuleSnapshot } from '../domain/rule/pricing-rule-snapshot.type.ts';
+import { DeletePricingRule } from '../domain/delete-pricing-rule.use-case.ts';
+import { PricingRuleNotDeletableError } from '../domain/pricing-rule-not-deletable.error.ts';
+import { PricingRuleNotFoundError } from '../domain/pricing-rule-not-found.error.ts';
 import { readPricingRuleAudit } from '../testing/audit-log.reader.ts';
+import { RecordingEventPublisher } from '../testing/recording-event-publisher.ts';
 import { waitUntilBlockedOnLock } from '../testing/blocked-on-lock.ts';
 import { insertSaleLineUsingRule } from '../testing/sale-line.builder.ts';
-import { TEST_NOW } from '../testing/test-clock.ts';
+import { TEST_NOW, testClock } from '../testing/test-clock.ts';
 import { PgPricingRuleRepository } from './pg-pricing-rule-repository.ts';
 
 const MANAGER = '42';
@@ -258,21 +262,40 @@ describe('PgPricingRuleRepository', () => {
       expect((await repository.findById(created.id))?.version).toBe(2);
     });
 
-    it('stores the activation and archiving instants the aggregate stamped', async () => {
+    it('stamps the activation and the archiving with the time of their transaction', async () => {
       const created = await added();
-      const archivedAt = new Date('2026-10-20T08:00:00Z');
 
-      await activated(created.id);
+      const active = await activated(created.id);
       const archived = await changed(created.id, (rule) => {
-        rule.archive(2, archivedAt);
+        rule.archive(2, TEST_NOW);
       });
 
+      const { rows } = await pool.query<{ occurred_at: Date }>(
+        `select occurred_at from audit_log
+         where table_name = 'pricing_rule' and row_id = $1 and action = 'UPDATE'
+         order by id`,
+        [created.id],
+      );
       expect(archived?.toSnapshot()).toMatchObject({
         status: 'archived',
         version: 3,
-        activatedAt: TEST_NOW,
-        archivedAt,
+        activatedAt: active?.toSnapshot().updatedAt,
+        archivedAt: archived?.toSnapshot().updatedAt,
       });
+      expect([active?.toSnapshot().activatedAt, archived?.toSnapshot().archivedAt]).toEqual(
+        rows.map((row) => row.occurred_at),
+      );
+    });
+
+    it('keeps the activation instant when an active rule is saved again', async () => {
+      const created = await added();
+      const active = await activated(created.id);
+
+      const renamed = await changed(created.id, (rule) => {
+        rule.patch({ version: 2, name: 'Renamed' }, TEST_NOW);
+      });
+
+      expect(renamed?.toSnapshot().activatedAt).toEqual(active?.toSnapshot().activatedAt);
     });
 
     it('archives a draft without ever activating it', async () => {
@@ -349,7 +372,68 @@ describe('PgPricingRuleRepository', () => {
       const created = await added();
       const active = await activated(created.id);
 
+      expect(active).toBeDefined();
       expect(await repository.delete(active ?? created, MANAGER)).toBe(false);
+    });
+  });
+
+  describe('DeletePricingRule, when someone else writes between its read and its delete', () => {
+    /** A store whose first delete lets `interfere` write first, as a concurrent request would. */
+    const racedBy = (interfere: (id: number) => Promise<unknown>): PgPricingRuleRepository => {
+      let raced = false;
+      return new (class extends PgPricingRuleRepository {
+        override async delete(rule: PricingRule, actor: string): Promise<boolean> {
+          if (!raced) {
+            raced = true;
+            await interfere(rule.id);
+          }
+          return await super.delete(rule, actor);
+        }
+      })(pool);
+    };
+
+    const deleteWith = (
+      rules: PgPricingRuleRepository,
+      id: number,
+    ): { done: Promise<void>; events: RecordingEventPublisher } => {
+      const events = new RecordingEventPublisher();
+      return { done: new DeletePricingRule(rules, events, testClock).execute(id, MANAGER), events };
+    };
+
+    it('reads the draft again and deletes it at its new version', async () => {
+      const created = await added();
+      const rules = racedBy((id) =>
+        changed(id, (rule) => {
+          rule.patch({ version: 1, name: 'Renamed' }, TEST_NOW);
+        }),
+      );
+
+      const { done, events } = deleteWith(rules, created.id);
+
+      await expect(done).resolves.toBeUndefined();
+      expect(await repository.findById(created.id)).toBeUndefined();
+      expect(events.types).toEqual(['PricingRuleDeleted']);
+    });
+
+    it('refuses as not deletable once the draft was activated', async () => {
+      const created = await added();
+      const rules = racedBy(activated);
+
+      const { done, events } = deleteWith(rules, created.id);
+
+      await expect(done).rejects.toThrow(PricingRuleNotDeletableError);
+      expect(events.published).toEqual([]);
+    });
+
+    it('fails as missing once the draft was deleted', async () => {
+      const created = await added();
+      const rules = racedBy(async (id) => {
+        await pool.query('delete from pricing_rule where id = $1', [id]);
+      });
+
+      const { done } = deleteWith(rules, created.id);
+
+      await expect(done).rejects.toThrow(PricingRuleNotFoundError);
     });
   });
 

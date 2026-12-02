@@ -1,19 +1,18 @@
 import type { Discount } from '../discount/discount.ts';
-import { restoreDiscount } from '../discount/discount-of.ts';
 import { changedFieldsOf } from '../editing/changed-fields.ts';
-import { PricingRuleExpiredError } from '../editing/pricing-rule-expired.error.ts';
 import { PricingRuleFrozenError } from '../editing/pricing-rule-frozen.error.ts';
 import type { PricingRuleChange } from '../editing/pricing-rule-change.type.ts';
 import type { PricingRulePatch } from '../editing/pricing-rule-patch.type.ts';
 import { StaleVersionError } from '../editing/stale-version.error.ts';
 import type { PricingRuleEvent } from '../events/pricing-rule-event.type.ts';
 import { PricingRuleNotDeletableError } from '../pricing-rule-not-deletable.error.ts';
-import { Priority } from '../ranking/priority.ts';
-import { RuleTarget } from '../scope/rule-target.ts';
-import { ValidityPeriod } from '../scope/validity-period.ts';
-import { WeeklySchedule } from '../scope/weekly-schedule.ts';
+import type { Priority } from '../ranking/priority.ts';
+import type { RuleTarget } from '../scope/rule-target.ts';
+import type { ValidityPeriod } from '../scope/validity-period.ts';
+import type { WeeklySchedule } from '../scope/weekly-schedule.ts';
 import { ArchivedRuleImmutableError } from '../status/archived-rule-immutable.error.ts';
 import { InvalidStatusTransitionError } from '../status/invalid-status-transition.error.ts';
+import { PricingRuleExpiredError } from '../status/pricing-rule-expired.error.ts';
 import {
   allowedSourcesOf,
   frozenChangesOf,
@@ -21,23 +20,30 @@ import {
 } from '../status/pricing-rule-lifecycle.ts';
 import type { PricingRuleStatus } from '../status/pricing-rule-status.ts';
 import { PRICING_RULE_DEFAULTS } from './definition/pricing-rule-defaults.ts';
-import {
-  definePricingRule,
-  definitionInputOf,
-  type PricingRuleDefinition,
-} from './definition/pricing-rule-definition.ts';
+import { PricingRuleDefinition } from './definition/pricing-rule-definition.ts';
 import type { NewPricingRuleInput } from './definition/pricing-rule-definition-input.type.ts';
 import { InvalidPricingRuleError } from './violations/invalid-pricing-rule.error.ts';
 import type { PricingRuleSnapshot } from './pricing-rule-snapshot.type.ts';
 
-type Lifecycle = {
-  status: PricingRuleStatus;
-  version: number;
-  activatedAt: Date | undefined;
-  archivedAt: Date | undefined;
-  createdAt: Date;
-  updatedAt: Date;
+/** Instants stamped by the store, kept as epoch milliseconds so that no `Date` is ever shared. */
+type StoredInstants = {
+  readonly activatedAt: number | undefined;
+  readonly archivedAt: number | undefined;
+  readonly createdAt: number | undefined;
+  readonly updatedAt: number | undefined;
 };
+
+const NOT_STORED: StoredInstants = {
+  activatedAt: undefined,
+  archivedAt: undefined,
+  createdAt: undefined,
+  updatedAt: undefined,
+};
+
+const msOf = (date: Date | undefined): number | undefined => date?.getTime();
+
+const dateOf = (ms: number | undefined): Date | undefined =>
+  ms === undefined ? undefined : new Date(ms);
 
 /**
  * Aggregate root: a discount, what it targets and when it applies, plus its lifecycle
@@ -45,7 +51,9 @@ type Lifecycle = {
  * records an event; the repository only stores what the aggregate decided.
  *
  * `version` is the version the rule was read at: the repository writes the rule only if it is
- * still there (optimistic locking) and bumps it.
+ * still there (optimistic locking) and bumps it. The instants (`createdAt`, `updatedAt`,
+ * `activatedAt`, `archivedAt`) are not decided here: the store stamps them with the time of the
+ * writing transaction, and the aggregate gets them back when it is read again.
  */
 export class PricingRule {
   private readonly events: PricingRuleEvent[] = [];
@@ -53,24 +61,19 @@ export class PricingRule {
   private constructor(
     readonly id: number,
     private definition: PricingRuleDefinition,
-    private lifecycle: Lifecycle,
+    private currentStatus: PricingRuleStatus,
+    readonly version: number,
+    private readonly stored: StoredInstants,
   ) {}
 
-  /** A new draft: it applies to nothing until it is activated. */
+  /** A new draft: it applies to nothing until it is activated. Not stored yet: no instant. */
   static create(id: number, input: NewPricingRuleInput, now: Date): PricingRule {
-    const definition = definePricingRule({ ...PRICING_RULE_DEFAULTS, ...input });
-    const rule = new PricingRule(id, definition, {
-      status: 'draft',
-      version: 1,
-      activatedAt: undefined,
-      archivedAt: undefined,
-      createdAt: now,
-      updatedAt: now,
-    });
+    const definition = PricingRuleDefinition.of({ ...PRICING_RULE_DEFAULTS, ...input });
+    const rule = new PricingRule(id, definition, 'draft', 1, NOT_STORED);
     rule.record({
       type: 'PricingRuleCreated',
       ruleId: id,
-      occurredAt: now,
+      occurredAt: new Date(now.getTime()),
       kind: definition.discount.kind,
     });
     return rule;
@@ -78,30 +81,26 @@ export class PricingRule {
 
   /** A rule as stored: trusted, not validated again (the table constraints hold the same rules). */
   static reconstitute(snapshot: PricingRuleSnapshot): PricingRule {
-    const { id, status, version, activatedAt, archivedAt, createdAt, updatedAt } = snapshot;
     return new PricingRule(
-      id,
+      snapshot.id,
+      PricingRuleDefinition.restore(snapshot),
+      snapshot.status,
+      snapshot.version,
       {
-        name: snapshot.name,
-        description: snapshot.description,
-        discount: restoreDiscount(snapshot.discount),
-        target: RuleTarget.restore(snapshot.target),
-        segmentCode: snapshot.segmentCode,
-        validity: ValidityPeriod.restore(snapshot.validFrom, snapshot.validUntil),
-        priority: Priority.restore(snapshot.priority),
-        stackable: snapshot.stackable,
-        schedule: WeeklySchedule.restore(snapshot.windows),
+        activatedAt: msOf(snapshot.activatedAt),
+        archivedAt: msOf(snapshot.archivedAt),
+        createdAt: msOf(snapshot.createdAt),
+        updatedAt: msOf(snapshot.updatedAt),
       },
-      { status, version, activatedAt, archivedAt, createdAt, updatedAt },
     );
   }
 
   get name(): string {
-    return this.definition.name;
+    return this.definition.name.value;
   }
 
   get description(): string | undefined {
-    return this.definition.description;
+    return this.definition.description.value;
   }
 
   get discount(): Discount {
@@ -133,50 +132,62 @@ export class PricingRule {
   }
 
   get status(): PricingRuleStatus {
-    return this.lifecycle.status;
-  }
-
-  get version(): number {
-    return this.lifecycle.version;
+    return this.currentStatus;
   }
 
   /**
-   * Applies a partial update read at `patch.version`. In this order: an archived rule never
-   * changes, the patch must be based on the current version, an active rule only lets its
-   * wording, priority and end of validity change (and never to an end already past), then the
-   * merged definition is checked like a new one.
+   * Applies a partial update read at `patch.version` and returns the fields it really changed. In
+   * this order: an archived rule never changes, the patch must be based on the current version,
+   * the merged definition is checked like a new one, then an active rule only lets its wording,
+   * priority and end of validity change (and never to an end already past). A patch that changes
+   * nothing (an echo of the stored rule) records no event: there is nothing to write.
    */
-  patch({ version, ...changes }: PricingRulePatch, now: Date): void {
+  patch({ version, ...changes }: PricingRulePatch, now: Date): PricingRuleChange[] {
     if (this.status === 'archived') {
       throw new ArchivedRuleImmutableError(this.id);
     }
     this.assertVersion(version);
-    const stored = definitionInputOf(this.definition);
-    const changedFields = changedFieldsOf(stored, { version, ...changes });
-    if (this.status === 'active') {
-      this.assertActiveRuleChanges(changedFields, changes.validUntil, now);
+    const candidate = PricingRuleDefinition.of({ ...this.definition.toInput(), ...changes });
+    const changedFields = changedFieldsOf(this.definition, candidate);
+    if (changedFields.length === 0) {
+      return changedFields;
     }
-    this.definition = definePricingRule({ ...stored, ...changes });
-    this.lifecycle = { ...this.lifecycle, updatedAt: now };
-    this.record({ type: 'PricingRuleUpdated', ruleId: this.id, occurredAt: now, changedFields });
+    if (this.status === 'active') {
+      this.assertActiveRuleChanges(changedFields, candidate.validity, now);
+    }
+    this.definition = candidate;
+    this.record({
+      type: 'PricingRuleUpdated',
+      ruleId: this.id,
+      occurredAt: new Date(now.getTime()),
+      changedFields,
+    });
+    return changedFields;
   }
 
   /** draft → active, read at `expectedVersion`; a rule whose period is over cannot start. */
   activate(expectedVersion: number, now: Date): void {
     this.assertTransition('active', expectedVersion);
-    const { validUntil } = this.validity;
-    if (validUntil !== undefined && this.validity.hasEndedAt(now)) {
-      throw new PricingRuleExpiredError(this.id, validUntil);
+    if (this.validity.hasEndedAt(now)) {
+      throw new PricingRuleExpiredError(this.id, this.validity);
     }
-    this.lifecycle = { ...this.lifecycle, status: 'active', activatedAt: now, updatedAt: now };
-    this.record({ type: 'PricingRuleActivated', ruleId: this.id, occurredAt: now });
+    this.currentStatus = 'active';
+    this.record({
+      type: 'PricingRuleActivated',
+      ruleId: this.id,
+      occurredAt: new Date(now.getTime()),
+    });
   }
 
   /** draft or active → archived, read at `expectedVersion`. Final: nothing leaves archived. */
   archive(expectedVersion: number, now: Date): void {
     this.assertTransition('archived', expectedVersion);
-    this.lifecycle = { ...this.lifecycle, status: 'archived', archivedAt: now, updatedAt: now };
-    this.record({ type: 'PricingRuleArchived', ruleId: this.id, occurredAt: now });
+    this.currentStatus = 'archived';
+    this.record({
+      type: 'PricingRuleArchived',
+      ruleId: this.id,
+      occurredAt: new Date(now.getTime()),
+    });
   }
 
   /**
@@ -187,7 +198,11 @@ export class PricingRule {
     if (this.status !== 'draft') {
       throw new PricingRuleNotDeletableError(this.id);
     }
-    this.record({ type: 'PricingRuleDeleted', ruleId: this.id, occurredAt: now });
+    this.record({
+      type: 'PricingRuleDeleted',
+      ruleId: this.id,
+      occurredAt: new Date(now.getTime()),
+    });
   }
 
   /** The events recorded since the last call, oldest first; the aggregate forgets them. */
@@ -195,9 +210,9 @@ export class PricingRule {
     return this.events.splice(0);
   }
 
+  /** Plain data, with fresh copies of every date and list: nothing in it is shared. */
   toSnapshot(): PricingRuleSnapshot {
-    const { status, version, activatedAt, archivedAt, createdAt, updatedAt } = this.lifecycle;
-    const plain = definitionInputOf(this.definition);
+    const plain = this.definition.toInput();
     return {
       id: this.id,
       name: plain.name,
@@ -210,12 +225,12 @@ export class PricingRule {
       priority: plain.priority,
       stackable: plain.stackable,
       windows: plain.windows,
-      status,
-      version,
-      activatedAt,
-      archivedAt,
-      createdAt,
-      updatedAt,
+      status: this.status,
+      version: this.version,
+      activatedAt: dateOf(this.stored.activatedAt),
+      archivedAt: dateOf(this.stored.archivedAt),
+      createdAt: dateOf(this.stored.createdAt),
+      updatedAt: dateOf(this.stored.updatedAt),
     };
   }
 
@@ -236,18 +251,14 @@ export class PricingRule {
   /** An unchanged end of validity, even already past, is left alone. */
   private assertActiveRuleChanges(
     changedFields: readonly PricingRuleChange[],
-    validUntil: Date | undefined,
+    validity: ValidityPeriod,
     now: Date,
   ): void {
     const frozen = frozenChangesOf('active', changedFields);
     if (frozen.length > 0) {
       throw new PricingRuleFrozenError(this.id, frozen);
     }
-    if (
-      changedFields.includes('validUntil') &&
-      validUntil !== undefined &&
-      validUntil.getTime() <= now.getTime()
-    ) {
+    if (changedFields.includes('validUntil') && validity.hasEndedAt(now)) {
       throw new InvalidPricingRuleError('validity_end_past');
     }
   }

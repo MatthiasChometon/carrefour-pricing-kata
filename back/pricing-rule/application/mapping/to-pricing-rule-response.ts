@@ -2,6 +2,14 @@ import type { PricingRulePage } from '../../domain/listing/pricing-rule-page.typ
 import type { PricingRule } from '../../domain/rule/pricing-rule.ts';
 import type { PricingRulePageResponse, PricingRuleResponse } from './pricing-rule-response.type.ts';
 
+/** Only a stored rule reaches the API: the store has stamped its instants. */
+const stamped = (instant: Date | undefined, field: string): string => {
+  if (instant === undefined) {
+    throw new Error(`A pricing rule without ${field} reached the API: it was never stored.`);
+  }
+  return instant.toISOString();
+};
+
 /** The aggregate as the API shows it, from its snapshot; when it went active stays internal. */
 export const toPricingRuleResponse = (rule: PricingRule): PricingRuleResponse => {
   const snapshot = rule.toSnapshot();
@@ -20,8 +28,8 @@ export const toPricingRuleResponse = (rule: PricingRule): PricingRuleResponse =>
     status: snapshot.status,
     version: snapshot.version,
     timeWindows: [...snapshot.windows],
-    createdAt: snapshot.createdAt.toISOString(),
-    updatedAt: snapshot.updatedAt.toISOString(),
+    createdAt: stamped(snapshot.createdAt, 'createdAt'),
+    updatedAt: stamped(snapshot.updatedAt, 'updatedAt'),
   };
 };
 

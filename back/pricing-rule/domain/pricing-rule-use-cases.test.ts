@@ -5,7 +5,7 @@ import { RecordingEventPublisher } from '../testing/recording-event-publisher.ts
 import { TEST_NOW, testClock } from '../testing/test-clock.ts';
 import { CreatePricingRule } from './create-pricing-rule.use-case.ts';
 import { DeletePricingRule } from './delete-pricing-rule.use-case.ts';
-import { PricingRuleExpiredError } from './editing/pricing-rule-expired.error.ts';
+import { PricingRuleExpiredError } from './status/pricing-rule-expired.error.ts';
 import { StaleVersionError } from './editing/stale-version.error.ts';
 import { UpdatePricingRule } from './editing/update-pricing-rule.use-case.ts';
 import { GetPricingRule } from './get-pricing-rule.use-case.ts';
@@ -119,6 +119,16 @@ describe('UpdatePricingRule', () => {
     expect(store.events.published).toEqual([
       { type: 'PricingRuleUpdated', ruleId: 1, occurredAt: TEST_NOW, changedFields: ['priority'] },
     ]);
+  });
+
+  it('writes and publishes nothing for a patch that changes nothing, keeping the version', async () => {
+    const store = storeOf(buildSnapshot({ id: 1, version: 2, priority: 10 }));
+
+    const updated = await update(store).execute(1, { version: 2, priority: 10 }, MANAGER);
+
+    expect(updated.version).toBe(2);
+    expect(store.rules.actors).toEqual([]);
+    expect(store.events.published).toEqual([]);
   });
 
   it('fails when the rule does not exist', async () => {
@@ -277,13 +287,33 @@ describe('DeletePricingRule', () => {
     expect(store.events.published).toEqual([]);
   });
 
-  it('fails as stale when someone else changes the draft between the read and the delete', async () => {
+  it('deletes the draft again, once, when someone else changed it after the read', async () => {
     const store = storeOf(buildSnapshot({ id: 1 }));
     store.rules.overwriteBeforeNextWrite(buildSnapshot({ id: 1, version: 2 }));
 
+    await remove(store).execute(1, MANAGER);
+
+    expect(await store.rules.findById(1)).toBeUndefined();
+    expect(store.events.types).toEqual(['PricingRuleDeleted']);
+  });
+
+  it('fails as missing when someone else deleted the draft after the read', async () => {
+    const store = storeOf(buildSnapshot({ id: 1 }));
+    store.rules.overwriteBeforeNextWrite({ deletedId: 1 });
+
     const attempt = remove(store).execute(1, MANAGER);
 
-    await expect(attempt).rejects.toThrow(StaleVersionError);
+    await expect(attempt).rejects.toThrow(PricingRuleNotFoundError);
+  });
+
+  it('refuses as not deletable when someone else activated the draft after the read', async () => {
+    const store = storeOf(buildSnapshot({ id: 1 }));
+    store.rules.overwriteBeforeNextWrite(buildSnapshot({ id: 1, version: 2, status: 'active' }));
+
+    const attempt = remove(store).execute(1, MANAGER);
+
+    await expect(attempt).rejects.toThrow(PricingRuleNotDeletableError);
+    expect(store.events.published).toEqual([]);
   });
 
   it('fails when the rule does not exist', async () => {

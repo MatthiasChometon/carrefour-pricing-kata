@@ -5,7 +5,7 @@ import {
   buildSnapshot,
 } from '../../testing/pricing-rule.builder.ts';
 import { TEST_NOW } from '../../testing/test-clock.ts';
-import { PricingRuleExpiredError } from '../editing/pricing-rule-expired.error.ts';
+import { PricingRuleExpiredError } from '../status/pricing-rule-expired.error.ts';
 import { PricingRuleFrozenError } from '../editing/pricing-rule-frozen.error.ts';
 import type { PricingRulePatch } from '../editing/pricing-rule-patch.type.ts';
 import { StaleVersionError } from '../editing/stale-version.error.ts';
@@ -35,8 +35,8 @@ describe('PricingRule.create', () => {
       priority: 0,
       stackable: false,
       windows: [],
-      createdAt: TEST_NOW,
-      updatedAt: TEST_NOW,
+      createdAt: undefined,
+      updatedAt: undefined,
     });
     expect([priority, stackable, windows]).toEqual([10, false, []]);
   });
@@ -275,15 +275,14 @@ describe('PricingRule events on patch', () => {
 });
 
 describe('PricingRule.activate', () => {
-  it('turns a draft active, stamping the instant, and records it', () => {
+  it('turns a draft active and records it, leaving the instant to the store', () => {
     const rule = buildPricingRule({ id: 3 });
 
     rule.activate(1, TEST_NOW);
 
     expect(rule.toSnapshot()).toMatchObject({
       status: 'active',
-      activatedAt: TEST_NOW,
-      updatedAt: TEST_NOW,
+      activatedAt: undefined,
       version: 1,
     });
     expect(rule.pullEvents()).toEqual([
@@ -331,7 +330,7 @@ describe('PricingRule.archive', () => {
 
     rule.archive(1, TEST_NOW);
 
-    expect(rule.toSnapshot()).toMatchObject({ status: 'archived', archivedAt: TEST_NOW });
+    expect(rule.toSnapshot()).toMatchObject({ status: 'archived', archivedAt: undefined });
     expect(rule.pullEvents()).toEqual([
       { type: 'PricingRuleArchived', ruleId: 4, occurredAt: TEST_NOW },
     ]);
