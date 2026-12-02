@@ -13,12 +13,17 @@ export const insertCategory = async (pool: Pool, code = 'drinks'): Promise<numbe
 export const insertProduct = async (
   pool: Pool,
   categoryId: number,
-  overrides: { ean?: string; basePriceCents?: number } = {},
+  overrides: { ean?: string; label?: string; basePriceCents?: number } = {},
 ): Promise<number> => {
   const { rows } = await pool.query<IdRow>(
     `insert into product (ean, label, category_id, base_price_cents)
-     values ($1, 'Test product', $2, $3) returning id`,
-    [overrides.ean ?? validEan(1), categoryId, overrides.basePriceCents ?? 250],
+     values ($1, $2, $3, $4) returning id`,
+    [
+      overrides.ean ?? validEan(1),
+      overrides.label ?? 'Test product',
+      categoryId,
+      overrides.basePriceCents ?? 250,
+    ],
   );
   return Number(rows[0]?.id);
 };
