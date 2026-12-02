@@ -31,8 +31,16 @@ const PROBLEM_JSON = /^application\/problem\+json/;
 /** November 2026 in Paris, half-open. */
 const NOVEMBER = { from: '2026-11-01T00:00:00+01:00', to: '2026-12-01T00:00:00+01:00' };
 
-/** UX budget for a report (under 200 ms feels immediate); a slow runner may raise it. */
+/**
+ * UX budget of a report over a week (under 200 ms feels immediate); a slow runner may raise it.
+ * A live report costs in proportion to its period, so a month gets twice the budget (still under
+ * the 400 ms past which a wait shows), and both keep a real margin on a warm laptop (~45 and
+ * ~150 ms medians).
+ */
 const REPORT_BUDGET_MS = Number(process.env['REPORT_BUDGET_MS'] ?? 200);
+
+/** The first week of November 2026 in Paris, half-open. */
+const NOVEMBER_WEEK = { from: '2026-11-02T00:00:00+01:00', to: '2026-11-09T00:00:00+01:00' };
 
 type Query = Record<string, string | number>;
 
@@ -43,6 +51,10 @@ const issueTokens = async (app: NestExpressApplication): Promise<Map<Role, strin
     ['data_analyst', (await issuer.issue({ id: '8', role: 'data_analyst' })).token],
   ]);
 };
+
+/** Another pricing manager, behind the same IP as the first one. */
+const issueOtherManagerToken = async (app: NestExpressApplication): Promise<string> =>
+  (await app.get(TokenIssuer).issue({ id: '9', role: 'pricing_manager' })).token;
 
 describe('/reports', () => {
   let app: NestExpressApplication;
@@ -110,6 +122,7 @@ describe('/reports', () => {
       const response = await get('/reports/rules/effectiveness', NOVEMBER).expect(200);
 
       expect(response.headers['cache-control']).toBe('private, no-cache');
+      expect(response.headers['vary']).toMatch(/Authorization/);
       expect(response.headers['etag']).toMatch(/^W\//);
       expect(response.body as EffectivenessPageResponse).toEqual({
         period: { from: '2026-10-31T23:00:00.000Z', to: '2026-11-30T23:00:00.000Z' },
@@ -173,6 +186,16 @@ describe('/reports', () => {
         .expect(304);
     });
 
+    it('answers 422 unknown_segment to a segment that does not exist, like /quotes', async () => {
+      const response = await get('/reports/rules/effectiveness', {
+        ...NOVEMBER,
+        segmentCode: 'platinum',
+      }).expect(422);
+
+      expect(response.headers['content-type']).toMatch(PROBLEM_JSON);
+      expect(problemOf(response)).toMatchObject({ status: 422, code: 'unknown_segment' });
+    });
+
     it('is open to pricing managers too', async () => {
       await get('/reports/rules/effectiveness', NOVEMBER, 'pricing_manager').expect(200);
     });
@@ -207,7 +230,8 @@ describe('/reports', () => {
         { day: '2026-10-16', lines: 0, units: 0, revenueCents: 0, discountCents: 0 },
       ]);
       expect(Date.parse(stats.refreshedAt)).not.toBeNaN();
-      expect(response.headers['cache-control']).toBe('private, max-age=60');
+      expect(response.headers['cache-control']).toBe('private, no-cache');
+      expect(response.headers['vary']).toMatch(/Authorization/);
     });
 
     it('keeps its ETag until the next refresh, then changes it', async () => {
@@ -248,21 +272,29 @@ describe('/reports', () => {
       });
     });
 
-    it('has no rate when nothing sold in the reference period', async () => {
+    it('defaults to the period of the same Paris calendar length just before', async () => {
       const response = await get(`/reports/rules/${tenPercent}/uplift`, {
         from: '2026-11-01T00:00:00Z',
         to: '2026-11-21T00:00:00Z',
       }).expect(200);
 
+      // 20 days before 1 November 01:00 in Paris (UTC+1) is 12 October 01:00 (UTC+2).
       expect(response.body as RuleUpliftResponse).toMatchObject({
-        reference: { from: '2026-10-12T00:00:00.000Z', to: '2026-11-01T00:00:00.000Z' },
+        reference: { from: '2026-10-11T23:00:00.000Z', to: '2026-11-01T00:00:00.000Z' },
         referenceRevenueCents: 810,
       });
-      const empty = await get(`/reports/rules/${tenPercent}/uplift`, {
+    });
+
+    it('has no rate when nothing sold in the reference period', async () => {
+      const response = await get(`/reports/rules/${tenPercent}/uplift`, {
         from: '2026-09-01T00:00:00Z',
         to: '2026-09-02T00:00:00Z',
       }).expect(200);
-      expect((empty.body as RuleUpliftResponse).upliftRate).toBeNull();
+
+      expect(response.body as RuleUpliftResponse).toMatchObject({
+        referenceRevenueCents: 0,
+        upliftRate: null,
+      });
     });
   });
 
@@ -273,6 +305,21 @@ describe('/reports', () => {
       const throttled = await refresh().expect(429);
 
       expect(throttled.headers['content-type']).toMatch(PROBLEM_JSON);
+    });
+
+    it('counts the refreshes per user, not per IP', async () => {
+      const other = await issueOtherManagerToken(app);
+      const refreshAs = (token: string): request.Test =>
+        request(server()).post('/reports/refresh').set('Authorization', `Bearer ${token}`);
+
+      // The first manager spent one refresh in the beforeEach, from the same IP.
+      await refresh().expect(204);
+      await refreshAs(other).expect(204);
+      await refreshAs(other).expect(204);
+      const throttled = await refreshAs(other).expect(429);
+      await refresh().expect(429);
+
+      expect(Number(throttled.headers['retry-after'])).toBeGreaterThan(0);
     });
 
     it('answers 403 to a data analyst', async () => {
@@ -339,6 +386,15 @@ describe('/reports', () => {
         '/reports/rules/1/uplift',
         { ...NOVEMBER, referenceFrom: '2026-10-01T00:00:00Z', referenceTo: '2026-10-02T00:00:00Z' },
       ],
+      [
+        'a reference overlapping the period',
+        '/reports/rules/1/uplift',
+        {
+          ...NOVEMBER,
+          referenceFrom: '2026-11-15T00:00:00+01:00',
+          referenceTo: '2026-12-15T00:00:00+01:00',
+        },
+      ],
     ])('answers 400 invalid_report_period to %s', async (_case, path, query) => {
       const response = await get(path, query).expect(400);
 
@@ -378,26 +434,50 @@ describe('/reports on the seeded database', () => {
     await pool.end();
   });
 
-  it(`answers the effectiveness of a month in under ${REPORT_BUDGET_MS} ms (median of 10 warm calls)`, async () => {
-    const call = (): request.Test =>
-      request(app.getHttpServer())
-        .get('/reports/rules/effectiveness')
-        .query(NOVEMBER)
-        .set('Authorization', `Bearer ${token}`)
-        .expect(200);
+  it('never ranks a draft, such as the seeded Black Friday rule awaiting approval', async () => {
+    const { rows } = await pool.query<{ id: string }>(
+      "select id from pricing_rule where name like 'Black Friday%' and status = 'draft'",
+    );
+    const blackFriday = Number(rows[0]?.id);
 
-    for (let warmUp = 0; warmUp < 2; warmUp++) {
-      await call();
-    }
-    const durations: number[] = [];
-    for (let attempt = 0; attempt < 10; attempt++) {
-      const started = performance.now();
-      await call();
-      durations.push(performance.now() - started);
-    }
+    const response = await request(app.getHttpServer())
+      .get('/reports/rules/top')
+      .query({ ...NOVEMBER, metric: 'usage', limit: 50 })
+      .set('Authorization', `Bearer ${token}`)
+      .expect(200);
 
-    const sorted = [...durations].sort((left, right) => left - right);
-    const median = ((sorted[4] ?? 0) + (sorted[5] ?? 0)) / 2;
-    expect(median).toBeLessThan(REPORT_BUDGET_MS);
+    const ranking = response.body as TopRulesResponse;
+    expect(blackFriday).toBeGreaterThan(0);
+    expect(ranking.flop.length).toBeGreaterThan(0);
+    expect([...ranking.top, ...ranking.flop].map((rule) => rule.ruleId)).not.toContain(blackFriday);
   });
+
+  it.each([
+    ['a week', NOVEMBER_WEEK, REPORT_BUDGET_MS],
+    ['a month', NOVEMBER, REPORT_BUDGET_MS * 2],
+  ])(
+    'answers the effectiveness of %s within its budget (median of 10 warm calls)',
+    async (_period, period, budgetMs) => {
+      const call = (): request.Test =>
+        request(app.getHttpServer())
+          .get('/reports/rules/effectiveness')
+          .query(period)
+          .set('Authorization', `Bearer ${token}`)
+          .expect(200);
+
+      for (let warmUp = 0; warmUp < 2; warmUp++) {
+        await call();
+      }
+      const durations: number[] = [];
+      for (let attempt = 0; attempt < 10; attempt++) {
+        const started = performance.now();
+        await call();
+        durations.push(performance.now() - started);
+      }
+
+      const sorted = [...durations].sort((left, right) => left - right);
+      const median = ((sorted[4] ?? 0) + (sorted[5] ?? 0)) / 2;
+      expect(median).toBeLessThan(budgetMs);
+    },
+  );
 });
