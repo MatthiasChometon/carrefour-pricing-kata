@@ -26,5 +26,13 @@ export const loadConfig = (environment: NodeJS.ProcessEnv): AppConfig => {
     corsOrigins: env.CORS_ORIGINS,
     logLevel: env.LOG_LEVEL,
     swaggerEnabled: env.SWAGGER_ENABLED ?? env.NODE_ENV !== 'production',
+    captcha:
+      env.TURNSTILE_ENABLED && env.TURNSTILE_SECRET_KEY !== undefined
+        ? {
+            enabled: true,
+            secretKey: env.TURNSTILE_SECRET_KEY,
+            expectedHostnames: env.TURNSTILE_EXPECTED_HOSTNAMES,
+          }
+        : { enabled: false },
   });
 };

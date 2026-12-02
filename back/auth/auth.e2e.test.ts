@@ -8,6 +8,7 @@ import { problemOf } from '../shared/infrastructure/testing/response-body.ts';
 import { createTestPool } from '../shared/infrastructure/testing/test-pool.ts';
 import type { AccessToken } from './domain/access-token.type.ts';
 import { TokenIssuer } from './domain/token-issuer.ts';
+import { TEST_CAPTCHA_TOKEN, UNAVAILABLE_CAPTCHA_TOKEN } from './testing/fake-captcha-verifier.ts';
 import { type TestUser, clearAppUsers, insertAppUser } from './testing/app-user.builder.ts';
 import { ProbeModule } from '../shared/application/testing/probe.module.ts';
 
@@ -47,7 +48,11 @@ describe('authentication and authorisation', () => {
     it('issues a bearer token that opens the protected routes', async () => {
       const login = await request(app.getHttpServer())
         .post('/auth/token')
-        .send({ email: analyst.email, password: analyst.password })
+        .send({
+          email: analyst.email,
+          password: analyst.password,
+          captchaToken: TEST_CAPTCHA_TOKEN,
+        })
         .expect(200);
 
       const token = login.body as AccessToken;
@@ -62,11 +67,19 @@ describe('authentication and authorisation', () => {
     it('answers an unknown email and a wrong password with the same 401', async () => {
       const unknownEmail = await request(app.getHttpServer())
         .post('/auth/token')
-        .send({ email: 'nobody@oneprice.test', password: analyst.password })
+        .send({
+          email: 'nobody@oneprice.test',
+          password: analyst.password,
+          captchaToken: TEST_CAPTCHA_TOKEN,
+        })
         .expect(401);
       const wrongPassword = await request(app.getHttpServer())
         .post('/auth/token')
-        .send({ email: analyst.email, password: 'not-the-password' })
+        .send({
+          email: analyst.email,
+          password: 'not-the-password',
+          captchaToken: TEST_CAPTCHA_TOKEN,
+        })
         .expect(401);
 
       expect(problemOf(unknownEmail)).toMatchObject({
@@ -80,11 +93,55 @@ describe('authentication and authorisation', () => {
     it('rejects malformed credentials with the list of invalid fields', async () => {
       const response = await request(app.getHttpServer())
         .post('/auth/token')
-        .send({ email: 'not-an-email', password: '' })
+        .send({ email: 'not-an-email', password: '', captchaToken: TEST_CAPTCHA_TOKEN })
         .expect(400);
 
       const fields = problemOf(response).errors?.map(({ field }) => field);
       expect(new Set(fields)).toEqual(new Set(['email', 'password']));
+    });
+
+    it('answers 400 without a captcha token', async () => {
+      const response = await request(app.getHttpServer())
+        .post('/auth/token')
+        .send({ email: analyst.email, password: analyst.password })
+        .expect(400);
+
+      const fields = problemOf(response).errors?.map(({ field }) => field);
+      expect(new Set(fields)).toEqual(new Set(['captchaToken']));
+    });
+
+    it('answers 422 captcha_failed to a rejected token, even with the right password', async () => {
+      const response = await request(app.getHttpServer())
+        .post('/auth/token')
+        .send({ email: analyst.email, password: analyst.password, captchaToken: 'bot-token' })
+        .expect(422)
+        .expect('content-type', PROBLEM_JSON);
+
+      expect(problemOf(response)).toMatchObject({ status: 422, code: 'captcha_failed' });
+    });
+
+    it('checks the captcha before the credentials', async () => {
+      const response = await request(app.getHttpServer())
+        .post('/auth/token')
+        .send({ email: analyst.email, password: 'not-the-password', captchaToken: 'bot-token' })
+        .expect(422);
+
+      expect(problemOf(response).code).toBe('captcha_failed');
+    });
+
+    it('fails closed with 503 captcha_unavailable when Cloudflare gives no answer', async () => {
+      const response = await request(app.getHttpServer())
+        .post('/auth/token')
+        .send({
+          email: analyst.email,
+          password: analyst.password,
+          captchaToken: UNAVAILABLE_CAPTCHA_TOKEN,
+        })
+        .expect(503)
+        .expect('content-type', PROBLEM_JSON)
+        .expect('retry-after', '30');
+
+      expect(problemOf(response)).toMatchObject({ status: 503, code: 'captcha_unavailable' });
     });
   });
 

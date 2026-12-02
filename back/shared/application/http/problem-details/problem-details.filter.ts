@@ -4,7 +4,9 @@ import { STATUS_CODES } from 'node:http';
 import { readRequestId } from '../request-id/read-request-id.ts';
 import type { ProblemDetails } from './problem-details.type.ts';
 import { STATUS_INTERNAL_SERVER_ERROR, STATUS_UNAUTHORIZED } from './status-codes.constants.ts';
+import { DomainError } from '../../../domain/domain-error.ts';
 import { toProblem } from './to-problem.ts';
+import { UNAVAILABLE_RETRY_AFTER_SECONDS } from './unavailable-retry-after.constants.ts';
 import { withoutReservedMembers } from './without-reserved-members.ts';
 import { PROBLEM_CONTENT_TYPE } from './problem-content-type.constants.ts';
 
@@ -31,6 +33,9 @@ export class ProblemDetailsFilter implements ExceptionFilter {
     }
     if (problem.status === STATUS_UNAUTHORIZED) {
       response.setHeader('WWW-Authenticate', 'Bearer');
+    }
+    if (exception instanceof DomainError && exception.kind === 'unavailable') {
+      response.setHeader('Retry-After', String(UNAVAILABLE_RETRY_AFTER_SECONDS));
     }
     response.status(problem.status).type(PROBLEM_CONTENT_TYPE).send(JSON.stringify(problem));
   }

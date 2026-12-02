@@ -1,3 +1,4 @@
+import type { CaptchaConfig } from './captcha-config.type.ts';
 import type { LogLevel } from './log-level.type.ts';
 
 export type AppConfigValues = {
@@ -18,4 +19,6 @@ export type AppConfigValues = {
   readonly corsOrigins: readonly string[];
   readonly logLevel: LogLevel;
   readonly swaggerEnabled: boolean;
+  /** Cloudflare Turnstile check on POST /auth/token. */
+  readonly captcha: CaptchaConfig;
 };

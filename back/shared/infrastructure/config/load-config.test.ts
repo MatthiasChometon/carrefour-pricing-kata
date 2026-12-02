@@ -6,7 +6,11 @@ import { loadConfig } from './load-config.ts';
 const validEnvironment = {
   DATABASE_URL: 'postgres://oneprice:oneprice@127.0.0.1:5440/oneprice',
   JWT_SECRET: 'a'.repeat(32),
+  TURNSTILE_SECRET_KEY: '1x0000000000000000000000000000000AA',
 };
+
+/** Not one of Cloudflare's public test secrets, which production refuses. */
+const REAL_LOOKING_SECRET = '0x4AAAAAAA-real-looking-secret';
 
 describe('loadConfig', () => {
   it('applies the defaults of the optional settings', () => {
@@ -25,6 +29,11 @@ describe('loadConfig', () => {
       corsOrigins: ['http://localhost:3000'],
       logLevel: 'info',
       swaggerEnabled: true,
+      captcha: {
+        enabled: true,
+        secretKey: validEnvironment.TURNSTILE_SECRET_KEY,
+        expectedHostnames: [],
+      },
     });
   });
 
@@ -33,8 +42,15 @@ describe('loadConfig', () => {
   });
 
   it.each([
-    [{ NODE_ENV: 'production' }, false],
-    [{ NODE_ENV: 'production', SWAGGER_ENABLED: 'true' }, true],
+    [{ NODE_ENV: 'production', TURNSTILE_SECRET_KEY: REAL_LOOKING_SECRET }, false],
+    [
+      {
+        NODE_ENV: 'production',
+        TURNSTILE_SECRET_KEY: REAL_LOOKING_SECRET,
+        SWAGGER_ENABLED: 'true',
+      },
+      true,
+    ],
     [{ NODE_ENV: 'development', SWAGGER_ENABLED: 'false' }, false],
   ])('serves Swagger UI outside production unless told otherwise (%o)', (overrides, enabled) => {
     expect(loadConfig({ ...validEnvironment, ...overrides }).values.swaggerEnabled).toBe(enabled);
@@ -76,6 +92,62 @@ describe('loadConfig', () => {
     expect(() =>
       loadConfig({ ...validEnvironment, TRUST_CF_CONNECTING_IP: 'true', ...overrides }),
     ).toThrow(message);
+  });
+
+  it('requires a Turnstile secret unless the captcha is explicitly turned off', () => {
+    const withoutSecret = { ...validEnvironment, TURNSTILE_SECRET_KEY: '' };
+
+    expect(() => loadConfig(withoutSecret)).toThrow(
+      /- TURNSTILE_SECRET_KEY: is required while TURNSTILE_ENABLED is true/,
+    );
+    expect(loadConfig({ ...withoutSecret, TURNSTILE_ENABLED: 'false' }).values.captcha).toEqual({
+      enabled: false,
+    });
+  });
+
+  it('reads the host names the Turnstile widget may be solved on', () => {
+    const { values } = loadConfig({
+      ...validEnvironment,
+      TURNSTILE_EXPECTED_HOSTNAMES: 'oneprice.example.com, www.oneprice.example.com',
+    });
+
+    expect(values.captcha).toMatchObject({
+      expectedHostnames: ['oneprice.example.com', 'www.oneprice.example.com'],
+    });
+    expect(() =>
+      loadConfig({
+        ...validEnvironment,
+        TURNSTILE_EXPECTED_HOSTNAMES: 'https://oneprice.example.com',
+      }),
+    ).toThrow(/- TURNSTILE_EXPECTED_HOSTNAMES/);
+  });
+
+  describe('in production', () => {
+    const production = {
+      ...validEnvironment,
+      NODE_ENV: 'production',
+      TURNSTILE_SECRET_KEY: REAL_LOOKING_SECRET,
+    };
+
+    it('accepts a real Turnstile secret', () => {
+      expect(loadConfig(production).values.captcha).toMatchObject({ enabled: true });
+    });
+
+    it('refuses to turn the captcha off', () => {
+      expect(() => loadConfig({ ...production, TURNSTILE_ENABLED: 'false' })).toThrow(
+        /- TURNSTILE_ENABLED: cannot be false in production/,
+      );
+    });
+
+    it.each([
+      '1x0000000000000000000000000000000AA',
+      '2x0000000000000000000000000000000AA',
+      '3x0000000000000000000000000000000AA',
+    ])("refuses Cloudflare's public test secret %s", (secret) => {
+      expect(() => loadConfig({ ...production, TURNSTILE_SECRET_KEY: secret })).toThrow(
+        /- TURNSTILE_SECRET_KEY: cannot be one of Cloudflare's public test secrets in production/,
+      );
+    });
   });
 
   it('reads a comma separated CORS allow-list', () => {

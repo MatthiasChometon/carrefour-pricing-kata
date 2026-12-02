@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { parseCidr } from '../../application/http/client-ip/parse-cidr.ts';
 import { LOG_LEVELS } from './log-level.type.ts';
+import { TURNSTILE_TEST_SECRET_KEYS } from './turnstile-test-secret-keys.constants.ts';
 
 const JWT_SECRET_MIN_LENGTH = 32;
 const ONE_DAY_IN_SECONDS = 86_400;
@@ -20,6 +21,26 @@ const cidr = z.string().refine((value) => parseCidr(value) !== undefined, {
 const emptyAsUnset = (value: unknown): unknown => (value === '' ? undefined : value);
 
 const booleanFlag = z.enum(['true', 'false']).transform((value) => value === 'true');
+
+const optionalText = z.preprocess(emptyAsUnset, z.string().min(1).optional());
+
+/** `a, b,c` → `['a', 'b', 'c']`; blank entries are dropped. */
+const commaSeparated = z.string().transform((value) =>
+  value
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter((entry) => entry !== ''),
+);
+
+/** Lower-case DNS name, such as oneprice.example.com. */
+const hostname = z
+  .string()
+  .regex(
+    /^(?=.{1,253}$)[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*$/,
+    {
+      error: 'must be lower-case host names, such as oneprice.example.com',
+    },
+  );
 
 export const environmentSchema = z
   .object({
@@ -51,20 +72,37 @@ export const environmentSchema = z
     /** Comma separated CIDRs replacing Cloudflare's published ranges (the committed list). */
     CLOUDFLARE_IP_RANGES: z.preprocess(
       emptyAsUnset,
-      z
-        .string()
-        .transform((value) =>
-          value
-            .split(',')
-            .map((entry) => entry.trim())
-            .filter((entry) => entry !== ''),
-        )
-        .pipe(z.array(cidr).min(1))
-        .optional(),
+      commaSeparated.pipe(z.array(cidr).min(1)).optional(),
+    ),
+    /** Cloudflare Turnstile on POST /auth/token; on unless explicitly turned off. */
+    TURNSTILE_ENABLED: booleanFlag.default(true),
+    TURNSTILE_SECRET_KEY: optionalText,
+    /** Host names the Turnstile widget may be solved on; unset or empty skips the check. */
+    TURNSTILE_EXPECTED_HOSTNAMES: z.preprocess(
+      emptyAsUnset,
+      commaSeparated.pipe(z.array(hostname)).default([]),
     ),
   })
   .refine((env) => !env.TRUST_CF_CONNECTING_IP || env.TRUST_PROXY === 0, {
     path: ['TRUST_CF_CONNECTING_IP'],
     error:
       'needs TRUST_PROXY=0: behind Cloudflare the trusted proxies are its IP ranges, not a hop count',
-  });
+  })
+  .refine((env) => !env.TURNSTILE_ENABLED || env.TURNSTILE_SECRET_KEY !== undefined, {
+    path: ['TURNSTILE_SECRET_KEY'],
+    error: 'is required while TURNSTILE_ENABLED is true',
+  })
+  .refine((env) => env.NODE_ENV !== 'production' || env.TURNSTILE_ENABLED, {
+    path: ['TURNSTILE_ENABLED'],
+    error: 'cannot be false in production: the login would accept any captcha token',
+  })
+  .refine(
+    (env) =>
+      env.NODE_ENV !== 'production' ||
+      env.TURNSTILE_SECRET_KEY === undefined ||
+      !TURNSTILE_TEST_SECRET_KEYS.has(env.TURNSTILE_SECRET_KEY),
+    {
+      path: ['TURNSTILE_SECRET_KEY'],
+      error: "cannot be one of Cloudflare's public test secrets in production",
+    },
+  );

@@ -29,6 +29,7 @@ const PLACEHOLDER_CONFIG = new AppConfig({
   corsOrigins: [],
   logLevel: 'silent',
   swaggerEnabled: false,
+  captcha: { enabled: false },
 });
 
 const generate = async (): Promise<void> => {

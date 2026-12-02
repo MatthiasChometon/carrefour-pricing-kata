@@ -4,6 +4,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { ProbeModule } from '../shared/application/testing/probe.module.ts';
 import { CLOUDFLARE_IP_RANGES } from '../shared/infrastructure/config/cloudflare-ip-ranges.constants.ts';
 import { createTestApp } from '../shared/infrastructure/testing/create-test-app.ts';
+import { FakeCaptchaVerifier, TEST_CAPTCHA_TOKEN } from './testing/fake-captcha-verifier.ts';
+import { CaptchaVerifier } from './domain/captcha-verifier.ts';
 
 const LOGIN_LIMIT = 5;
 const LOGIN_IP_LIMIT = 20;
@@ -23,11 +25,12 @@ describe('rate limiting', () => {
     server: NestExpressApplication,
     email: string,
     headers: Record<string, string> = {},
+    captchaToken = TEST_CAPTCHA_TOKEN,
   ): request.Test =>
     request(server.getHttpServer())
       .post('/auth/token')
       .set(headers)
-      .send({ email, password: 'guess' });
+      .send({ email, password: 'guess', captchaToken });
 
   const exhaust = async (
     server: NestExpressApplication,
@@ -135,6 +138,33 @@ describe('rate limiting', () => {
     await exhaust(app, 'brute@oneprice.test', sameProxyHop('198.51.100.1'));
 
     await attempt(app, 'brute@oneprice.test', sameProxyHop('198.51.100.2')).expect(429);
+  });
+
+  it('throttles before the captcha: a bot with rejected tokens still ends up with 429', async () => {
+    const captcha = new FakeCaptchaVerifier();
+    app = await createTestApp({
+      override: (builder) => builder.overrideProvider(CaptchaVerifier).useValue(captcha),
+    });
+
+    const statuses: number[] = [];
+    for (let index = 0; index <= LOGIN_LIMIT; index += 1) {
+      statuses.push((await attempt(app, 'brute@oneprice.test', {}, 'bot-token')).status);
+    }
+
+    expect(statuses).toEqual([422, 422, 422, 422, 422, 429]);
+    expect(captcha.challenges).toHaveLength(LOGIN_LIMIT);
+  });
+
+  it('sends the CF-Connecting-IP visitor to the captcha check behind Cloudflare', async () => {
+    const captcha = new FakeCaptchaVerifier();
+    app = await createTestApp({
+      config: { cloudflareIpRanges: LOOPBACK_AS_CLOUDFLARE },
+      override: (builder) => builder.overrideProvider(CaptchaVerifier).useValue(captcha),
+    });
+
+    await attempt(app, 'brute@oneprice.test', viaCloudflare('198.51.100.7')).expect(401);
+
+    expect(captcha.challenges).toEqual([{ token: TEST_CAPTCHA_TOKEN, remoteIp: '198.51.100.7' }]);
   });
 
   it('throttles anonymous bursts on private routes before the JWT guard answers 401', async () => {

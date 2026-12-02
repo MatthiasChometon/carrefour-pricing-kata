@@ -5,6 +5,11 @@ import type { DomainErrorExtensions } from '../../../domain/domain-error-extensi
 import { DomainError } from '../../../domain/domain-error.ts';
 import { ProblemDetailsFilter } from './problem-details.filter.ts';
 
+class DependencyDownError extends DomainError {
+  readonly kind = 'unavailable';
+  readonly code = 'dependency_down';
+}
+
 class HijackingError extends DomainError {
   readonly kind = 'unprocessable';
   readonly code = 'hijacking';
@@ -15,12 +20,14 @@ class HijackingError extends DomainError {
   }
 }
 
-type Sent = { status: number; body: Record<string, unknown> };
+type Sent = { status: number; body: Record<string, unknown>; headers: Record<string, string> };
 
 const send = (exception: unknown): Sent => {
-  const sent: Sent = { status: 0, body: {} };
+  const sent: Sent = { status: 0, body: {}, headers: {} };
   const response = {
-    setHeader: (): void => undefined,
+    setHeader: (name: string, value: string): void => {
+      sent.headers[name] = value;
+    },
     status(code: number) {
       sent.status = code;
       return this;
@@ -60,5 +67,16 @@ describe('ProblemDetailsFilter', () => {
       code: 'hijacking',
       productIds: [7],
     });
+  });
+
+  it('tells the client when to retry a dependency that is unavailable', () => {
+    const { status, headers } = send(new DependencyDownError('Down.'));
+
+    expect(status).toBe(503);
+    expect(headers['Retry-After']).toBe('30');
+  });
+
+  it('sends no Retry-After on other errors', () => {
+    expect(send(new HijackingError('Hijacked.')).headers).not.toHaveProperty('Retry-After');
   });
 });
