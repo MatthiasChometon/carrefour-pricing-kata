@@ -1,6 +1,5 @@
-import { Controller, Get, HttpCode, HttpStatus, Post, Query, Res } from '@nestjs/common';
+import { Controller, Get, HttpCode, HttpStatus, Post, Query, Res, UseGuards } from '@nestjs/common';
 import { ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
-import { Throttle } from '@nestjs/throttler';
 import type { Response } from 'express';
 import { Roles } from '../../shared/application/auth/roles.decorator.ts';
 import { ApiIdParam } from '../../shared/application/http/openapi/api-id-param.decorator.ts';
@@ -20,8 +19,8 @@ import { RuleUpliftDto } from './dto/rule-uplift.dto.ts';
 import { TopRulesQueryDto } from './dto/top-rules-query.dto.ts';
 import { TopRulesDto } from './dto/top-rules.dto.ts';
 import { UpliftQueryDto } from './dto/uplift-query.dto.ts';
+import { RefreshRateLimitGuard } from './refresh-rate-limit.guard.ts';
 import { ReportCacheHeaders } from './report-cache-headers.decorator.ts';
-import { REFRESH_RATE_LIMIT } from './report-http.constants.ts';
 import type {
   EffectivenessPageResponse,
   RuleDailyStatsResponse,
@@ -144,7 +143,7 @@ export class ReportController {
 
   @Post('refresh')
   @Roles('pricing_manager')
-  @Throttle(REFRESH_RATE_LIMIT)
+  @UseGuards(RefreshRateLimitGuard)
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiNoContentResponse({
     description:
@@ -153,7 +152,7 @@ export class ReportController {
   })
   @ApiProblemResponses({
     403: 'Only a pricing manager refreshes.',
-    429: 'Two refreshes a minute at most.',
+    429: 'Two refreshes a minute at most, per user.',
   })
   async refresh(): Promise<void> {
     await this.refreshDailyStats.execute();

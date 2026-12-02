@@ -1653,7 +1653,7 @@
             }
           },
           "429": {
-            "description": "Two refreshes a minute at most.",
+            "description": "Two refreshes a minute at most, per user.",
             "content": {
               "application/problem+json": {
                 "schema": {

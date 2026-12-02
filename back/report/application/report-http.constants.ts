@@ -8,5 +8,5 @@ export const REPORT_CACHE_CONTROL = 'private, no-cache';
 
 export const REPORT_VARY = 'Authorization';
 
-/** A refresh scans every applied rule: at most 2 per minute and per client IP. */
-export const REFRESH_RATE_LIMIT = { default: { limit: 2, ttl: 60_000 } };
+/** A refresh scans every applied rule: at most 2 per minute and per user (per IP without one). */
+export const REFRESH_RATE_LIMIT = { name: 'report-refresh', limit: 2, ttl: 60_000 } as const;
