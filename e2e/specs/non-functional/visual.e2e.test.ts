@@ -1,12 +1,12 @@
-import { expect, test } from '../testing/fixtures.ts';
-import { storageStatePath } from '../testing/storage-state.ts';
+import { expect, test } from '../../testing/fixtures.ts';
+import { storageStatePath } from '../../testing/storage-state.ts';
 import {
   COLOUR_SCHEMES,
   dynamicContent,
   freezeClock,
   SCREENSHOTS_PLATFORM,
   VIEWPORTS,
-} from '../testing/visual.ts';
+} from '../../testing/visual.ts';
 
 // Fonts and anti-aliasing differ between systems: baselines exist for the Docker image only.
 test.skip(

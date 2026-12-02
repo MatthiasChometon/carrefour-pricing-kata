@@ -1,5 +1,5 @@
-import { expect, test } from '../testing/fixtures.ts';
-import { storageStatePath } from '../testing/storage-state.ts';
+import { expect, test } from '../../testing/fixtures.ts';
+import { storageStatePath } from '../../testing/storage-state.ts';
 
 test.use({ storageState: storageStatePath('data_analyst') });
 

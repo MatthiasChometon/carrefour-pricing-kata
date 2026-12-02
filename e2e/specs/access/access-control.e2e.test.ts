@@ -1,6 +1,6 @@
-import { DEMO_USERS } from '../testing/demo-users.ts';
-import { expect, test } from '../testing/fixtures.ts';
-import { storageStatePath } from '../testing/storage-state.ts';
+import { DEMO_USERS } from '../../testing/demo-users.ts';
+import { expect, test } from '../../testing/fixtures.ts';
+import { storageStatePath } from '../../testing/storage-state.ts';
 
 const UNSAFE_NEXT = ['https://evil.example/phish', '//evil.example', '/%2F%2Fevil.example'];
 

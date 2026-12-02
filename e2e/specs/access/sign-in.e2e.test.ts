@@ -1,5 +1,5 @@
-import { DEMO_USERS } from '../testing/demo-users.ts';
-import { expect, test } from '../testing/fixtures.ts';
+import { DEMO_USERS } from '../../testing/demo-users.ts';
+import { expect, test } from '../../testing/fixtures.ts';
 
 // The API allows 5 attempts per minute per account and 20 per client IP, the latter shared by the
 // whole suite (every browser signs in from 127.0.0.1): each spec signs in sparingly.

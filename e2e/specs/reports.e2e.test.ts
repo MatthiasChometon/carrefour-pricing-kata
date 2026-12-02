@@ -1,7 +1,7 @@
 import { expect, test } from '../testing/fixtures.ts';
 import { storageStatePath } from '../testing/storage-state.ts';
 
-/** A month of the seed's sales, as written (e2e/stack/seed-calendar.constants.ts). */
+/** A month of the seed's sales, as written (e2e/stack/database/seed-calendar.constants.ts). */
 const NOVEMBER = { from: '2026-11-01', to: '2026-11-30' };
 
 test.describe('as a data analyst', () => {

@@ -1,6 +1,6 @@
-import { DEMO_USERS, type Role } from '../testing/demo-users.ts';
-import { expect, test } from '../testing/fixtures.ts';
-import { storageStatePath } from '../testing/storage-state.ts';
+import { DEMO_USERS, type Role } from '../../testing/demo-users.ts';
+import { expect, test } from '../../testing/fixtures.ts';
+import { storageStatePath } from '../../testing/storage-state.ts';
 
 /** The sections each role reaches: only a pricing manager writes rules. */
 const SECTIONS: Record<Role, RegExp[]> = {

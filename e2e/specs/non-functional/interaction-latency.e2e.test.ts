@@ -1,9 +1,9 @@
-import { expect, test } from '../testing/fixtures.ts';
+import { expect, test } from '../../testing/fixtures.ts';
 import {
   expectInteractionWithinBudget,
   recordInteractions,
-} from '../testing/interaction-latency.ts';
-import { storageStatePath } from '../testing/storage-state.ts';
+} from '../../testing/interaction-latency.ts';
+import { storageStatePath } from '../../testing/storage-state.ts';
 
 // Lighthouse measures loading (LCP, CLS); INP needs real interactions, so they are measured here.
 test('answers typing in the sign-in form within the INP budget', async ({ page, signInPage }) => {

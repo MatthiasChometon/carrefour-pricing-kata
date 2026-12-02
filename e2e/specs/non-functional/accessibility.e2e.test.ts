@@ -1,6 +1,6 @@
-import { expectNoAxeViolations } from '../testing/axe.ts';
-import { expect, test } from '../testing/fixtures.ts';
-import { storageStatePath } from '../testing/storage-state.ts';
+import { expectNoAxeViolations } from '../../testing/axe.ts';
+import { expect, test } from '../../testing/fixtures.ts';
+import { storageStatePath } from '../../testing/storage-state.ts';
 
 // The fixture already scans the page every test ends on; this spec walks each page in both
 // colour schemes and both languages, including states a behaviour spec does not end on.

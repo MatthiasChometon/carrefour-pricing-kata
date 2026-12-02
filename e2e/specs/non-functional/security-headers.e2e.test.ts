@@ -1,4 +1,4 @@
-import { expect, test } from '../testing/fixtures.ts';
+import { expect, test } from '../../testing/fixtures.ts';
 
 const NONCE_SOURCE = /'nonce-([A-Za-z0-9+/=_-]+)'/;
 

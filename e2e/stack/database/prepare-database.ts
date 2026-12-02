@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 import pg from 'pg';
-import { backDirectory } from './paths.ts';
+import { backDirectory } from '../paths.ts';
 import { SEED_TODAY } from './seed-calendar.constants.ts';
 
 const DATABASE_NAME = /^[a-z_][a-z0-9_]{0,62}$/;

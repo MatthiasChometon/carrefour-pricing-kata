@@ -1,5 +1,5 @@
-import { expect, test } from '../testing/fixtures.ts';
-import { storageStatePath } from '../testing/storage-state.ts';
+import { expect, test } from '../../testing/fixtures.ts';
+import { storageStatePath } from '../../testing/storage-state.ts';
 
 test('serves the sign-in page in French under /fr', async ({ page }) => {
   await page.goto('/fr/sign-in');
