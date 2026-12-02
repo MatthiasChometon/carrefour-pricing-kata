@@ -1,6 +1,7 @@
 packages:
   - back
   - front
+  - devops/load
 
 allowBuilds:
   '@parcel/watcher': false

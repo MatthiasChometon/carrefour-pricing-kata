@@ -22,7 +22,18 @@
     "db:seed": "pnpm --filter @oneprice/back db:seed",
     "db:reset": "pnpm --filter @oneprice/back db:reset",
     "db:up": "docker compose up -d --wait postgres",
-    "db:down": "docker compose down"
+    "db:down": "docker compose down",
+    "stack:up": "docker compose up -d --build --wait",
+    "stack:seed": "docker compose --profile seed up -d --build --wait",
+    "stack:down": "docker compose down",
+    "load:up": "docker compose -f docker-compose.yml -f devops/load/compose.load.yml --profile seed up -d --build --wait",
+    "load:smoke": "docker compose -f docker-compose.yml -f devops/load/compose.load.yml run --rm k6 run --summary-export /results/smoke.json scenarios/smoke.ts",
+    "load:load": "docker compose -f docker-compose.yml -f devops/load/compose.load.yml run --rm k6 run --summary-export /results/load.json scenarios/load.ts",
+    "load:spike": "docker compose -f docker-compose.yml -f devops/load/compose.load.yml run --rm k6 run --summary-export /results/spike.json scenarios/spike.ts",
+    "load:stress": "docker compose -f docker-compose.yml -f devops/load/compose.load.yml run --rm k6 run --summary-export /results/stress.json scenarios/stress.ts",
+    "load:soak": "docker compose -f docker-compose.yml -f devops/load/compose.load.yml run --rm k6 run --summary-export /results/soak.json scenarios/soak.ts",
+    "load:breakpoint": "docker compose -f docker-compose.yml -f devops/load/compose.load.yml run --rm k6 run --summary-export /results/breakpoint.json scenarios/breakpoint.ts",
+    "load:down": "docker compose -f docker-compose.yml -f devops/load/compose.load.yml down"
   },
   "devDependencies": {
     "prettier": "^3.10.1"
