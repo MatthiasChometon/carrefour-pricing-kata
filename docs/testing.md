@@ -33,15 +33,18 @@ The suite starts its own stack: the API (`back/dist`) on port 4080 and `next sta
 ```bash
 pnpm db:up
 pnpm --filter @oneprice/e2e exec playwright install chromium   # first time only
-pnpm e2e:build      # builds the API and the production front (with the test Turnstile key)
+pnpm e2e:build      # builds the API and the production front (with the e2e-only Turnstile site key)
 pnpm e2e            # behaviour + accessibility specs, Chromium
 ```
 
-Settings, all optional: `E2E_DATABASE_URL`, `E2E_API_PORT`, `E2E_FRONT_PORT`, `E2E_JWT_SECRET`. Outside CI an already running server on those ports is reused, so stop it after rebuilding.
+Settings, all optional: `E2E_DATABASE_URL` (its database name must contain a `test` or `e2e` segment: the seed wipes it), `E2E_API_PORT`, `E2E_FRONT_PORT`, `E2E_JWT_SECRET`. Outside CI an already running server on those ports is reused, so stop it after rebuilding.
+
+The front runs as in production (`NODE_ENV=production`, Secure cookie). The API runs with `NODE_ENV=test` and `TURNSTILE_ENABLED=false`, so it accepts the token of the Turnstile stub; see [ADR 0020](adr/0020-end-to-end-package.md).
 
 What the specs rely on:
 
 - **Sessions**: the `setup` project signs the pricing manager and the data analyst in once through the real form; specs reuse the cookies saved in `e2e/.auth/`.
+- **Login rate limits** (ADR 0011): 5 attempts per minute per account and 20 per client IP. Every browser signs in from 127.0.0.1, so the 20 are shared by the whole run: specs sign in sparingly and each failed-login visual spec uses its own e-mail. Follow-up: once the L10 branch merges, its `RATE_LIMIT_PROFILE=load-test` (allowed only with `NODE_ENV=test`) can lift these limits for the e2e API too; do not add a second knob.
 - **Hermetic network**: every request leaving the stack is aborted; Cloudflare Turnstile is replaced by a local stub that solves at once.
 - **Accessible locators only**: `getByRole`, `getByLabel`, `getByText` (lint rule `playwright/no-raw-locators`), web-first assertions, no fixed waits.
 - **axe on every page**: an automatic fixture scans the page each passing test ends on (WCAG 2.2 AA tags); `accessibility.e2e.test.ts` walks every page in light and dark.
@@ -58,7 +61,7 @@ pnpm e2e:docker                       # whole suite in the Linux image (needs Do
 pnpm e2e:docker --update-snapshots    # rewrite the baselines, then review and commit them
 ```
 
-The container reaches the dev Postgres through `host.docker.internal:5440` and keeps its own `node_modules` and builds in Docker volumes. Baselines live in `e2e/specs/__screenshots__/`. On Linux, `pnpm e2e:visual` and `pnpm e2e:update-snapshots` run the same without Docker.
+The container reaches the dev Postgres through `host.docker.internal:5440`. It copies the checkout into its own file system (no `node_modules`, builds or `.git`), installs and builds there, and copies back only the baselines and the HTML report: your local `back/dist`, `front/.next` and `node_modules` are never touched. Baselines live in `e2e/specs/__screenshots__/`. On Linux, `pnpm e2e:visual` and `pnpm e2e:update-snapshots` run the same without Docker.
 
 ## Web performance budgets
 
@@ -72,14 +75,14 @@ The container reaches the dev Postgres through `host.docker.internal:5440` and k
 
 ```bash
 pnpm e2e:build
-pnpm lighthouse     # sign-in as a visitor, home pages signed in; reports in e2e/lighthouse-reports/
+pnpm lighthouse     # sign-in as a visitor, home pages signed in; reports in e2e/lighthouse-reports/<form factor>/
 ```
 
-Lighthouse uses Playwright's Chromium and its default mobile emulation (slow 4G, 4× CPU slowdown), the strictest profile.
+Lighthouse uses Playwright's Chromium and runs every page twice: the **desktop preset gates** the budgets (errors), the default **mobile emulation** (slow 4G, 4× CPU slowdown) reports the same budgets as **warnings**, since on a shared runner the CPU slowdown multiplies the machine's own noise. Each form factor collects the visitor and signed-in pages (`--additive`), then asserts once over all of them.
 
 ## Continuous integration
 
 `.github/workflows/ci.yml` runs two jobs on every pull request:
 
 - `quality`: format, lint, typecheck (all packages, `e2e` included), unit tests, back HTTP end-to-end, build, OpenAPI drift, bundle secret check, audit.
-- `e2e`: in the pinned Playwright container with a Postgres service, `pnpm e2e:build`, `pnpm e2e`, the visual specs once baselines are committed, then `pnpm lighthouse`. Reports are uploaded as the `e2e-reports` artifact.
+- `e2e`: in the pinned Playwright container with a Postgres service, `pnpm e2e:build`, `pnpm e2e`, the visual specs, then `pnpm lighthouse`; `front/.next/cache` is cached between runs. Reports are uploaded as the `e2e-reports` artifact.
