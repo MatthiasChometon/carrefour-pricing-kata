@@ -9,7 +9,7 @@ import {
   Res,
   UseGuards,
 } from '@nestjs/common';
-import { ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import { ApiBody, ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import type { Response } from 'express';
 import { Roles } from '../../shared/application/auth/roles.decorator.ts';
 import { ApiIdParam } from '../../shared/application/http/openapi/api-id-param.decorator.ts';
@@ -198,7 +198,8 @@ export class ReportController {
     429: 'Two exports a minute at most, per user.',
     503: 'BigQuery is not configured on this server (report_export_disabled).',
   })
-  async export(@Body() body: ExportRequestDto | undefined): Promise<ExportSummaryResponse> {
+  @ApiBody({ type: ExportRequestDto, required: false })
+  async export(@Body() body: ExportRequestDto): Promise<ExportSummaryResponse> {
     return toExportSummaryResponse(await this.exportDailyStats.execute(toExportRequest(body)));
   }
 }

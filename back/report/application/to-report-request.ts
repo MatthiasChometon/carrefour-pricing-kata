@@ -49,7 +49,7 @@ export const toUpliftRequest = (ruleId: number, dto: UpliftQueryDto): UpliftRequ
 });
 
 /** A request without a body exports the default period. */
-export const toExportRequest = (dto: ExportRequestDto | undefined): ExportRequest => ({
-  ...(dto?.from !== undefined && { from: dto.from }),
-  ...(dto?.to !== undefined && { to: dto.to }),
+export const toExportRequest = (dto: ExportRequestDto): ExportRequest => ({
+  ...(dto.from !== undefined && { from: dto.from }),
+  ...(dto.to !== undefined && { to: dto.to }),
 });
