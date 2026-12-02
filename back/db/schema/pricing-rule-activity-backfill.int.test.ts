@@ -2,6 +2,7 @@ import type { Pool } from 'pg';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { insertCategory, insertProduct, insertSale } from '../../catalog/testing/public.ts';
 import { buildPricingRule, insertPricingRule } from '../../pricing-rule/testing/public.ts';
+import { scratchDatabaseName } from '../../shared/infrastructure/testing/test-database-url.ts';
 import { type MigratedBefore, migrateBefore } from '../testing/migrated-before.ts';
 
 type Activity = { activated_at: Date | null; archived_at: Date | null };
@@ -69,7 +70,10 @@ describe('migration 0010: when each rule was really in force', () => {
   };
 
   beforeEach(async () => {
-    scratch = await migrateBefore('oneprice_test_activity', '0010_pricing_rule_activity.sql');
+    scratch = await migrateBefore(
+      scratchDatabaseName('activity'),
+      '0010_pricing_rule_activity.sql',
+    );
     pool = scratch.database.pool;
     productId = await insertProduct(pool, await insertCategory(pool));
   });

@@ -118,7 +118,7 @@ pnpm --filter @oneprice/back test:e2e    # integration + HTTP e2e, needs pnpm db
 ```
 
 The e2e global setup **drops and recreates** the test database (`oneprice_test`) before every run,
-and the migration runner tests use a scratch `<name>_runner` database. Set `TEST_DATABASE_NAME`
+and the migration tests use scratch databases named after it (`<name>_runner`, `<name>_backfill`, `<name>_activity`). Set `TEST_DATABASE_NAME`
 (lower-case identifier with a `test` segment) to run two suites side by side on the same server without clashing, e.g.
 `TEST_DATABASE_NAME=oneprice_test_mine pnpm --filter @oneprice/back test:e2e`.
 

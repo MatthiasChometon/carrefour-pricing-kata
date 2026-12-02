@@ -48,20 +48,24 @@ What the specs rely on:
 - **Hermetic network**: every request leaving the stack is aborted; Cloudflare Turnstile is replaced by a local stub that solves at once.
 - **Accessible locators only**: `getByRole`, `getByLabel`, `getByText` (lint rule `playwright/no-raw-locators`), web-first assertions, no fixed waits.
 - **axe on every page**: an automatic fixture scans the page each passing test ends on (WCAG 2.2 AA tags); `accessibility.e2e.test.ts` walks every page in light and dark.
-- **Pending screens**: `business-screens.e2e.test.ts` lists, as `test.fixme`, the steps for the rules, simulator and reports screens (lot L8).
+- **Business screens**, one spec per screen and per role, on the seeded data:
+  - `rules.e2e.test.ts`: a pricing manager filters, sorts and pages the list (all kept in the URL), opens an active rule with the actions its status allows, then creates a draft (after a refused empty form), edits it and deletes it; a data analyst reads without any write control and is sent back from the write screens.
+  - `simulator.e2e.test.ts`: prices a two-coffee basket for a loyalty card holder at a seeded instant and checks the totals and the rule that won.
+  - `reports.e2e.test.ts`: a data analyst reads November's effectiveness, filters by segment and focuses a rule's trend (chart and its data table); a pricing manager also sees the refresh button.
+- **Seed calendar**: the seed is loaded as of a pinned day (`stack/seed-calendar.constants.ts`), so the specs and screenshots name seeded periods and instants as written.
 
 Reports: `e2e/playwright-report/` (open with `pnpm --filter @oneprice/e2e exec playwright show-report`), traces of failed tests in `e2e/test-results/`.
 
 ## Visual regression
 
-Screenshots are compared at 360, 768 and 1280 px wide, in light and dark, with reduced motion, a frozen browser clock, hidden caret and the session end time masked. Fonts render differently on each system, so **baselines exist for Linux only** and are produced in the same image CI runs in (`mcr.microsoft.com/playwright:v1.65.1-noble`). On Windows and macOS the visual specs are skipped.
+Screenshots are compared at 360, 768 and 1280 px wide, in light and dark, with reduced motion, a frozen browser clock, hidden caret and the values that change between runs masked (the session end time, and the whole row saying when the daily statistics were refreshed, since its width changes with the time). The pages: sign-in (with and without an error), home, the rules list (active rules), a rule, the simulator with a priced basket, the November reports and the 404 page. Fonts render differently on each system, so **baselines exist for Linux only** and are produced in the same image CI runs in (`mcr.microsoft.com/playwright:v1.65.1-noble`). On Windows and macOS the visual specs are skipped.
 
 ```bash
 pnpm e2e:docker                       # whole suite in the Linux image (needs Docker)
 pnpm e2e:docker --update-snapshots    # rewrite the baselines, then review and commit them
 ```
 
-The container reaches the dev Postgres through `host.docker.internal:5440`. It copies the checkout into its own file system (no `node_modules`, builds or `.git`), installs and builds there, and copies back only the baselines and the HTML report: your local `back/dist`, `front/.next` and `node_modules` are never touched. Baselines live in `e2e/specs/__screenshots__/`. On Linux, `pnpm e2e:visual` and `pnpm e2e:update-snapshots` run the same without Docker.
+The container reaches the dev Postgres through `host.docker.internal:5440`. To run beside another checkout, give each its own database and volumes: `E2E_DATABASE_URL=postgres://oneprice:oneprice@host.docker.internal:5440/oneprice_e2e_mine E2E_DOCKER_VOLUME_PREFIX=oneprice-mine-e2e pnpm e2e:docker`. It copies the checkout into its own file system (no `node_modules`, builds or `.git`), installs and builds there, and copies back only the baselines and the HTML report: your local `back/dist`, `front/.next` and `node_modules` are never touched. Baselines live in `e2e/specs/__screenshots__/`. On Linux, `pnpm e2e:visual` and `pnpm e2e:update-snapshots` run the same without Docker.
 
 ## Web performance budgets
 
@@ -75,10 +79,23 @@ The container reaches the dev Postgres through `host.docker.internal:5440`. It c
 
 ```bash
 pnpm e2e:build
-pnpm lighthouse     # sign-in as a visitor, home pages signed in; reports in e2e/lighthouse-reports/<form factor>/
+pnpm lighthouse     # sign-in as a visitor; home, rules, a rule, simulator and reports signed in; reports in e2e/lighthouse-reports/<form factor>/
 ```
 
 Lighthouse uses Playwright's Chromium and runs every page twice: the **desktop preset gates** the budgets (errors), the default **mobile emulation** (slow 4G, 4× CPU slowdown) reports the same budgets as **warnings**, since on a shared runner the CPU slowdown multiplies the machine's own noise. Each form factor collects the visitor and signed-in pages (`--additive`), then asserts once over all of them.
+
+Measured on 2026-12-02 (production build, median of 3 runs, same machine as `docs/performance.md`):
+
+| Page             | Desktop LCP | Desktop TBT | Mobile LCP | Mobile TBT | CLS     | Accessibility |
+| ---------------- | ----------- | ----------- | ---------- | ---------- | ------- | ------------- |
+| sign-in          | 222 ms      | 42 ms       | 809 ms     | 796 ms     | 0       | 1.00          |
+| home (en / fr)   | 220 / 261   | 70 / 26     | 818 / 955  | 1101 / 818 | 0       | 1.00          |
+| rules list       | 854 ms      | 91 ms       | 3721 ms    | 812 ms     | 0       | 1.00          |
+| a rule           | 856 ms      | 92 ms       | 4013 ms    | 771 ms     | 0       | 1.00          |
+| simulator        | 862 ms      | 60 ms       | 3815 ms    | 921 ms     | 0       | 1.00          |
+| November reports | 914 ms      | 152 ms      | 4106 ms    | 1128 ms    | ≤ 0.004 | 1.00          |
+
+Desktop holds every budget. The mobile warnings are TBT on every page and LCP on the four business pages, which wait for their API data before their largest element paints; under the 4× CPU slowdown this is the next front-end optimisation to look at.
 
 ## Continuous integration
 

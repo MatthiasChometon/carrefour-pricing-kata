@@ -2,6 +2,7 @@ import type { Pool } from 'pg';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { insertCategory, insertProduct, insertSale } from '../../catalog/testing/public.ts';
 import { buildPricingRule, insertPricingRule } from '../../pricing-rule/testing/public.ts';
+import { scratchDatabaseName } from '../../shared/infrastructure/testing/test-database-url.ts';
 import { type MigratedBefore, migrateBefore } from '../testing/migrated-before.ts';
 
 type AppliedRow = {
@@ -19,7 +20,10 @@ describe('migration 0008: one row per applied rule', () => {
   let saleId: number;
 
   beforeEach(async () => {
-    scratch = await migrateBefore('oneprice_test_backfill', '0008_sale_line_applied_rule.sql');
+    scratch = await migrateBefore(
+      scratchDatabaseName('backfill'),
+      '0008_sale_line_applied_rule.sql',
+    );
     pool = scratch.database.pool;
     productId = await insertProduct(pool, await insertCategory(pool));
     ruleId = await insertPricingRule(pool, buildPricingRule(productId));

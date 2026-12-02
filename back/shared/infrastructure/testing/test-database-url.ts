@@ -22,8 +22,21 @@ export const testDatabaseName = (): string => {
   return name;
 };
 
-/** Scratch database of the migration runner tests, derived from the test database name. */
-export const migrationRunnerDatabaseName = (): string => `${testDatabaseName()}_runner`;
+/** What a scratch database is for: a short lower-case suffix of the test database name. */
+const SCRATCH_PURPOSE = /^[a-z][a-z0-9]{0,11}$/;
+
+/**
+ * A scratch database (migration tests), named after the test database: two runs with their own
+ * TEST_DATABASE_NAME never create, use or force-drop each other's scratch databases.
+ */
+export const scratchDatabaseName = (purpose: string): string => {
+  if (!SCRATCH_PURPOSE.test(purpose)) {
+    throw new Error(
+      `A scratch database purpose must match ${SCRATCH_PURPOSE.source}, got "${purpose}"`,
+    );
+  }
+  return `${testDatabaseName()}_${purpose}`;
+};
 
 export const testDatabaseUrl = (): string => withDatabaseName(serverUrl(), testDatabaseName());
 

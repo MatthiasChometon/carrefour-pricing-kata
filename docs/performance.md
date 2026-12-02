@@ -92,7 +92,24 @@ Load, per endpoint at p95 (p99):
   - The next step would be to precompute uplift per day in the materialized view, or cache it per window behind its ETag.
   - Not done in this lot: it is a query change and outside the 20 journeys/s target.
 - **No errors in any run**, including past the breakpoint: the API slows down instead of failing. The connection pool (10) and the statement timeout (5 s) were never reached.
-- The short runs (`TIME_SCALE`) keep every rate and only shorten the holds. A 2.5-minute soak shows no drift, but it cannot reveal a slow leak. **Only the scaled soak has been measured so far**: the full-length run (`pnpm load:soak`, 15 min, which also exercises the token renewal settings) is left to the final test pass of the project.
+- The short runs (`TIME_SCALE`) keep every rate and only shorten the holds. A 2.5-minute soak shows no drift, but it cannot reveal a slow leak: the full-length runs below cover that.
+
+## Full-length results — 2026-12-02 (final test pass)
+
+Every scenario at its real duration (`TIME_SCALE=1`), one after the other on a fresh stack from `main` after L8/L9, same seed and machine as above. The front-end campaign (Playwright, Lighthouse) and other dev stacks ran on the host at the same time, so the tails are noisier than in the first table.
+
+| Run                                   | Requests | RPS  | Errors | p95 all | p99 all | Slowest endpoint at p95 (p99) | Exit                                    |
+| ------------------------------------- | -------- | ---- | ------ | ------- | ------- | ----------------------------- | --------------------------------------- |
+| smoke (1 user × 10)                   | 123      | 56.1 | 0 %    | 54 ms   | 83 ms   | `report_uplift` 67 ms (70)    | 0                                       |
+| load (20 journeys/s, 3 min 30 s)      | 7,728    | 36.8 | 0 %    | 47 ms   | 67 ms   | `report_uplift` 79 ms (96)    | 0                                       |
+| spike (peak 60 journeys/s)            | 6,892    | 68.8 | 0 %    | 58 ms   | 97 ms   | `report_uplift` 107 ms (183)  | 0                                       |
+| stress (up to 80 journeys/s, 5.5 min) | 26,546   | 88.4 | 0 %    | 267 ms  | 483 ms  | `report_uplift` 501 ms (717)  | 0 (degraded budget)                     |
+| soak (15/s for 15 min 30 s)           | 27,207   | 29.3 | 0 %    | 61 ms   | 154 ms  | `rule_create` 141 ms (381)    | 0                                       |
+| breakpoint                            | 10,639   | 86.7 | 0 %    | 314 ms  | 609 ms  | `report_uplift` 598 ms (903)  | 99, aborted at 2 min 2 s, 85 journeys/s |
+
+- **The full soak holds**: no error over 27,207 requests, every endpoint inside its budget (worst p99: `rule_create` 381 ms against 1,000 ms), and 39 sign-ins, so the staggered token renewal ran without a throttled failure. Its p99 tails are about twice the load run's: the summary does not separate a slow drift from the noise of the shared host, so a time-series export (`--out csv`) would be the next check if this ever matters.
+- **Capacity is unchanged**: the breakpoint broke the read p95 at about 85 journeys/s, in line with the 80 journeys/s measured before, and the uplift report is still the first endpoint to climb.
+- `health` is called by the smoke flow only; in the other scenarios its threshold has an empty series and passes trivially.
 
 ### Machine notes
 

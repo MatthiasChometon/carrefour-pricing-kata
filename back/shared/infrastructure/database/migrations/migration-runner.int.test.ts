@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { migrationsDirectory } from '../../../../db/paths.ts';
 import { createScratchDatabase, type ScratchDatabase } from '../../testing/scratch-database.ts';
-import { migrationRunnerDatabaseName } from '../../testing/test-database-url.ts';
+import { scratchDatabaseName } from '../../testing/test-database-url.ts';
 import { MigrationChecksumError } from './migration-checksum-error.ts';
 import { runMigrations } from './migration-runner.ts';
 
@@ -13,7 +13,7 @@ describe('migration runner', () => {
   let directory: string;
 
   beforeAll(async () => {
-    database = await createScratchDatabase(migrationRunnerDatabaseName());
+    database = await createScratchDatabase(scratchDatabaseName('runner'));
   });
 
   beforeEach(async () => {
