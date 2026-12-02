@@ -1,3 +1,4 @@
+import type { EmailAddress } from '../domain/account/email-address.ts';
 import { UserAccountRepository } from '../domain/account/user-account-repository.ts';
 import type { UserAccount } from '../domain/account/user-account.type.ts';
 
@@ -8,8 +9,8 @@ export class InMemoryUserAccountRepository extends UserAccountRepository {
     super();
   }
 
-  findByEmail(email: string): Promise<UserAccount | undefined> {
-    this.requestedEmails.push(email);
-    return Promise.resolve(this.accounts.find((account) => account.email === email));
+  findByEmail(email: EmailAddress): Promise<UserAccount | undefined> {
+    this.requestedEmails.push(email.value);
+    return Promise.resolve(this.accounts.find((account) => account.email.equals(email)));
   }
 }

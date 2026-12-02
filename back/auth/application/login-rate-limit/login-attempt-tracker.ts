@@ -1,3 +1,4 @@
+import { EmailAddress } from '../../domain/account/email-address.ts';
 import { readClientIp } from '../../../shared/application/http/client-ip/client-ip.store.ts';
 
 const UNKNOWN = 'unknown';
@@ -6,7 +7,7 @@ const normaliseEmail = (body: unknown): string => {
   if (typeof body !== 'object' || body === null || !('email' in body)) {
     return UNKNOWN;
   }
-  return typeof body.email === 'string' ? body.email.trim().toLowerCase() : UNKNOWN;
+  return typeof body.email === 'string' ? EmailAddress.of(body.email).value : UNKNOWN;
 };
 
 /**

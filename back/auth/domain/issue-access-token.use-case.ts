@@ -5,6 +5,7 @@ import type { CaptchaVerifier } from './captcha/captcha-verifier.ts';
 import type { Credentials } from './credentials.type.ts';
 import { InvalidCredentialsError } from './invalid-credentials.error.ts';
 import type { LoginAttempt } from './login-attempt.type.ts';
+import { EmailAddress } from './account/email-address.ts';
 import type { PasswordHasher } from './account/password-hasher.ts';
 import type { TokenIssuer } from './token/token-issuer.ts';
 import type { UserAccountRepository } from './account/user-account-repository.ts';
@@ -37,7 +38,7 @@ export class IssueAccessToken {
   }
 
   private async authenticate({ email, password }: Credentials): Promise<AccessToken> {
-    const account = await this.accounts.findByEmail(normaliseEmail(email));
+    const account = await this.accounts.findByEmail(EmailAddress.of(email));
     const passwordMatches = await this.passwords.verify(
       password,
       account?.passwordHash ?? this.passwords.decoyHash,
@@ -49,5 +50,3 @@ export class IssueAccessToken {
     return { accessToken: issued.token, tokenType: 'Bearer', expiresIn: issued.expiresInSeconds };
   }
 }
-
-const normaliseEmail = (email: string): string => email.trim().toLowerCase();

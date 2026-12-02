@@ -17,7 +17,7 @@ import { AuthConfig } from './infrastructure/config/auth-config.ts';
 import { createCaptchaVerifier } from './infrastructure/captcha/create-captcha-verifier.ts';
 import { JoseTokenIssuer } from './infrastructure/jwt/jose-token-issuer.ts';
 import { JoseTokenVerifier } from './infrastructure/jwt/jose-token-verifier.ts';
-import { PgUserAccountRepository } from './infrastructure/pg-user-account-repository.ts';
+import { PgUserAccountRepository } from './infrastructure/account/pg-user-account-repository.ts';
 import { ScryptPasswordHasher } from './infrastructure/password/scrypt-password-hasher.ts';
 
 /**
