@@ -10,15 +10,15 @@ const PAGE_SIZE = 100;
 
 /**
  * Teardown: deletes the k6 drafts an interrupted iteration left behind (a run aborted between the
- * creation and the deletion), so the database ends as it started. A handful of requests that do not
- * move the percentiles of the run.
+ * creation and the deletion), so the database ends as it started. Its requests are tagged
+ * `teardown`, outside every endpoint threshold and percentile of the run.
  */
 export const sweepK6Rules = (token: string): number => {
   const leftovers: number[] = [];
   for (let page = 1; ; page += 1) {
     const response = get(
       '/pricing-rules',
-      { name: 'rules_list', kind: 'read', token },
+      { name: 'teardown', kind: 'cleanup', token },
       { status: 'draft', page, pageSize: PAGE_SIZE },
     );
     if (response.status !== 200) {
@@ -33,7 +33,7 @@ export const sweepK6Rules = (token: string): number => {
     }
   }
   leftovers.forEach((id) =>
-    del(`/pricing-rules/${id}`, { name: 'rule_delete', kind: 'write', token }),
+    del(`/pricing-rules/${id}`, { name: 'teardown', kind: 'cleanup', token }),
   );
   return leftovers.length;
 };

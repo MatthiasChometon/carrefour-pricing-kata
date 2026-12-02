@@ -3,28 +3,44 @@ import http, { type RefinedResponse, type ResponseType } from 'k6/http';
 import type { EndpointName } from '../budgets.ts';
 import { BASE_URL } from './settings.ts';
 
-export type RequestKind = 'read' | 'write';
+/**
+ * `cleanup` marks the teardown sweep: its requests carry the `teardown` name, so no endpoint
+ * threshold and no read/write percentile ever includes them.
+ */
+export type RequestKind = 'read' | 'write' | 'cleanup';
+
+export type RequestName = EndpointName | 'teardown';
 
 export type Response = RefinedResponse<ResponseType | undefined>;
 
 export type Query = Readonly<Record<string, string | number | undefined>>;
 
 export type Call = {
-  readonly name: EndpointName;
+  readonly name: RequestName;
   readonly kind: RequestKind;
   readonly token?: string;
+  /** Statuses that do not count as failed requests; 2xx and 3xx by default (k6's rule). */
+  readonly expectedStatuses?: readonly number[];
 };
 
 /**
  * Every request is tagged with its endpoint name (one threshold per endpoint, URLs with ids grouped
  * under it) and its kind (read or write, for the breakpoint thresholds).
  */
-const paramsOf = ({ name, kind, token }: Call): Parameters<typeof http.get>[1] => ({
+const paramsOf = ({
+  name,
+  kind,
+  token,
+  expectedStatuses,
+}: Call): Parameters<typeof http.get>[1] => ({
   headers: {
     'Content-Type': 'application/json',
     ...(token === undefined ? {} : { Authorization: `Bearer ${token}` }),
   },
   tags: { name, kind },
+  ...(expectedStatuses === undefined
+    ? {}
+    : { responseCallback: http.expectedStatuses(...expectedStatuses) }),
 });
 
 /** `?a=1&b=2` from the defined values only. */

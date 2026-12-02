@@ -38,13 +38,13 @@ export type Budget = {
  * Reads take at most 300 ms at p95: the page that shows them is server-rendered by the BFF, which
  * needs the rest of the 1 s navigation budget for its own render and the network.
  */
-const READ: Budget = { p95: 300, p99: UX_LIMITS_MS.flow };
+export const READ_BUDGET: Budget = { p95: 300, p99: UX_LIMITS_MS.flow };
 
 /**
  * Writes take at most 400 ms at p95: the Doherty threshold for the whole mutation; the optimistic
  * UI covers the gap until the server confirms.
  */
-const WRITE: Budget = { p95: UX_LIMITS_MS.doherty, p99: UX_LIMITS_MS.flow };
+export const WRITE_BUDGET: Budget = { p95: UX_LIMITS_MS.doherty, p99: UX_LIMITS_MS.flow };
 
 export const BUDGETS: Readonly<Record<EndpointName, Budget>> = {
   /** Probed every few seconds by the orchestrator: must answer instantly. */
@@ -54,19 +54,19 @@ export const BUDGETS: Readonly<Record<EndpointName, Budget>> = {
    * step that only has to fit the 1 s flow limit.
    */
   sign_in: { p95: UX_LIMITS_MS.flow, p99: UX_LIMITS_MS.flow },
-  rules_list: READ,
-  rule_get: READ,
+  rules_list: READ_BUDGET,
+  rule_get: READ_BUDGET,
   /** The basket simulator re-prices as the user edits it: a read. */
-  quote: READ,
+  quote: READ_BUDGET,
   /** The 50-line basket of docs/architecture.md, section 10: same read budget. */
-  quote_large: READ,
-  report_effectiveness: READ,
-  report_top: READ,
-  report_daily: READ,
-  report_uplift: READ,
-  rule_create: WRITE,
-  rule_update: WRITE,
-  rule_delete: WRITE,
+  quote_large: READ_BUDGET,
+  report_effectiveness: READ_BUDGET,
+  report_top: READ_BUDGET,
+  report_daily: READ_BUDGET,
+  report_uplift: READ_BUDGET,
+  rule_create: WRITE_BUDGET,
+  rule_update: WRITE_BUDGET,
+  rule_delete: WRITE_BUDGET,
 };
 
 /** At most 1 % failed requests under the expected load; the smoke test allows none. */

@@ -1,10 +1,11 @@
 import { bodyOf, get } from '../lib/api-client.ts';
 import { expectStatus } from '../lib/expect-status.ts';
 import { categoryId, pick, SEGMENTS } from '../lib/random.ts';
+import { SEEDED_RULE_ID } from './seeded-rule.constants.ts';
 
 type RulePage = { readonly items: readonly { readonly id: number }[] };
 
-/** The rules screen: a filtered list, then one rule opened from it. */
+/** The rules screen: a filtered list, then one rule opened from it (a seeded one if it is empty). */
 export const browseRules = (token: string): void => {
   const filters = pick([
     { status: 'active' },
@@ -17,9 +18,7 @@ export const browseRules = (token: string): void => {
   if (!expectStatus(list, 200, 'rule list')) {
     return;
   }
-  const first = bodyOf<RulePage>(list).items[0];
-  if (first !== undefined) {
-    const rule = get(`/pricing-rules/${first.id}`, { name: 'rule_get', kind: 'read', token });
-    expectStatus(rule, 200, 'rule detail');
-  }
+  const ruleId = bodyOf<RulePage>(list).items[0]?.id ?? SEEDED_RULE_ID;
+  const rule = get(`/pricing-rules/${ruleId}`, { name: 'rule_get', kind: 'read', token });
+  expectStatus(rule, 200, 'rule detail');
 };

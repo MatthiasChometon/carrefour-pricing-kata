@@ -1,4 +1,11 @@
-import { BUDGETS, DEGRADED_BUDGET, ERROR_RATE_BUDGET, type EndpointName } from '../budgets.ts';
+import {
+  BUDGETS,
+  DEGRADED_BUDGET,
+  ERROR_RATE_BUDGET,
+  READ_BUDGET,
+  WRITE_BUDGET,
+  type EndpointName,
+} from '../budgets.ts';
 
 type Threshold = string | { threshold: string; abortOnFail: boolean; delayAbortEval?: string };
 
@@ -23,6 +30,18 @@ export const budgetThresholds = (errorRate: number = ERROR_RATE_BUDGET): Thresho
   ),
 });
 
+/**
+ * Smoke: the budgets with no failed request, and every endpoint must have been called at least
+ * once (`count>0`): a flow that silently skips a call would otherwise pass with an empty series.
+ */
+export const smokeThresholds = (): Thresholds =>
+  Object.fromEntries(
+    Object.entries(budgetThresholds(0)).map(([metric, thresholds]) => [
+      metric,
+      metric.startsWith('http_req_duration') ? [...thresholds, 'count>0'] : thresholds,
+    ]),
+  );
+
 /** Spike and stress: degraded but usable, for every endpoint. */
 export const degradedThresholds = (): Thresholds => ({
   http_req_failed: [`rate<=${DEGRADED_BUDGET.errorRate}`],
@@ -44,8 +63,8 @@ export const breakpointThresholds = (): Thresholds => {
   });
   return {
     http_req_failed: [abort(`rate<=${ERROR_RATE_BUDGET}`)],
-    'http_req_duration{kind:read}': [abort('p(95)<300')],
-    'http_req_duration{kind:write}': [abort('p(95)<400')],
+    'http_req_duration{kind:read}': [abort(`p(95)<${READ_BUDGET.p95}`)],
+    'http_req_duration{kind:write}': [abort(`p(95)<${WRITE_BUDGET.p95}`)],
     // Registered so that the per-endpoint percentiles appear in the summary; they never abort.
     ...Object.fromEntries(ENDPOINTS.map((name) => [durationOf(name), ['max>=0']])),
   };

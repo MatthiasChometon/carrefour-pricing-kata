@@ -13,12 +13,7 @@ const basket = (lineCount: number): BasketLine[] =>
     quantity: integerBetween(1, 4),
   }));
 
-/**
- * The basket simulator: mostly typical baskets (1 to 12 lines) and, one time in ten, a 50-line
- * one, in a random customer segment.
- */
-export const quoteBasket = (token: string): void => {
-  const large = Math.random() < 0.1;
+const quote = (token: string, large: boolean): void => {
   const response = post(
     '/quotes',
     {
@@ -28,4 +23,19 @@ export const quoteBasket = (token: string): void => {
     { name: large ? 'quote_large' : 'quote', kind: 'read', token },
   );
   expectStatus(response, 200, 'quote');
+};
+
+/** A typical basket: 1 to 12 lines, in a random customer segment. */
+export const quoteTypicalBasket = (token: string): void => {
+  quote(token, false);
+};
+
+/** The largest basket: 50 lines, in a random customer segment. */
+export const quoteLargeBasket = (token: string): void => {
+  quote(token, true);
+};
+
+/** The basket simulator: mostly typical baskets and, one time in ten, a 50-line one. */
+export const quoteBasket = (token: string): void => {
+  quote(token, Math.random() < 0.1);
 };

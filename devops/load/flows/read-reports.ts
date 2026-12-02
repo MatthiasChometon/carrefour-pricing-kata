@@ -1,6 +1,7 @@
 import { bodyOf, get } from '../lib/api-client.ts';
 import { expectStatus } from '../lib/expect-status.ts';
 import { pick, SEGMENTS } from '../lib/random.ts';
+import { SEEDED_RULE_ID } from './seeded-rule.constants.ts';
 
 /** The promotion period of the seeded sales (back/db/seed/0004_sales.sql), as instants and days. */
 const PERIOD = { from: '2026-09-01T00:00:00Z', to: '2026-12-01T00:00:00Z' } as const;
@@ -12,7 +13,7 @@ type EffectivenessPage = { readonly items: readonly { readonly ruleId: number }[
 
 /**
  * The reports screen: the effectiveness table and the top rules, then the daily series and the
- * uplift of one rule of the table. The materialized view is never refreshed here: the refresh is
+ * uplift of one rule of the table (a seeded one if the table is empty). The materialized view is never refreshed here: the refresh is
  * limited to 2 per minute and per user by design (ADR 0011), it is not a load path.
  */
 export const readReports = (token: string): void => {
@@ -29,17 +30,16 @@ export const readReports = (token: string): void => {
   );
   expectStatus(top, 200, 'top rules report');
 
-  const rule = table.status === 200 ? bodyOf<EffectivenessPage>(table).items[0] : undefined;
-  if (rule === undefined) {
-    return;
-  }
+  const ruleId =
+    (table.status === 200 ? bodyOf<EffectivenessPage>(table).items[0]?.ruleId : undefined) ??
+    SEEDED_RULE_ID;
   const daily = get(
-    `/reports/rules/${rule.ruleId}/daily`,
+    `/reports/rules/${ruleId}/daily`,
     { name: 'report_daily', kind: 'read', token },
     DAYS,
   );
   expectStatus(daily, 200, 'daily report');
-  const uplift = get(`/reports/rules/${rule.ruleId}/uplift`, {
+  const uplift = get(`/reports/rules/${ruleId}/uplift`, {
     name: 'report_uplift',
     kind: 'read',
     token,
