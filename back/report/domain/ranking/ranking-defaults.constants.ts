@@ -6,4 +6,6 @@ export const DEFAULT_RANKING_METRIC: EffectivenessSort = 'revenue';
 /** Rules in each list. */
 export const DEFAULT_TOP_LIMIT = 5;
 
+export const MIN_TOP_LIMIT = 1;
+
 export const MAX_TOP_LIMIT = 50;

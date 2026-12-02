@@ -9,6 +9,7 @@ import {
   DEFAULT_RANKING_METRIC,
   DEFAULT_TOP_LIMIT,
   MAX_TOP_LIMIT,
+  MIN_TOP_LIMIT,
 } from '../../../domain/ranking/ranking-defaults.constants.ts';
 import { ReportPeriodQueryDto } from '../report-period-query.dto.ts';
 
@@ -20,14 +21,14 @@ export class TopRulesQueryDto extends ReportPeriodQueryDto {
 
   @ApiPropertyOptional({
     description: 'Rules in each list.',
-    minimum: 1,
+    minimum: MIN_TOP_LIMIT,
     maximum: MAX_TOP_LIMIT,
     default: DEFAULT_TOP_LIMIT,
   })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
-  @Min(1)
+  @Min(MIN_TOP_LIMIT)
   @Max(MAX_TOP_LIMIT)
   readonly limit?: number;
 }

@@ -18,6 +18,7 @@ import {
   FIRST_PAGE,
   MAX_PAGE,
   MAX_PAGE_SIZE,
+  MIN_PAGE_SIZE,
 } from '../../../domain/effectiveness/ordering/effectiveness-paging.constants.ts';
 import { MAX_SEGMENT_CODE_LENGTH } from './segment-code.constants.ts';
 import { ReportPeriodQueryDto } from '../report-period-query.dto.ts';
@@ -55,14 +56,14 @@ export class EffectivenessQueryDto extends ReportPeriodQueryDto {
   readonly page?: number;
 
   @ApiPropertyOptional({
-    minimum: 1,
+    minimum: MIN_PAGE_SIZE,
     maximum: MAX_PAGE_SIZE,
     default: DEFAULT_PAGE_SIZE,
   })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
-  @Min(1)
+  @Min(MIN_PAGE_SIZE)
   @Max(MAX_PAGE_SIZE)
   readonly pageSize?: number;
 }

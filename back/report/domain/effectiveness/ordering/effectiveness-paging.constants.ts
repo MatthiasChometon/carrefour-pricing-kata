@@ -10,6 +10,8 @@ export const FIRST_PAGE = 1;
 /** Far past any real catalogue: only keeps the offset of the SQL page an ordinary integer. */
 export const MAX_PAGE = 1_000_000;
 
+export const MIN_PAGE_SIZE = 1;
+
 export const DEFAULT_PAGE_SIZE = 20;
 
 export const MAX_PAGE_SIZE = 100;
