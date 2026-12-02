@@ -2,7 +2,7 @@
  * What a candidate rule takes off, as the price engine needs it. A percentage is carried in
  * basis points (33.33 % = 3333) so that every computation stays in integers.
  *
- * This read model duplicates the shape of `pricing-rule/domain/discount.type.ts` on purpose: the
+ * This read model duplicates the shape of `pricing-rule/domain/discount/discount.type.ts` on purpose: the
  * quote slice only reads rules, needs a different unit for percentages, and a domain never
  * imports another slice (ADR 0004).
  */

@@ -1,8 +1,8 @@
-import type { PricingRuleDefinition } from './pricing-rule-definition.type.ts';
-import type { PricingRulePage } from './pricing-rule-page.type.ts';
-import type { PricingRuleQuery } from './pricing-rule-query.type.ts';
-import type { PricingRule } from './pricing-rule.type.ts';
-import type { StatusChange } from './status-change.type.ts';
+import type { PricingRuleDefinition } from './rule/pricing-rule-definition.type.ts';
+import type { PricingRulePage } from './listing/pricing-rule-page.type.ts';
+import type { PricingRuleQuery } from './listing/pricing-rule-query.type.ts';
+import type { PricingRule } from './rule/pricing-rule.type.ts';
+import type { StatusChange } from './status/status-change.type.ts';
 
 /**
  * Stores the rule aggregate, time windows included. Every write records `actor` (the user id)
