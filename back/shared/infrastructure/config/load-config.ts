@@ -1,4 +1,5 @@
 import { AppConfig } from './app-config.ts';
+import { CLOUDFLARE_IP_RANGES } from './cloudflare-ip-ranges.constants.ts';
 import { environmentSchema } from './environment.schema.ts';
 import { InvalidConfigError } from './invalid-config.error.ts';
 
@@ -18,6 +19,10 @@ export const loadConfig = (environment: NodeJS.ProcessEnv): AppConfig => {
     },
     port: env.PORT,
     trustProxy: env.TRUST_PROXY,
+    trustedProxyRanges: env.TRUSTED_PROXY_RANGES,
+    cloudflareIpRanges: env.TRUST_CF_CONNECTING_IP
+      ? (env.CLOUDFLARE_IP_RANGES ?? CLOUDFLARE_IP_RANGES)
+      : undefined,
     jwt: { secret: env.JWT_SECRET, ttlSeconds: env.JWT_TTL },
     corsOrigins: env.CORS_ORIGINS,
     logLevel: env.LOG_LEVEL,
@@ -30,6 +35,24 @@ export const loadConfig = (environment: NodeJS.ProcessEnv): AppConfig => {
             datasetId: env.BIGQUERY_DATASET,
             tableId: env.BIGQUERY_TABLE,
             location: env.BIGQUERY_LOCATION,
+          },
+    captcha:
+      env.TURNSTILE_ENABLED && env.TURNSTILE_SECRET_KEY !== undefined
+        ? {
+            enabled: true,
+            secretKey: env.TURNSTILE_SECRET_KEY,
+            expectedHostnames: env.TURNSTILE_EXPECTED_HOSTNAMES,
+          }
+        : { enabled: false },
+    sentry:
+      env.SENTRY_DSN === undefined
+        ? { enabled: false }
+        : {
+            enabled: true,
+            dsn: env.SENTRY_DSN,
+            environment: env.SENTRY_ENVIRONMENT ?? env.NODE_ENV,
+            release: env.SENTRY_RELEASE,
+            tracesSampleRate: env.SENTRY_TRACES_SAMPLE_RATE,
           },
   });
 };

@@ -41,7 +41,7 @@ pnpm --filter @oneprice/back test:e2e    # integration + HTTP e2e, needs pnpm db
 
 The e2e global setup **drops and recreates** the test database (`oneprice_test`) before every run,
 and the migration runner tests use a scratch `<name>_runner` database. Set `TEST_DATABASE_NAME`
-(lower-case identifier) to run two suites side by side on the same server without clashing, e.g.
+(lower-case identifier with a `test` segment, never the `DATABASE_URL` database) to run two suites side by side on the same server without clashing, e.g.
 `TEST_DATABASE_NAME=oneprice_test_mine pnpm --filter @oneprice/back test:e2e`.
 
 ## Price engine
@@ -105,6 +105,23 @@ windows, SQL functions, a view and a concurrently refreshed materialized view fo
 report ETags, problem+json errors, a committed `openapi.json` checked in CI, and an idempotent
 BigQuery export of the daily rule statistics (optional, off without settings).
 
+## Edge and observability settings
+
+Set in `back/.env` ([ADR 0015](docs/adr/0015-sentry-turnstile-cloudflare.md)); `back/.env.example` documents every variable.
+
+| Variable                                | Default                              | Purpose                                                                                                         |
+| --------------------------------------- | ------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| `TRUST_PROXY`                           | `0`                                  | Legacy proxy hop count, only without ranges (refused with `TRUSTED_PROXY_RANGES` or `TRUST_CF_CONNECTING_IP`)   |
+| `TRUSTED_PROXY_RANGES`                  | empty                                | Comma separated CIDRs of the BFF's egress addresses, whose `X-Forwarded-For` is believed hop by hop             |
+| `TRUST_CF_CONNECTING_IP`                | `false`                              | Trust Cloudflare's IP ranges as proxies and take the visitor IP from `CF-Connecting-IP` (needs `TRUST_PROXY=0`) |
+| `CLOUDFLARE_IP_RANGES`                  | committed copy of cloudflare.com/ips | Comma separated CIDRs replacing Cloudflare's published ranges                                                   |
+| `TURNSTILE_ENABLED`                     | `true`                               | Require a Turnstile `captchaToken` on `POST /auth/token`                                                        |
+| `TURNSTILE_SECRET_KEY`                  | Cloudflare's test secret             | Turnstile secret; the example value always passes, production refuses it and `TURNSTILE_ENABLED=false`          |
+| `TURNSTILE_EXPECTED_HOSTNAMES`          | empty (no check)                     | Comma separated hosts the widget may be solved on; the widget's action must be `login`                          |
+| `SENTRY_DSN`                            | empty (off)                          | Report unexpected `5xx` to Sentry; only loaded by `pnpm start` (`node --import`)                                |
+| `SENTRY_ENVIRONMENT` / `SENTRY_RELEASE` | `NODE_ENV` / unset                   | Tags of the Sentry events                                                                                       |
+| `SENTRY_TRACES_SAMPLE_RATE`             | `0.1`                                | Share of requests traced, 0 to 1                                                                                |
+
 ## Demo users
 
 > **Demo only.** These accounts and passwords are public and exist only in the seed, for local
@@ -115,5 +132,6 @@ BigQuery export of the daily rule statistics (optional, off without settings).
 | `pricing_manager` | `manager@oneprice.example` | `demo-manager-password` |
 | `data_analyst`    | `analyst@oneprice.example` | `demo-analyst-password` |
 
-Get a token with `POST /auth/token` (`{ "email", "password" }`), then send
+Get a token with `POST /auth/token` (`{ "email", "password", "captchaToken" }`; with the Turnstile
+test secret of `back/.env.example` any non-empty `captchaToken` passes), then send
 `Authorization: Bearer <accessToken>`. Another hash for the seed: `pnpm --filter @oneprice/back db:hash-password <password>`.

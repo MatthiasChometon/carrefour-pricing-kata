@@ -24,11 +24,15 @@ const PLACEHOLDER_CONFIG = new AppConfig({
   },
   port: 0,
   trustProxy: 0,
+  trustedProxyRanges: [],
+  cloudflareIpRanges: undefined,
   jwt: { secret: 'openapi-generation-only-not-a-real-secret', ttlSeconds: 900 },
   corsOrigins: [],
   logLevel: 'silent',
   swaggerEnabled: false,
   bigQueryExport: null,
+  captcha: { enabled: false },
+  sentry: { enabled: false },
 });
 
 const generate = async (): Promise<void> => {
