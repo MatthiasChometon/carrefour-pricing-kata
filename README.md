@@ -32,6 +32,37 @@ is served on `/docs` (off in production unless `SWAGGER_ENABLED=true`), readines
 `back/scripts/` is compiled into `dist` with the app: the OpenAPI generator boots the real Nest
 modules, whose decorators need the metadata only `tsc` emits (Node's type stripping has no decorators).
 
+## Front-end
+
+`front/` is a Next.js 16 back-office (React 19, Tailwind v4, shadcn/ui, next-intl in English and
+French). It is also the **BFF**: the browser never sees the API token.
+
+```sh
+cp front/.env.example front/.env.local  # optional, every variable has a local default
+pnpm --filter @oneprice/front dev       # http://localhost:3000, API expected on :4010
+```
+
+- **Sign-in**: a Server Action posts to `POST /auth/token` and keeps the JWT in an httpOnly,
+  `SameSite=Lax` cookie (`Secure` in production). `proxy.ts` sends anonymous visitors to
+  `/{locale}/sign-in`, sets a nonce-based CSP and the locale; an API `401` clears the session.
+  Set `TRUST_PROXY=1` on the API so the forwarded client IP drives its rate limits.
+- **Types**: `pnpm api:generate` regenerates `front/shared/api/schema.ts` from `back/openapi.json`;
+  CI fails when the committed file is stale.
+
+| Variable                         | Side   | Default                       | Purpose                                                 |
+| -------------------------------- | ------ | ----------------------------- | ------------------------------------------------------- |
+| `API_BASE_URL`                   | server | `http://localhost:4010`       | Pricing API, called from the Next.js server only        |
+| `CAPTCHA_ENABLED`                | server | `false`                       | Sends the Turnstile token as `captchaToken` (see below) |
+| `SENTRY_DSN`                     | server | unset (Sentry off)            | Server-side error reporting                             |
+| `SENTRY_ENVIRONMENT`             | server | `NODE_ENV`                    | Sentry environment name                                 |
+| `SENTRY_AUTH_TOKEN`              | build  | unset (no upload)             | Uploads source maps, then deletes them from the output  |
+| `SENTRY_ORG`, `SENTRY_PROJECT`   | build  | unset                         | Target of the source-map upload                         |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | public | Cloudflare's always-pass test | Turnstile widget on the sign-in page                    |
+| `NEXT_PUBLIC_SENTRY_DSN`         | public | unset (Sentry off)            | Browser error reporting, no replay and no personal data |
+
+`CAPTCHA_ENABLED` stays `false` until the API validates `captchaToken`: today it rejects unknown
+body fields with a `400`. The widget still runs; only the token is not forwarded.
+
 ## Price engine
 
 `POST /quotes` is a **back-office simulator**: a pricing manager or a data analyst posts a basket
