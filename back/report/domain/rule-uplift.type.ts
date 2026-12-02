@@ -1,14 +1,12 @@
 import type { ReportPeriod } from './report-period.type.ts';
-import type { TargetedRevenue } from './targeted-revenue.type.ts';
+import type { UpliftFigures } from './uplift-figures.type.ts';
 
 /**
  * How the revenue of the targeted products moved against the reference period: a correlation,
- * not the causal effect of the rule. `upliftRate` is rounded to 4 decimals, null when the
- * reference revenue is zero.
+ * not the causal effect of the rule.
  */
-export type RuleUplift = TargetedRevenue & {
+export type RuleUplift = UpliftFigures & {
   ruleId: number;
   period: ReportPeriod;
   reference: ReportPeriod;
-  upliftRate: number | null;
 };

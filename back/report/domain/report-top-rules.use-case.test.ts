@@ -24,7 +24,7 @@ describe('ReportTopRules', () => {
     expect(ranking.flop.map((rule) => rule.ruleId)).toEqual([3, 1]);
   });
 
-  it('asks one page of `limit` rules per list over the same period', async () => {
+  it('measures the period once for both lists', async () => {
     // Arrange
     const reader = new InMemoryRuleReportReader();
 
@@ -35,9 +35,9 @@ describe('ReportTopRules', () => {
     });
 
     // Assert
-    expect(reader.effectivenessQueries).toEqual([
-      { period: ranking.period, sort: 'discount', order: 'desc', page: 1, pageSize: 7 },
-      { period: ranking.period, sort: 'discount', order: 'asc', page: 1, pageSize: 7 },
+    expect(reader.rankingQueries).toEqual([
+      { period: ranking.period, metric: 'discount', limit: 7 },
     ]);
+    expect(reader.effectivenessQueries).toEqual([]);
   });
 });

@@ -1,11 +1,13 @@
 import type { CalendarDay } from '../domain/calendar-day.ts';
 import type { DailyStatsSnapshot } from '../domain/daily-stats-snapshot.type.ts';
 import type { EffectivenessQuery } from '../domain/effectiveness-query.type.ts';
-import type { EffectivenessSort } from '../domain/effectiveness-sort.ts';
+import type { EffectivenessSort, SortOrder } from '../domain/effectiveness-sort.ts';
+import type { Ranking } from '../domain/ranking.type.ts';
+import type { RankingQuery } from '../domain/ranking-query.type.ts';
 import type { ReportPeriod } from '../domain/report-period.type.ts';
 import { RuleReportReader } from '../domain/rule-report-reader.ts';
 import type { RuleEffectiveness } from '../domain/rule-effectiveness.type.ts';
-import type { TargetedRevenue } from '../domain/targeted-revenue.type.ts';
+import type { UpliftFigures } from '../domain/uplift-figures.type.ts';
 
 const METRIC_OF: Record<EffectivenessSort, (rule: RuleEffectiveness) => number | null> = {
   revenue: (rule) => rule.revenueCents,
@@ -21,13 +23,18 @@ const METRIC_OF: Record<EffectivenessSort, (rule: RuleEffectiveness) => number |
  */
 export class InMemoryRuleReportReader extends RuleReportReader {
   readonly effectivenessQueries: EffectivenessQuery[] = [];
+  readonly rankingQueries: RankingQuery[] = [];
   readonly dailyStatsCalls: { ruleId: number; from: CalendarDay; to: CalendarDay }[] = [];
-  readonly targetedRevenueCalls: { period: ReportPeriod; reference: ReportPeriod }[] = [];
+  readonly upliftCalls: { period: ReportPeriod; reference: ReportPeriod }[] = [];
   refreshes = 0;
 
   constructor(
     private readonly rules: RuleEffectiveness[] = [],
-    private readonly revenue: TargetedRevenue = { periodRevenueCents: 0, referenceRevenueCents: 0 },
+    private readonly figures: UpliftFigures = {
+      periodRevenueCents: 0,
+      referenceRevenueCents: 0,
+      upliftRate: null,
+    },
     private readonly refreshedAt = new Date('2026-12-01T03:00:00Z'),
   ) {
     super();
@@ -38,12 +45,19 @@ export class InMemoryRuleReportReader extends RuleReportReader {
     const matching = this.rules.filter(
       (rule) => query.kind === undefined || rule.kind === query.kind,
     );
-    const sorted = [...matching].sort(compareOn(query));
+    const sorted = [...matching].sort(compareOn(query.sort, query.order));
     const start = (query.page - 1) * query.pageSize;
     return Promise.resolve({
       items: sorted.slice(start, start + query.pageSize),
       total: matching.length,
     });
+  }
+
+  ranking(query: RankingQuery): Promise<Ranking> {
+    this.rankingQueries.push(query);
+    const ranked = (order: SortOrder): RuleEffectiveness[] =>
+      [...this.rules].sort(compareOn(query.metric, order)).slice(0, query.limit);
+    return Promise.resolve({ top: ranked('desc'), flop: ranked('asc') });
   }
 
   ruleExists(ruleId: number): Promise<boolean> {
@@ -55,13 +69,9 @@ export class InMemoryRuleReportReader extends RuleReportReader {
     return Promise.resolve({ refreshedAt: this.refreshedAt, days: [] });
   }
 
-  targetedRevenue(
-    _ruleId: number,
-    period: ReportPeriod,
-    reference: ReportPeriod,
-  ): Promise<TargetedRevenue> {
-    this.targetedRevenueCalls.push({ period, reference });
-    return Promise.resolve(this.revenue);
+  uplift(_ruleId: number, period: ReportPeriod, reference: ReportPeriod): Promise<UpliftFigures> {
+    this.upliftCalls.push({ period, reference });
+    return Promise.resolve(this.figures);
   }
 
   refreshDailyStats(): Promise<Date> {
@@ -71,7 +81,7 @@ export class InMemoryRuleReportReader extends RuleReportReader {
 }
 
 const compareOn =
-  ({ sort, order }: EffectivenessQuery) =>
+  (sort: EffectivenessSort, order: SortOrder) =>
   (left: RuleEffectiveness, right: RuleEffectiveness): number => {
     const a = METRIC_OF[sort](left);
     const b = METRIC_OF[sort](right);

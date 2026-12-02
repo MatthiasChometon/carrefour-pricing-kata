@@ -2,7 +2,9 @@ import type { RuleEffectiveness } from '../domain/rule-effectiveness.type.ts';
 import type { RuleEffectivenessRow } from './rule-effectiveness-row.type.ts';
 
 /** Sums of integer cents stay far below 2^53 at this scale, so Number() loses nothing. */
-export const toRuleEffectiveness = (row: RuleEffectivenessRow): RuleEffectiveness => ({
+export const toRuleEffectiveness = (
+  row: Omit<RuleEffectivenessRow, 'total'>,
+): RuleEffectiveness => ({
   ruleId: Number(row.pricing_rule_id),
   name: row.name,
   kind: row.kind,

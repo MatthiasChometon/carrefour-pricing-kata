@@ -4,7 +4,6 @@ import { resolvePeriod } from './resolve-period.ts';
 import { resolveReference } from './resolve-reference.ts';
 import type { RuleReportReader } from './rule-report-reader.ts';
 import type { RuleUplift } from './rule-uplift.type.ts';
-import { upliftRate } from './uplift-rate.ts';
 import type { UpliftRequest } from './uplift-request.type.ts';
 
 export class ReportRuleUplift {
@@ -25,7 +24,7 @@ export class ReportRuleUplift {
     if (!(await this.reader.ruleExists(ruleId))) {
       throw new ReportedRuleNotFoundError(ruleId);
     }
-    const revenue = await this.reader.targetedRevenue(ruleId, period, reference);
-    return { ruleId, period, reference, ...revenue, upliftRate: upliftRate(revenue) };
+    const figures = await this.reader.uplift(ruleId, period, reference);
+    return { ruleId, period, reference, ...figures };
   }
 }

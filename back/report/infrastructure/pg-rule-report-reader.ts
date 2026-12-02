@@ -2,17 +2,20 @@ import type { Pool } from 'pg';
 import type { CalendarDay } from '../domain/calendar-day.ts';
 import type { DailyStatsSnapshot } from '../domain/daily-stats-snapshot.type.ts';
 import type { EffectivenessQuery } from '../domain/effectiveness-query.type.ts';
+import type { Ranking } from '../domain/ranking.type.ts';
+import type { RankingQuery } from '../domain/ranking-query.type.ts';
 import type { ReportPeriod } from '../domain/report-period.type.ts';
 import type { RuleEffectiveness } from '../domain/rule-effectiveness.type.ts';
 import { RuleReportReader } from '../domain/rule-report-reader.ts';
-import type { TargetedRevenue } from '../domain/targeted-revenue.type.ts';
+import type { UpliftFigures } from '../domain/uplift-figures.type.ts';
 import type { DailyStatsRow } from './daily-stats-row.type.ts';
+import type { RankedRuleRow } from './ranked-rule-row.type.ts';
 import { SORT_COLUMNS, SORT_DIRECTIONS } from './effectiveness-sort-columns.constants.ts';
 import { RULE_DAILY_STATS_VIEW } from './report-views.constants.ts';
 import type { RuleEffectivenessRow } from './rule-effectiveness-row.type.ts';
+import { RULE_STATS_SQL } from './rule-stats.sql.ts';
 import { toRuleEffectiveness } from './to-rule-effectiveness.ts';
-
-type RevenueRow = { period_revenue_cents: string; reference_revenue_cents: string };
+import type { UpliftRow } from './uplift-row.type.ts';
 
 /** Reads the SQL objects of migration 0009: the figures are defined there, not here. */
 export class PgRuleReportReader extends RuleReportReader {
@@ -30,15 +33,7 @@ export class PgRuleReportReader extends RuleReportReader {
   ): Promise<{ items: RuleEffectiveness[]; total: number }> {
     const order = `${SORT_COLUMNS[query.sort]} ${SORT_DIRECTIONS[query.order]} nulls last`;
     const { rows } = await this.pool.query<RuleEffectivenessRow>(
-      `with stats as materialized (
-         select rule.id as pricing_rule_id, rule.name, rule.kind, rule.status, rule.segment_code,
-           effectiveness.lines, effectiveness.units, effectiveness.revenue_cents,
-           effectiveness.discount_cents, effectiveness.sales, effectiveness.average_basket_cents,
-           effectiveness.eligible_sales, effectiveness.usage_rate
-         from rule_effectiveness($1, $2, $3) as effectiveness
-         join pricing_rule as rule on rule.id = effectiveness.pricing_rule_id
-         where $4::pricing_rule_kind is null or rule.kind = $4::pricing_rule_kind
-       )
+      `with stats as materialized (${RULE_STATS_SQL})
        select matching.total, page.*
        from (select count(*) as total from stats) as matching
        left join lateral (
@@ -56,6 +51,35 @@ export class PgRuleReportReader extends RuleReportReader {
     return {
       items: rows.filter((row) => row.pricing_rule_id !== null).map(toRuleEffectiveness),
       total: Number(rows[0]?.total ?? 0),
+    };
+  }
+
+  /**
+   * One measure of the period, ranked both ways by window functions: the same order as the page
+   * (null usage rate last both ways, ties to the lowest id), keeping the rules within `limit` of
+   * either end.
+   */
+  async ranking({ period, metric, limit }: RankingQuery): Promise<Ranking> {
+    const column = SORT_COLUMNS[metric];
+    const { rows } = await this.pool.query<RankedRuleRow>(
+      `with stats as materialized (${RULE_STATS_SQL}),
+       ranked as (
+         select stats.*,
+           row_number() over (order by ${column} desc nulls last, stats.pricing_rule_id) as top_rank,
+           row_number() over (order by ${column} asc nulls last, stats.pricing_rule_id) as flop_rank
+         from stats
+       )
+       select * from ranked where top_rank <= $5 or flop_rank <= $5`,
+      [period.from, period.to, null, null, limit],
+    );
+    const end = (rank: (row: RankedRuleRow) => number): RuleEffectiveness[] =>
+      rows
+        .filter((row) => rank(row) <= limit)
+        .sort((left, right) => rank(left) - rank(right))
+        .map(toRuleEffectiveness);
+    return {
+      top: end((row) => Number(row.top_rank)),
+      flop: end((row) => Number(row.flop_rank)),
     };
   }
 
@@ -78,9 +102,11 @@ export class PgRuleReportReader extends RuleReportReader {
          coalesce(stats.discount_cents, 0) as discount_cents,
          refresh.refreshed_at
        from materialized_view_refresh as refresh
-       cross join generate_series($2::date, $3::date - 1, interval '1 day') as calendar (day)
+       cross join (
+         select generate_series($2::date, $3::date - 1, interval '1 day')::date as day
+       ) as calendar
        left join rule_daily_stats_mv as stats
-         on stats.pricing_rule_id = $1 and stats.sales_day = calendar.day::date
+         on stats.pricing_rule_id = $1 and stats.sales_day = calendar.day
        where refresh.view_name = $4
        order by calendar.day`,
       [ruleId, from, to, RULE_DAILY_STATS_VIEW],
@@ -101,19 +127,24 @@ export class PgRuleReportReader extends RuleReportReader {
     };
   }
 
-  async targetedRevenue(
+  async uplift(
     ruleId: number,
     period: ReportPeriod,
     reference: ReportPeriod,
-  ): Promise<TargetedRevenue> {
-    const { rows } = await this.pool.query<RevenueRow>(
-      `select period_revenue_cents, reference_revenue_cents
+  ): Promise<UpliftFigures> {
+    const { rows } = await this.pool.query<UpliftRow>(
+      `select period_revenue_cents, reference_revenue_cents, uplift_rate
        from rule_uplift($1, $2, $3, $4, $5)`,
       [ruleId, period.from, period.to, reference.from, reference.to],
     );
+    const row = rows[0];
+    if (row === undefined) {
+      throw new Error('rule_uplift() returned no row.');
+    }
     return {
-      periodRevenueCents: Number(rows[0]?.period_revenue_cents),
-      referenceRevenueCents: Number(rows[0]?.reference_revenue_cents),
+      periodRevenueCents: Number(row.period_revenue_cents),
+      referenceRevenueCents: Number(row.reference_revenue_cents),
+      upliftRate: row.uplift_rate === null ? null : Number(row.uplift_rate),
     };
   }
 

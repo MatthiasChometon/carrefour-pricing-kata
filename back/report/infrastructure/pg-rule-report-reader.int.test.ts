@@ -18,7 +18,7 @@ import { PgRuleReportReader } from './pg-rule-report-reader.ts';
 
 /** November 2026 in Paris, half-open: 2026-11-01T00:00+01:00 to 2026-12-01T00:00+01:00. */
 const NOVEMBER = { from: new Date('2026-10-31T23:00:00Z'), to: new Date('2026-11-30T23:00:00Z') };
-/** October 2026 in Paris, as long as November. */
+/** October 2026 in Paris: 31 calendar days, one of them 25 hours long. */
 const OCTOBER = { from: new Date('2026-09-30T23:00:00Z'), to: new Date('2026-10-31T23:00:00Z') };
 
 const COFFEE_CENTS = 450;
@@ -268,19 +268,70 @@ describe('PgRuleReportReader', () => {
 
     it('compares the revenue of the targeted products with the reference period', async () => {
       // Act
-      const onCoffee = await reader.targetedRevenue(tenPercent, NOVEMBER, OCTOBER);
-      const onDrinks = await reader.targetedRevenue(unusedOnDrinks, NOVEMBER, OCTOBER);
-      const onLoyalCoffee = await reader.targetedRevenue(loyaltyThirty, NOVEMBER, OCTOBER);
+      const onCoffee = await reader.uplift(tenPercent, NOVEMBER, OCTOBER);
+      const onDrinks = await reader.uplift(unusedOnDrinks, NOVEMBER, OCTOBER);
+      const onLoyalCoffee = await reader.uplift(loyaltyThirty, NOVEMBER, OCTOBER);
 
-      // Assert
-      expect(onCoffee).toEqual({ periodRevenueCents: 810 + 375, referenceRevenueCents: 405 });
+      // Assert: (1185 - 405) / 405 = 1.925925..., rounded to 4 decimals by SQL.
+      expect(onCoffee).toEqual({
+        periodRevenueCents: 810 + 375,
+        referenceRevenueCents: 405,
+        upliftRate: 1.9259,
+      });
       // Every line of the category counts, discounted or not.
       expect(onDrinks).toEqual({
         periodRevenueCents: 300 + 810 + 300 + 375,
         referenceRevenueCents: 405,
+        upliftRate: 3.4074,
       });
-      // Only the receipts of the rule's segment.
-      expect(onLoyalCoffee).toEqual({ periodRevenueCents: 375, referenceRevenueCents: 0 });
+      // Only the receipts of the rule's segment; no reference revenue, no rate.
+      expect(onLoyalCoffee).toEqual({
+        periodRevenueCents: 375,
+        referenceRevenueCents: 0,
+        upliftRate: null,
+      });
+    });
+
+    it('never reports a draft, and still reports an archived rule over its period', async () => {
+      // Arrange
+      const draft = await rule({ name: 'Black Friday draft', status: 'draft' });
+      const archived = await rule({ name: 'Old coffee deal', status: 'archived' });
+      await insertSaleWithLines(pool, '2026-11-15T10:00:00Z', [
+        coffeeLine([{ ruleId: archived, discountCents: 45 }]),
+      ]);
+
+      // Act
+      const rules = await byId();
+      const ranking = await reader.ranking({ period: NOVEMBER, metric: 'usage', limit: 10 });
+
+      // Assert
+      expect(rules.has(draft)).toBe(false);
+      expect(rules.get(archived)).toMatchObject({ status: 'archived', lines: 1, sales: 1 });
+      expect([...ranking.top, ...ranking.flop].map((row) => row.ruleId)).not.toContain(draft);
+    });
+
+    it('counts as eligible only the receipts inside the Paris time windows of a rule', async () => {
+      // Arrange: 17:00-19:00 every day, Paris time, end excluded.
+      const evening = await rule({ name: 'Coffee happy hour' });
+      for (let isoWeekday = 1; isoWeekday <= 7; isoWeekday += 1) {
+        await pool.query(
+          `insert into pricing_rule_time_window (pricing_rule_id, iso_weekday, starts_at, ends_at)
+           values ($1, $2, '17:00', '19:00')`,
+          [evening, isoWeekday],
+        );
+      }
+      await insertSaleWithLines(pool, '2026-11-10T15:59:59Z', [coffeeLine([])]); // 16:59:59
+      await insertSaleWithLines(pool, '2026-11-10T16:00:00Z', [
+        coffeeLine([{ ruleId: evening, discountCents: 45 }]),
+      ]); // 17:00
+      await insertSaleWithLines(pool, '2026-11-10T18:00:00Z', [coffeeLine([])]); // 19:00
+
+      // Act
+      const rules = await byId();
+
+      // Assert: only the 17:00 receipt was eligible, out of the six of November.
+      expect(rules.get(evening)).toMatchObject({ sales: 1, eligibleSales: 1, usageRate: 1 });
+      expect(rules.get(tenPercent)?.eligibleSales).toBe(6);
     });
 
     it('rounds the SQL uplift rate to 4 decimals, null without reference revenue', async () => {

@@ -1,9 +1,11 @@
 import type { CalendarDay } from './calendar-day.ts';
 import type { DailyStatsSnapshot } from './daily-stats-snapshot.type.ts';
 import type { EffectivenessQuery } from './effectiveness-query.type.ts';
+import type { Ranking } from './ranking.type.ts';
+import type { RankingQuery } from './ranking-query.type.ts';
 import type { ReportPeriod } from './report-period.type.ts';
 import type { RuleEffectiveness } from './rule-effectiveness.type.ts';
-import type { TargetedRevenue } from './targeted-revenue.type.ts';
+import type { UpliftFigures } from './uplift-figures.type.ts';
 
 /** Read side of the reports; an abstract class so that it doubles as the Nest DI token. */
 export abstract class RuleReportReader {
@@ -11,6 +13,9 @@ export abstract class RuleReportReader {
   abstract effectiveness(
     query: EffectivenessQuery,
   ): Promise<{ items: RuleEffectiveness[]; total: number }>;
+
+  /** Both ends of the ranking from one measure of the period, so they always agree. */
+  abstract ranking(query: RankingQuery): Promise<Ranking>;
 
   abstract ruleExists(ruleId: number): Promise<boolean>;
 
@@ -21,11 +26,11 @@ export abstract class RuleReportReader {
     to: CalendarDay,
   ): Promise<DailyStatsSnapshot>;
 
-  abstract targetedRevenue(
+  abstract uplift(
     ruleId: number,
     period: ReportPeriod,
     reference: ReportPeriod,
-  ): Promise<TargetedRevenue>;
+  ): Promise<UpliftFigures>;
 
   /** Refreshes the daily statistics and returns the instant they now reflect. */
   abstract refreshDailyStats(): Promise<Date>;
