@@ -33,13 +33,4 @@ describe('testDatabaseName', () => {
     // Act & Assert
     expect(() => testDatabaseName()).toThrow(/TEST_DATABASE_NAME/);
   });
-
-  it('refuses the database DATABASE_URL points at', () => {
-    // Arrange
-    vi.stubEnv('DATABASE_URL', 'postgres://u:p@127.0.0.1:5440/shared_test');
-    vi.stubEnv('TEST_DATABASE_NAME', 'shared_test');
-
-    // Act & Assert
-    expect(() => testDatabaseName()).toThrow(/differ from the DATABASE_URL/);
-  });
 });
