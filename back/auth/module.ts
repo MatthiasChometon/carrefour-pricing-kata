@@ -1,8 +1,10 @@
 import { Module } from '@nestjs/common';
 import { APP_GUARD, Reflector } from '@nestjs/core';
 import pg from 'pg';
+import { ConstraintProblems } from '../shared/application/http/problem-details/constraint-problems/constraint-problems.ts';
 import { AppConfig } from '../shared/infrastructure/config/app-config.ts';
 import { AuthController } from './application/controller.ts';
+import { AUTH_CONSTRAINT_PROBLEMS } from './application/auth-constraint-problems.constants.ts';
 import { JwtGuard } from './application/bearer/jwt.guard.ts';
 import { RolesGuard } from './application/roles/roles.guard.ts';
 import { CaptchaVerifier } from './domain/captcha/captcha-verifier.ts';
@@ -71,4 +73,8 @@ import { ScryptPasswordHasher } from './infrastructure/password/scrypt-password-
     },
   ],
 })
-export class AuthModule {}
+export class AuthModule {
+  constructor(constraints: ConstraintProblems) {
+    constraints.register(AUTH_CONSTRAINT_PROBLEMS);
+  }
+}

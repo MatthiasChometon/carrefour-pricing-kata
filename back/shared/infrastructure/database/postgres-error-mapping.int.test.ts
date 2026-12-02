@@ -1,11 +1,18 @@
 import type { Pool } from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { toProblem } from '../../application/http/problem-details/to-problem/to-problem.ts';
+import { ConstraintProblems } from '../../application/http/problem-details/constraint-problems/constraint-problems.ts';
+import type { ProblemDraft } from '../../application/http/problem-details/problem-document/problem-details.type.ts';
+import { toProblem as mapToProblem } from '../../application/http/problem-details/to-problem/to-problem.ts';
 import { clearTestData, createTestPool } from '../testing/test-pool.ts';
 
 /** Raw SQL on purpose: shared imports no slice, not even its test builders. */
 const insertCategory = (pool: Pool, code: string): Promise<unknown> =>
   pool.query('insert into category (code, label) values ($1, $2)', [code, `Category ${code}`]);
+
+const constraints = new ConstraintProblems();
+constraints.register({ category_code_uq: { detail: 'A category with this code already exists.' } });
+
+const toProblem = (error: unknown): ProblemDraft => mapToProblem(error, constraints);
 
 const caught = async (query: Promise<unknown>): Promise<unknown> =>
   query.then(

@@ -10,6 +10,7 @@ import { PricingRuleModule } from './pricing-rule/module.ts';
 import { QuoteModule } from './quote/module.ts';
 import { ReportModule } from './report/module.ts';
 import { pinoHttpOptions } from './shared/application/http/logging/pino-http-options.ts';
+import { ConstraintProblemsModule } from './shared/application/http/problem-details/constraint-problems/constraint-problems.module.ts';
 import { AppThrottlerGuard } from './shared/application/http/security/app-throttler.guard.ts';
 import { DEFAULT_RATE_LIMIT } from './shared/application/http/security/http-security.constants.ts';
 import { AppConfig } from './shared/infrastructure/config/app-config.ts';
@@ -42,6 +43,7 @@ export class AppModule {
             ...LOGIN_THROTTLERS,
           ],
         }),
+        ConstraintProblemsModule,
         DatabaseModule,
         ClockModule,
         ErrorReportingModule,

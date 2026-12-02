@@ -2,6 +2,7 @@ import { type ArgumentsHost, Catch, type ExceptionFilter, Logger } from '@nestjs
 import type { Request, Response } from 'express';
 import { STATUS_CODES } from 'node:http';
 import { DomainError } from '../../../domain/domain-error.ts';
+import type { ConstraintProblems } from './constraint-problems/constraint-problems.ts';
 import type { ErrorReporter } from '../../ports/error-reporting/error-reporter.ts';
 import { shouldReport } from '../error-reporting/should-report.ts';
 import { readRequestId } from '../request-id/read-request-id.ts';
@@ -23,13 +24,16 @@ import { PROBLEM_CONTENT_TYPE } from './problem-document/problem-content-type.co
 export class ProblemDetailsFilter implements ExceptionFilter {
   private readonly logger = new Logger(ProblemDetailsFilter.name);
 
-  constructor(private readonly errorReporter: ErrorReporter) {}
+  constructor(
+    private readonly errorReporter: ErrorReporter,
+    private readonly constraints: ConstraintProblems,
+  ) {}
 
   catch(exception: unknown, host: ArgumentsHost): void {
     const http = host.switchToHttp();
     const request = http.getRequest<Request>();
     const response = http.getResponse<Response>();
-    const { extensions, ...draft } = toProblem(exception);
+    const { extensions, ...draft } = toProblem(exception, this.constraints);
     const correlationId = readRequestId(request);
     const problem: ProblemDetails = {
       ...withoutReservedMembers(extensions),

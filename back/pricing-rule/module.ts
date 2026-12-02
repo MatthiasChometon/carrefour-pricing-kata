@@ -1,10 +1,12 @@
 import { Module } from '@nestjs/common';
 import pg from 'pg';
+import { ConstraintProblems } from '../shared/application/http/problem-details/constraint-problems/constraint-problems.ts';
 import type { Clock } from '../shared/domain/clock.type.ts';
 import { DomainEventPublisher } from '../shared/domain/events/domain-event-publisher.ts';
 import { CLOCK } from '../shared/infrastructure/clock/clock.token.ts';
 import { LoggingDomainEventPublisher } from '../shared/infrastructure/events/logging-domain-event-publisher.ts';
 import { PricingRuleController } from './application/controller.ts';
+import { PRICING_RULE_CONSTRAINT_PROBLEMS } from './application/pricing-rule-constraint-problems.constants.ts';
 import { ChangePricingRuleStatus } from './domain/status/change-pricing-rule-status.use-case.ts';
 import { CreatePricingRule } from './domain/create-pricing-rule.use-case.ts';
 import { DeletePricingRule } from './domain/delete-pricing-rule.use-case.ts';
@@ -75,4 +77,8 @@ import { PgPricingRuleRepository } from './infrastructure/pg-pricing-rule-reposi
     },
   ],
 })
-export class PricingRuleModule {}
+export class PricingRuleModule {
+  constructor(constraints: ConstraintProblems) {
+    constraints.register(PRICING_RULE_CONSTRAINT_PROBLEMS);
+  }
+}

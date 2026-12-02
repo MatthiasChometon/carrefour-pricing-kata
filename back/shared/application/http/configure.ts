@@ -8,6 +8,7 @@ import { ErrorReporter } from '../ports/error-reporting/error-reporter.ts';
 import type { HttpOptions } from './http-options.type.ts';
 import { buildOpenApiDocument } from './openapi/build-openapi-document.ts';
 import { OPENAPI_DOCS_PATH } from './openapi/openapi.constants.ts';
+import { ConstraintProblems } from './problem-details/constraint-problems/constraint-problems.ts';
 import { ProblemDetailsFilter } from './problem-details/problem-details.filter.ts';
 import {
   CORS_ALLOWED_HEADERS,
@@ -40,7 +41,9 @@ export const configureApp = (
   });
   app.use(express.json({ limit: JSON_BODY_LIMIT }));
   app.useGlobalPipes(createValidationPipe());
-  app.useGlobalFilters(new ProblemDetailsFilter(app.get(ErrorReporter)));
+  app.useGlobalFilters(
+    new ProblemDetailsFilter(app.get(ErrorReporter), app.get(ConstraintProblems)),
+  );
   app.enableShutdownHooks();
   if (options.swaggerEnabled) {
     SwaggerModule.setup(OPENAPI_DOCS_PATH, app, () => buildOpenApiDocument(app));

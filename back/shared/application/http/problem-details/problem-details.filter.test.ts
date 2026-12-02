@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import type { DomainErrorExtensions } from '../../../domain/domain-error-extensions.type.ts';
 import { DomainError } from '../../../domain/domain-error.ts';
 import { RecordingErrorReporter } from '../../../testing/recording-error-reporter.ts';
+import { ConstraintProblems } from './constraint-problems/constraint-problems.ts';
 import { ProblemDetailsFilter } from './problem-details.filter.ts';
 
 class DependencyDownError extends DomainError {
@@ -48,7 +49,7 @@ const send = (exception: unknown, reporter = new RecordingErrorReporter()): Sent
     }),
   } as unknown as ArgumentsHost;
 
-  new ProblemDetailsFilter(reporter).catch(exception, host);
+  new ProblemDetailsFilter(reporter, new ConstraintProblems()).catch(exception, host);
   return sent;
 };
 
