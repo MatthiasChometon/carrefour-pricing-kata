@@ -778,19 +778,25 @@ describe('/pricing-rules', () => {
   });
 
   describe('audit trail', () => {
-    it('records the JWT subject as the actor of every write', async () => {
+    it('records, write after write, the JWT subject of whoever made it', async () => {
       const created = await create();
       await request(server())
         .patch(`/pricing-rules/${String(created.id)}`)
-        .set('Authorization', as('pricing_manager'))
+        .set('Authorization', `Bearer ${otherManagerToken}`)
         .send({ version: 1, priority: 3 })
         .expect(200);
-      await transition(created.id, 'archive');
+      await transition(created.id, 'activate', 2);
+      await request(server())
+        .post(`/pricing-rules/${String(created.id)}/archive`)
+        .set('Authorization', `Bearer ${otherManagerToken}`)
+        .send({ version: 3 })
+        .expect(200);
 
       expect(await readPricingRuleAudit(pool, created.id)).toEqual([
         { action: 'INSERT', actor: MANAGER_ID },
+        { action: 'UPDATE', actor: OTHER_MANAGER_ID },
         { action: 'UPDATE', actor: MANAGER_ID },
-        { action: 'UPDATE', actor: MANAGER_ID },
+        { action: 'UPDATE', actor: OTHER_MANAGER_ID },
       ]);
     });
 
