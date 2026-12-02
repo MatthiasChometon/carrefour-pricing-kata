@@ -1,6 +1,6 @@
-import type { ReservedProblemMember } from '../../../../domain/reserved-problem-member.type.ts';
+import type { ReservedProblemMember } from './reserved-problem-member.type.ts';
 
-/** Runtime twin of `ReservedProblemMember`, for extensions that escaped the type check. */
+/** Runtime list of `ReservedProblemMember`: the filter drops extensions with these names. */
 export const RESERVED_PROBLEM_MEMBERS: ReadonlySet<string> = new Set<ReservedProblemMember>([
   'type',
   'title',

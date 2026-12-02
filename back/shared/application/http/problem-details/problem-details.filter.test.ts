@@ -3,7 +3,7 @@ import type { Request, Response } from 'express';
 import { describe, expect, it } from 'vitest';
 import type { DomainErrorExtensions } from '../../../domain/domain-error-extensions.type.ts';
 import { DomainError } from '../../../domain/domain-error.ts';
-import { RecordingErrorReporter } from '../../testing/recording-error-reporter.ts';
+import { RecordingErrorReporter } from '../../../testing/recording-error-reporter.ts';
 import { ProblemDetailsFilter } from './problem-details.filter.ts';
 
 class DependencyDownError extends DomainError {
@@ -16,7 +16,6 @@ class HijackingError extends DomainError {
   readonly code = 'hijacking';
 
   override get extensions(): DomainErrorExtensions {
-    // @ts-expect-error -- a reserved name is a compile error; the filter must also drop it.
     return { status: 200, type: 'https://evil.example', errors: [], productIds: [7] };
   }
 }
