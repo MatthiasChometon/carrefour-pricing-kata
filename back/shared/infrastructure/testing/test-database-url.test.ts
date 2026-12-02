@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { testDatabaseName } from './test-database-url.ts';
+import { scratchDatabaseName, testDatabaseName } from './test-database-url.ts';
 
 describe('testDatabaseName', () => {
   afterEach(() => {
@@ -33,4 +33,29 @@ describe('testDatabaseName', () => {
     // Act & Assert
     expect(() => testDatabaseName()).toThrow(/TEST_DATABASE_NAME/);
   });
+});
+
+describe('scratchDatabaseName', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('derives from the test database name, so side-by-side runs never share one', () => {
+    // Arrange
+    vi.stubEnv('TEST_DATABASE_NAME', 'oneprice_test_mine');
+
+    // Act
+    const name = scratchDatabaseName('activity');
+
+    // Assert
+    expect(name).toBe('oneprice_test_mine_activity');
+  });
+
+  it.each(['', 'Activity', 'x; drop', 'a_much_too_long_purpose'])(
+    'refuses the purpose %j',
+    (purpose) => {
+      // Act & Assert
+      expect(() => scratchDatabaseName(purpose)).toThrow(/scratch database purpose/);
+    },
+  );
 });
