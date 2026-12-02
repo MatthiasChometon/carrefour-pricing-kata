@@ -1,4 +1,6 @@
--- 33 hand-written promotions; every validity instant is a Europe/Paris wall-clock time.
+-- 33 hand-written promotions; every validity instant is a Europe/Paris wall-clock time, written
+-- for a seed run on 2026-12-01 and translated by pg_temp.seed_at (see 0001_clear.sql). Active
+-- rules still running on that day end on 2027-03-01, three months later.
 select set_config('oneprice.actor', 'seed', true);
 
 create temp table rule_spec on commit drop as
@@ -6,7 +8,7 @@ select row_number() over () as position, *
 from (values
   ('Carte fidélité : -30 % sur le café', 'Offre réservée aux porteurs de la carte Carrefour.',
     'percentage', 30.00, null, null, null, null, 'coffee-tea', 'loyalty',
-    '2026-09-01', '2026-12-01', 100, false, 'active'),
+    '2026-09-01', '2027-03-01', 100, false, 'active'),
   ('Café : -10 % pour tous', null,
     'percentage', 10.00, null, null, null, null, 'coffee-tea', null,
     '2026-09-15', '2026-10-15', 10, false, 'active'),
@@ -15,37 +17,37 @@ from (values
     '2026-10-01', '2026-11-01', 50, false, 'active'),
   ('2 pour 1 : yaourt nature Danone', 'Un pack acheté, le deuxième offert.',
     'buy_x_get_y', null, null, 1, 1, 'Yaourt nature Danone 4 x 125 g', null, null,
-    '2026-09-01', '2026-12-01', 80, false, 'active'),
+    '2026-09-01', '2027-03-01', 80, false, 'active'),
   ('2 pour 1 : yaourt aux fruits Yoplait', null,
     'buy_x_get_y', null, null, 1, 1, 'Yaourt aux fruits Yoplait 8 x 125 g', null, null,
     '2026-10-01', '2026-11-01', 80, false, 'active'),
   ('3 pour 2 : yaourt à la grecque Activia', null,
     'buy_x_get_y', null, null, 2, 1, 'Yaourt à la grecque Activia 4 x 125 g', null, null,
-    '2026-09-01', '2026-12-01', 70, false, 'active'),
+    '2026-09-01', '2027-03-01', 70, false, 'active'),
   ('Lessives et entretien : -1 € par article', null,
     'fixed_amount', null, 100, null, null, null, 'detergents', null,
-    '2026-09-01', '2026-12-01', 20, false, 'active'),
+    '2026-09-01', '2027-03-01', 20, false, 'active'),
   ('Pass : -2 € sur les pastilles lave-vaisselle x60', 'Avantage Carrefour Pass.',
     'fixed_amount', null, 200, null, null, 'Pastilles lave-vaisselle Carrefour Expert x60', null, 'pass',
-    '2026-09-01', '2026-12-01', 60, false, 'active'),
+    '2026-09-01', '2027-03-01', 60, false, 'active'),
   ('Pass : -15 % sur les capsules de lessive Ariel x40', null,
     'percentage', 15.00, null, null, null, 'Lessive capsules Ariel x40', null, 'pass',
-    '2026-10-01', '2026-12-01', 120, true, 'active'),
+    '2026-10-01', '2027-03-01', 120, true, 'active'),
   ('Week-end boissons : -10 %', 'Samedi et dimanche toute la journée.',
     'percentage', 10.00, null, null, null, null, 'drinks', null,
-    '2026-09-01', '2026-12-01', 30, false, 'active'),
+    '2026-09-01', '2027-03-01', 30, false, 'active'),
   ('Happy hour anti-gaspi boulangerie : -30 %', 'Du lundi au samedi de 17 h à 19 h.',
     'percentage', 30.00, null, null, null, null, 'bakery', null,
-    '2026-09-01', '2026-12-01', 90, false, 'active'),
+    '2026-09-01', '2027-03-01', 90, false, 'active'),
   ('Happy hour fruits et légumes : -20 %', 'Du lundi au samedi de 17 h à 19 h.',
     'percentage', 20.00, null, null, null, null, 'fruits-vegetables', null,
-    '2026-09-01', '2026-12-01', 40, false, 'active'),
+    '2026-09-01', '2027-03-01', 40, false, 'active'),
   ('Matinales boulangerie : -15 %', 'Tous les jours de 8 h 30 à 10 h 30.',
     'percentage', 15.00, null, null, null, null, 'bakery', null,
-    '2026-09-01', '2026-12-01', 95, false, 'active'),
+    '2026-09-01', '2027-03-01', 95, false, 'active'),
   ('Apéro du vendredi : chips Lay''s, 2 achetés + 1 offert', 'Le vendredi de 18 h à 21 h.',
     'buy_x_get_y', null, null, 2, 1, 'Chips nature Lay''s 150 g', null, null,
-    '2026-09-01', '2026-12-01', 60, false, 'active'),
+    '2026-09-01', '2027-03-01', 60, false, 'active'),
   ('Halloween : -25 % biscuits et apéritif', null,
     'percentage', 25.00, null, null, null, null, 'biscuits-snacks', null,
     '2026-10-24', '2026-11-02', 50, false, 'active'),
@@ -54,13 +56,13 @@ from (values
     '2026-09-01', '2026-09-22', 20, false, 'active'),
   ('Spaghetti Panzani 500 g : -0,50 €', null,
     'fixed_amount', null, 50, null, null, 'Spaghetti Panzani 500 g', null, null,
-    '2026-09-01', '2026-12-01', 25, true, 'active'),
+    '2026-09-01', '2027-03-01', 25, true, 'active'),
   ('Carte fidélité : -20 % sur le Comté Entremont', null,
     'percentage', 20.00, null, null, null, 'Comté AOP Entremont 400 g', null, 'loyalty',
-    '2026-10-01', '2026-12-01', 70, false, 'active'),
+    '2026-10-01', '2027-03-01', 70, false, 'active'),
   ('Pass : -10 % sur les surgelés', null,
     'percentage', 10.00, null, null, null, null, 'frozen', 'pass',
-    '2026-09-01', '2026-12-01', 15, true, 'active'),
+    '2026-09-01', '2027-03-01', 15, true, 'active'),
   ('Fin de l''été : glace vanille Carte d''Or, 1 achetée + 1 offerte', null,
     'buy_x_get_y', null, null, 1, 1, 'Glace vanille Carte d''Or 750 g', null, null,
     '2026-09-01', '2026-10-01', 40, false, 'active'),
@@ -69,7 +71,7 @@ from (values
     '2026-10-15', '2026-11-15', 30, false, 'active'),
   ('Carte fidélité : -25 % sur les couches Pampers x60', null,
     'percentage', 25.00, null, null, null, 'Couches taille 3 Pampers x60', null, 'loyalty',
-    '2026-09-01', '2026-12-01', 60, false, 'active'),
+    '2026-09-01', '2027-03-01', 60, false, 'active'),
   ('Mois du bébé : -10 % sur le rayon bébé', null,
     'percentage', 10.00, null, null, null, null, 'baby', null,
     '2026-10-01', '2026-11-01', 10, true, 'active'),
@@ -78,10 +80,10 @@ from (values
     '2026-09-01', null, 35, false, 'active'),
   ('Pâtes : -5 % pour tous', 'Se cumule avec les autres offres cumulables sur les pâtes.',
     'percentage', 5.00, null, null, null, null, 'pasta-rice', null,
-    '2026-09-01', '2026-12-01', 15, true, 'active'),
+    '2026-09-01', '2027-03-01', 15, true, 'active'),
   ('Surgelés : -5 % pour tous', 'Se cumule avec l''avantage Carrefour Pass.',
     'percentage', 5.00, null, null, null, null, 'frozen', null,
-    '2026-10-01', '2026-12-01', 15, true, 'active'),
+    '2026-10-01', '2027-03-01', 15, true, 'active'),
   ('Galette des rois : -20 % en boulangerie', 'Programmée pour janvier.',
     'percentage', 20.00, null, null, null, null, 'bakery', null,
     '2027-01-04', '2027-01-18', 50, false, 'active'),
@@ -115,16 +117,16 @@ create temp table rule_activity on commit drop as
 select
   spec.name,
   case
-    when spec.status = 'active' then timestamptz '2026-08-20 10:00 Europe/Paris'
-    else archived.activated_at::timestamptz
+    when spec.status = 'active' then pg_temp.seed_at('2026-08-20 10:00')
+    else pg_temp.seed_at(archived.activated_at::timestamp)
   end as activated_at,
-  archived.archived_at::timestamptz as archived_at
+  pg_temp.seed_at(archived.archived_at::timestamp) as archived_at
 from rule_spec as spec
 left join (values
-  ('Été : -20 % sur les glaces', null, '2026-08-20 10:00 Europe/Paris'),
+  ('Été : -20 % sur les glaces', null, '2026-08-20 10:00'),
   ('Rentrée scolaire : biscuits LU, 1 acheté + 1 offert',
-    '2026-09-01 08:00 Europe/Paris', '2026-09-08 20:00 Europe/Paris'),
-  ('Ancienne offre : -5 % hygiène', null, '2026-08-20 10:00 Europe/Paris')
+    '2026-09-01 08:00', '2026-09-08 20:00'),
+  ('Ancienne offre : -5 % hygiène', null, '2026-08-20 10:00')
 ) as archived (name, activated_at, archived_at) on archived.name = spec.name;
 
 insert into pricing_rule (
@@ -143,15 +145,15 @@ select
   product.id,
   category.id,
   spec.segment_code,
-  (spec.valid_from || ' 00:00 Europe/Paris')::timestamptz,
-  (spec.valid_until || ' 00:00 Europe/Paris')::timestamptz,
+  pg_temp.seed_at(spec.valid_from::timestamp),
+  pg_temp.seed_at(spec.valid_until::timestamp),
   spec.priority,
   spec.stackable,
   spec.status::pricing_rule_status,
   activity.activated_at,
   activity.archived_at,
-  timestamptz '2026-08-20 09:00 Europe/Paris',
-  coalesce(activity.archived_at, activity.activated_at, timestamptz '2026-08-20 09:00 Europe/Paris')
+  pg_temp.seed_at('2026-08-20 09:00'),
+  coalesce(activity.archived_at, activity.activated_at, pg_temp.seed_at('2026-08-20 09:00'))
 from rule_spec as spec
 join rule_activity as activity on activity.name = spec.name
 left join product on product.label = spec.product_label

@@ -8,6 +8,7 @@ import type { PricingRule } from '../domain/pricing-rule.type.ts';
 import type { StatusChange } from '../domain/status-change.type.ts';
 import type { TimeWindow } from '../domain/time-window.type.ts';
 import { toListFilters } from './list-filters.ts';
+import { SORT_COLUMNS, SORT_DIRECTIONS } from './pricing-rule-sort-columns.constants.ts';
 import { PRICING_RULE_COLUMNS } from './pricing-rule-columns.constants.ts';
 import type { PricingRuleRow } from './pricing-rule-row.type.ts';
 import { DEFINITION_COLUMNS, toDefinitionValues } from './to-definition-values.ts';
@@ -50,7 +51,7 @@ export class PgPricingRuleRepository extends PricingRuleRepository {
       `select ${PRICING_RULE_COLUMNS}, count(*) over () as total
        from pricing_rule r
        ${where}
-       order by r.priority desc, r.id
+       order by ${SORT_COLUMNS[query.sort]} ${SORT_DIRECTIONS[query.order]}, r.id
        limit ${limit} offset ${offset}`,
       [...values, query.pageSize, (query.page - 1) * query.pageSize],
     );

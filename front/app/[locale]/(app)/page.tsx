@@ -2,6 +2,7 @@ import { getFormatter, getTranslations } from 'next-intl/server';
 import { redirect } from 'next/navigation';
 import { getSession } from '@/auth/session';
 import { RoleBadge } from '@/shell/role-badge';
+import { SectionLinks } from '@/shell/section-links';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card';
 
 /** Who is signed in, read from the session cookies on the server. */
@@ -32,7 +33,7 @@ const HomePage = async ({ params }: PageProps<'/[locale]'>): Promise<React.JSX.E
           <p>
             {t('sessionEnds', { time: format.dateTime(session.expiresAt, { timeStyle: 'short' }) })}
           </p>
-          <p className="text-muted-foreground">{t('nextSteps')}</p>
+          <SectionLinks role={session.role} />
         </CardContent>
       </Card>
     </main>

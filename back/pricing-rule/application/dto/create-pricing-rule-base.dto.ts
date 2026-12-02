@@ -10,10 +10,10 @@ import {
   IsPositive,
   Max,
   IsString,
-  MaxLength,
   ValidateNested,
 } from 'class-validator';
 import { IsInstant } from '../../../shared/application/http/validation/is-instant.decorator.ts';
+import { MaxCharacters } from '../../../shared/application/http/validation/max-characters.decorator.ts';
 import {
   MAX_CATEGORY_ID,
   MAX_DESCRIPTION_LENGTH,
@@ -27,7 +27,7 @@ import { TimeWindowDto } from './time-window.dto.ts';
 export abstract class CreatePricingRuleBaseDto {
   @ApiProperty({ example: 'Coffee -10 % on Saturday evenings', maxLength: MAX_NAME_LENGTH })
   @IsString()
-  @MaxLength(MAX_NAME_LENGTH)
+  @MaxCharacters(MAX_NAME_LENGTH)
   readonly name!: string;
 
   @ApiPropertyOptional({
@@ -38,7 +38,7 @@ export abstract class CreatePricingRuleBaseDto {
   })
   @IsOptional()
   @IsString()
-  @MaxLength(MAX_DESCRIPTION_LENGTH)
+  @MaxCharacters(MAX_DESCRIPTION_LENGTH)
   readonly description?: string | null;
 
   @ApiPropertyOptional({
