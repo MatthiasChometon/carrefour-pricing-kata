@@ -65,7 +65,12 @@ describe('ListPricingRules', () => {
       buildPricingRule({ id: 3, priority: 5 }),
     ]);
 
-    const page = await new ListPricingRules(rules).execute({ page: 2, pageSize: 2 });
+    const page = await new ListPricingRules(rules).execute({
+      sort: 'priority',
+      order: 'desc',
+      page: 2,
+      pageSize: 2,
+    });
 
     expect(page.items.map((rule) => rule.id)).toEqual([3]);
     expect(page.total).toBe(3);
