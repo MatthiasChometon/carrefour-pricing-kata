@@ -573,6 +573,28 @@ describe('PgRuleReportReader', () => {
       expect(linesOf(after.hybrid, permanent)).toBe(linesOf(before.hybrid, permanent) + 1);
     });
 
+    it('counts a sale committed after the refresh on the day before it', async () => {
+      // Arrange: a refresh snapshot taken at 00:05 Paris time, then a checkout stamped at 23:58
+      // the day before that commits only now.
+      await pool.query(
+        `update materialized_view_refresh
+         set refreshed_at = '2026-11-16 00:05 Europe/Paris'
+         where view_name = 'rule_daily_stats_mv'`,
+      );
+      const period = ['2026-11-01 00:00 Europe/Paris', '2026-11-17 00:00 Europe/Paris'] as const;
+      const before = await hybridAndLive(...period);
+      await insertSaleWithLines(pool, await parisInstant('2026-11-15', '23:58'), [
+        coffeeLine([{ ruleId: tenPercent, discountCents: 45 }]),
+      ]);
+
+      // Act
+      const after = await hybridAndLive(...period);
+
+      // Assert
+      expect(after.hybrid).toEqual(after.live);
+      expect(linesOf(after.hybrid, tenPercent)).toBe(linesOf(before.hybrid, tenPercent) + 1);
+    });
+
     it('cuts the 23-hour day of the spring change of time at Paris midnights', async () => {
       // Act
       const { rows } = await pool.query<{ day: string; sales: string }>(

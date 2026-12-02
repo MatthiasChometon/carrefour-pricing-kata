@@ -32,10 +32,9 @@ const PROBLEM_JSON = /^application\/problem\+json/;
 const NOVEMBER = { from: '2026-11-01T00:00:00+01:00', to: '2026-12-01T00:00:00+01:00' };
 
 /**
- * UX budget of a report over a week (under 200 ms feels immediate); a slow runner may raise it.
- * A live report costs in proportion to its period, so a month gets twice the budget (still under
- * the 400 ms past which a wait shows), and both keep a real margin on a warm laptop (~45 and
- * ~150 ms medians).
+ * UX budget of any report period (under 200 ms feels immediate); a slow runner may raise it.
+ * Whole Paris days come from the daily view and only partial days are computed live, so a week
+ * and a month cost about the same (~10 ms in SQL on the seed) and share this one budget.
  */
 const REPORT_BUDGET_MS = Number(process.env['REPORT_BUDGET_MS'] ?? 200);
 

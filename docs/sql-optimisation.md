@@ -264,6 +264,8 @@ Execution Time: 2.841 ms
 
 **Freshness.** The view holds the sales recorded before its last refresh, and the days from the Paris day of that refresh on are read live, so a sale made at checkout time is in the next report without a refresh (the test above). A **back-dated** import into a day before the last refresh is not: it must be followed by `POST /reports/refresh` (the integration tests refresh after inserting past sales for that reason).
 
+**Watermark margin (migration `0012`).** `0011` let the view answer every Paris day before the day of `refreshed_at`. A checkout stamped `sold_at` 23:59:58 that commits after a refresh snapshot taken at 00:00:03 belongs to the previous day but is not in the view, and no live part read that day: the report missed it until the next refresh. The view now stops at the Paris day of `refreshed_at - 15 minutes` (no checkout transaction lasts that long), and later days are read live. A refresh in the first quarter-hour after midnight leaves one more day live, about 15 ms. Tested by `… › counts a sale committed after the refresh on the day before it`.
+
 What else the plans show:
 
 - **Eligibility follows when a rule was really in force** (migration `0010`): a receipt counts for a rule when it falls in `[max(valid_from, activated_at), min(valid_until, archived_at))`, in its segment and, for a rule with time windows, inside one of them in Paris wall-clock time (a copy of `ruleInForceAt`, guarded by tests named in `rule-in-force-at.ts`). A rule never in force in the period is left out; a draft or a rule archived from draft never is.
@@ -321,7 +323,7 @@ Execution Time: 0.614 ms
 
 (Measured on the first view, one row per rule and day. Since migration `0011` the view keeps one row per segment as well, so the reader sums up to three rows per day, through `rule_daily_stats_mv_rule_day_segment_uq`; the plan keeps the same shape and size.)
 
-**20 buffers and 0.6 ms instead of about 3,000 buffers and 60–100 ms.** The view holds 993 rows (one per rule and Paris day with sales, 184 kB). A trend is a chart an analyst redraws and compares between rules, and figures as old as the last refresh are fine for it (the response says how old with `refreshedAt`), so a periodic aggregate is the right trade.
+**20 buffers and 0.6 ms instead of about 3,000 buffers and 60–100 ms.** The first view held 993 rows (one per rule and Paris day with sales, 184 kB); since `0011` it holds 3,831 rows at the grain (Paris day, rule, segment), with eligible receipts even on days without a discounted line (680 kB). A trend is a chart an analyst redraws and compares between rules, and figures as old as the last refresh are fine for it (the response says how old with `refreshedAt`), so a periodic aggregate is the right trade.
 
 The effectiveness report reads the same view since `0011`: see the hybrid above. `generate_series` adds the empty days of the trend at read time, so the view does not grow with rules that sell nothing.
 
