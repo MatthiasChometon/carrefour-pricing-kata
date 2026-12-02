@@ -1,5 +1,5 @@
 import { BigQuery } from '@google-cloud/bigquery';
-import type { AppConfigValues } from '../../../shared/infrastructure/config/app-config-values.type.ts';
+import type { BigQueryExportConfig } from '../config/bigquery-export-config.type.ts';
 import type { ReportExporter } from '../../domain/report-exporter.ts';
 import { BigQueryReportExporter } from './bigquery-report-exporter.ts';
 import { DisabledReportExporter } from './disabled-report-exporter.ts';
@@ -10,9 +10,7 @@ import { DisabledReportExporter } from './disabled-report-exporter.ts';
  * GOOGLE_APPLICATION_CREDENTIALS, gcloud's user login, or the attached service account) and
  * makes no call before the first export.
  */
-export const createReportExporter = (
-  settings: AppConfigValues['bigQueryExport'],
-): ReportExporter =>
+export const createReportExporter = (settings: BigQueryExportConfig | null): ReportExporter =>
   settings === null
     ? new DisabledReportExporter()
     : new BigQueryReportExporter(

@@ -1,7 +1,7 @@
-import type { CaptchaConfig } from './captcha-config.type.ts';
 import type { LogLevel } from './log-level.type.ts';
 import type { SentryConfig } from './sentry-config.type.ts';
 
+/** The technical settings every slice relies on; a slice keeps its own settings (ADR 0024). */
 export type AppConfigValues = {
   readonly database: {
     readonly url: string;
@@ -21,20 +21,10 @@ export type AppConfigValues = {
    * visitor in CF-Connecting-IP. `undefined` when the API is not behind Cloudflare.
    */
   readonly cloudflareIpRanges: readonly string[] | undefined;
-  readonly jwt: { readonly secret: string; readonly ttlSeconds: number };
   readonly corsOrigins: readonly string[];
   readonly logLevel: LogLevel;
   readonly swaggerEnabled: boolean;
   /** Global requests per minute per client IP and per route (ADR 0011). */
   readonly rateLimitPerMinute: number;
-  /** Where the daily report statistics are exported; null when the export is disabled. */
-  readonly bigQueryExport: {
-    readonly projectId: string;
-    readonly datasetId: string;
-    readonly tableId: string;
-    readonly location: string;
-  } | null;
-  /** Cloudflare Turnstile check on POST /auth/token. */
-  readonly captcha: CaptchaConfig;
   readonly sentry: SentryConfig;
 };

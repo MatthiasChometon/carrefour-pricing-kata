@@ -2,7 +2,6 @@ import { Module } from '@nestjs/common';
 import pg from 'pg';
 import type { Clock } from '../shared/domain/clock.type.ts';
 import { CLOCK } from '../shared/infrastructure/clock/clock.token.ts';
-import { AppConfig } from '../shared/infrastructure/config/app-config.ts';
 import { ReportController } from './application/controller.ts';
 import { ExportRuleDailyStats } from './domain/export/export-rule-daily-stats.use-case.ts';
 import { RefreshRuleDailyStats } from './domain/daily-stats/refresh-rule-daily-stats.use-case.ts';
@@ -12,6 +11,7 @@ import { ReportRuleUplift } from './domain/uplift/report-rule-uplift.use-case.ts
 import { ReportTopRules } from './domain/ranking/report-top-rules.use-case.ts';
 import { ReportExporter } from './domain/report-exporter.ts';
 import { RuleReportReader } from './domain/rule-report-reader.ts';
+import { ReportConfig } from './infrastructure/config/report-config.ts';
 import { createReportExporter } from './infrastructure/bigquery/create-report-exporter.ts';
 import { PgRuleReportReader } from './infrastructure/pg-rule-report-reader.ts';
 
@@ -59,9 +59,9 @@ import { PgRuleReportReader } from './infrastructure/pg-rule-report-reader.ts';
     },
     {
       provide: ReportExporter,
-      useFactory: (config: AppConfig): ReportExporter =>
+      useFactory: (config: ReportConfig): ReportExporter =>
         createReportExporter(config.values.bigQueryExport),
-      inject: [AppConfig],
+      inject: [ReportConfig],
     },
     {
       provide: ExportRuleDailyStats,

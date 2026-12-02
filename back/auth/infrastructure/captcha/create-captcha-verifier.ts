@@ -1,5 +1,5 @@
 import { Logger } from '@nestjs/common';
-import type { CaptchaConfig } from '../../../shared/infrastructure/config/captcha-config.type.ts';
+import type { CaptchaConfig } from '../config/captcha-config.type.ts';
 import type { CaptchaVerifier } from '../../domain/captcha/captcha-verifier.ts';
 import { DisabledCaptchaVerifier } from './disabled-captcha-verifier.ts';
 import { TurnstileCaptchaVerifier } from './turnstile/turnstile-captcha-verifier.ts';

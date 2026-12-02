@@ -1,17 +1,12 @@
 import { AppConfig } from '../app-config.ts';
 import { CLOUDFLARE_IP_RANGES } from '../defaults/cloudflare-ip-ranges.constants.ts';
 import { environmentSchema } from './environment.schema.ts';
-import { InvalidConfigError } from './invalid-config.error.ts';
+import { parseEnvironment } from './parse-environment.ts';
 import { RATE_LIMIT_PER_MINUTE_BY_PROFILE } from '../defaults/rate-limit-profile.constants.ts';
 
-export const loadConfig = (environment: NodeJS.ProcessEnv): AppConfig => {
-  const parsed = environmentSchema.safeParse(environment);
-  if (!parsed.success) {
-    throw new InvalidConfigError(
-      parsed.error.issues.map((issue) => `${issue.path.join('.')}: ${issue.message}`),
-    );
-  }
-  const env = parsed.data;
+/** The shared section of the configuration; the composition root adds the sections of the slices. */
+export const loadAppConfig = (environment: NodeJS.ProcessEnv): AppConfig => {
+  const env = parseEnvironment(environmentSchema, environment);
   return new AppConfig({
     database: {
       url: env.DATABASE_URL,
@@ -24,28 +19,10 @@ export const loadConfig = (environment: NodeJS.ProcessEnv): AppConfig => {
     cloudflareIpRanges: env.TRUST_CF_CONNECTING_IP
       ? (env.CLOUDFLARE_IP_RANGES ?? CLOUDFLARE_IP_RANGES)
       : undefined,
-    jwt: { secret: env.JWT_SECRET, ttlSeconds: env.JWT_TTL },
     corsOrigins: env.CORS_ORIGINS,
     logLevel: env.LOG_LEVEL,
     swaggerEnabled: env.SWAGGER_ENABLED ?? env.NODE_ENV !== 'production',
     rateLimitPerMinute: RATE_LIMIT_PER_MINUTE_BY_PROFILE[env.RATE_LIMIT_PROFILE],
-    bigQueryExport:
-      env.BIGQUERY_PROJECT_ID === undefined || env.BIGQUERY_DATASET === undefined
-        ? null
-        : {
-            projectId: env.BIGQUERY_PROJECT_ID,
-            datasetId: env.BIGQUERY_DATASET,
-            tableId: env.BIGQUERY_TABLE,
-            location: env.BIGQUERY_LOCATION,
-          },
-    captcha:
-      env.TURNSTILE_ENABLED && env.TURNSTILE_SECRET_KEY !== undefined
-        ? {
-            enabled: true,
-            secretKey: env.TURNSTILE_SECRET_KEY,
-            expectedHostnames: env.TURNSTILE_EXPECTED_HOSTNAMES,
-          }
-        : { enabled: false },
     sentry:
       env.SENTRY_DSN === undefined
         ? { enabled: false }

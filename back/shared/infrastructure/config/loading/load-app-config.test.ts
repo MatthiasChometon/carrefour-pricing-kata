@@ -1,18 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { CLOUDFLARE_IP_RANGES } from '../defaults/cloudflare-ip-ranges.constants.ts';
-import { InvalidConfigError } from './invalid-config.error.ts';
-import { loadConfig } from './load-config.ts';
+import { loadAppConfig as loadConfig } from './load-app-config.ts';
 
 const validEnvironment = {
   DATABASE_URL: 'postgres://oneprice:oneprice@127.0.0.1:5440/oneprice',
-  JWT_SECRET: 'a'.repeat(32),
-  TURNSTILE_SECRET_KEY: '1x0000000000000000000000000000000AA',
 };
 
-/** Not one of Cloudflare's public test secrets, which production refuses. */
-const REAL_LOOKING_SECRET = '0x4AAAAAAA-real-looking-secret';
-
-describe('loadConfig', () => {
+describe('loadAppConfig', () => {
   it('applies the defaults of the optional settings', () => {
     const config = loadConfig(validEnvironment);
 
@@ -26,46 +20,12 @@ describe('loadConfig', () => {
       trustProxy: 0,
       trustedProxyRanges: [],
       cloudflareIpRanges: undefined,
-      jwt: { secret: validEnvironment.JWT_SECRET, ttlSeconds: 900 },
       corsOrigins: ['http://localhost:3000'],
       logLevel: 'info',
       swaggerEnabled: true,
       rateLimitPerMinute: 100,
-      bigQueryExport: null,
-      captcha: {
-        enabled: true,
-        secretKey: validEnvironment.TURNSTILE_SECRET_KEY,
-        expectedHostnames: [],
-      },
       sentry: { enabled: false },
     });
-  });
-
-  it('enables the BigQuery export with a project and a dataset', () => {
-    const { values } = loadConfig({
-      ...validEnvironment,
-      BIGQUERY_PROJECT_ID: 'oneprice-data',
-      BIGQUERY_DATASET: 'pricing_reports',
-    });
-
-    expect(values.bigQueryExport).toEqual({
-      projectId: 'oneprice-data',
-      datasetId: 'pricing_reports',
-      tableId: 'rule_daily_stats',
-      location: 'EU',
-    });
-  });
-
-  it.each([
-    [{ BIGQUERY_PROJECT_ID: 'oneprice-data' }, /BIGQUERY_DATASET: .*set both, or neither/],
-    [{ BIGQUERY_DATASET: 'pricing_reports' }, /BIGQUERY_DATASET: .*set both, or neither/],
-    [
-      { BIGQUERY_PROJECT_ID: 'oneprice-data', BIGQUERY_DATASET: 'reports', BIGQUERY_TABLE: 't$1' },
-      /BIGQUERY_TABLE/,
-    ],
-    [{ GOOGLE_APPLICATION_CREDENTIALS: '/nowhere/key.json' }, /GOOGLE_APPLICATION_CREDENTIALS/],
-  ])('refuses an incomplete or invalid BigQuery setting (%o)', (overrides, message) => {
-    expect(() => loadConfig({ ...validEnvironment, ...overrides })).toThrow(message);
   });
 
   it('freezes the configuration', () => {
@@ -73,15 +33,8 @@ describe('loadConfig', () => {
   });
 
   it.each([
-    [{ NODE_ENV: 'production', TURNSTILE_SECRET_KEY: REAL_LOOKING_SECRET }, false],
-    [
-      {
-        NODE_ENV: 'production',
-        TURNSTILE_SECRET_KEY: REAL_LOOKING_SECRET,
-        SWAGGER_ENABLED: 'true',
-      },
-      true,
-    ],
+    [{ NODE_ENV: 'production' }, false],
+    [{ NODE_ENV: 'production', SWAGGER_ENABLED: 'true' }, true],
     [{ NODE_ENV: 'development', SWAGGER_ENABLED: 'false' }, false],
   ])('serves Swagger UI outside production unless told otherwise (%o)', (overrides, enabled) => {
     expect(loadConfig({ ...validEnvironment, ...overrides }).values.swaggerEnabled).toBe(enabled);
@@ -161,67 +114,10 @@ describe('loadConfig', () => {
     );
   });
 
-  it('requires a Turnstile secret unless the captcha is explicitly turned off', () => {
-    const withoutSecret = { ...validEnvironment, TURNSTILE_SECRET_KEY: '' };
-
-    expect(() => loadConfig(withoutSecret)).toThrow(
-      /- TURNSTILE_SECRET_KEY: is required while TURNSTILE_ENABLED is true/,
-    );
-    expect(loadConfig({ ...withoutSecret, TURNSTILE_ENABLED: 'false' }).values.captcha).toEqual({
-      enabled: false,
-    });
-  });
-
-  it('reads the host names the Turnstile widget may be solved on', () => {
-    const { values } = loadConfig({
-      ...validEnvironment,
-      TURNSTILE_EXPECTED_HOSTNAMES: 'oneprice.example.com, www.oneprice.example.com',
-    });
-
-    expect(values.captcha).toMatchObject({
-      expectedHostnames: ['oneprice.example.com', 'www.oneprice.example.com'],
-    });
-    expect(() =>
-      loadConfig({
-        ...validEnvironment,
-        TURNSTILE_EXPECTED_HOSTNAMES: 'https://oneprice.example.com',
-      }),
-    ).toThrow(/- TURNSTILE_EXPECTED_HOSTNAMES/);
-  });
-
-  describe('in production', () => {
-    const production = {
-      ...validEnvironment,
-      NODE_ENV: 'production',
-      TURNSTILE_SECRET_KEY: REAL_LOOKING_SECRET,
-    };
-
-    it('accepts a real Turnstile secret', () => {
-      expect(loadConfig(production).values.captcha).toMatchObject({ enabled: true });
-    });
-
-    it('refuses to turn the captcha off', () => {
-      expect(() => loadConfig({ ...production, TURNSTILE_ENABLED: 'false' })).toThrow(
-        /- TURNSTILE_ENABLED: cannot be false in production/,
-      );
-    });
-
-    it.each([
-      '1x0000000000000000000000000000000AA',
-      '2x0000000000000000000000000000000AA',
-      '3x0000000000000000000000000000000AA',
-    ])("refuses Cloudflare's public test secret %s", (secret) => {
-      expect(() => loadConfig({ ...production, TURNSTILE_SECRET_KEY: secret })).toThrow(
-        /- TURNSTILE_SECRET_KEY: cannot be one of Cloudflare's public test secrets in production/,
-      );
-    });
-  });
-
   it('turns Sentry on with a DSN, a low default sample rate and NODE_ENV as environment', () => {
     const { sentry } = loadConfig({
       ...validEnvironment,
       NODE_ENV: 'production',
-      TURNSTILE_SECRET_KEY: REAL_LOOKING_SECRET,
       SENTRY_DSN: 'https://public@o0.ingest.sentry.io/1',
       SENTRY_RELEASE: 'oneprice@1.2.3',
       SENTRY_ENVIRONMENT: '',
@@ -261,18 +157,10 @@ describe('loadConfig', () => {
     ]);
   });
 
-  it('refuses a JWT secret shorter than 32 characters', () => {
-    const load = (): unknown => loadConfig({ ...validEnvironment, JWT_SECRET: 'a'.repeat(31) });
-
-    expect(load).toThrow(InvalidConfigError);
-    expect(load).toThrow(/JWT_SECRET: must be at least 32 characters long/);
-  });
-
   it.each([
     ['a missing database URL', { DATABASE_URL: undefined }, 'DATABASE_URL'],
     ['a non PostgreSQL database URL', { DATABASE_URL: 'mysql://localhost/db' }, 'DATABASE_URL'],
     ['a port out of range', { PORT: '70000' }, 'PORT'],
-    ['a token lifetime under a minute', { JWT_TTL: '30' }, 'JWT_TTL'],
     ['a CORS origin with a path', { CORS_ORIGINS: 'https://example.com/app' }, 'CORS_ORIGINS'],
     ['an unknown log level', { LOG_LEVEL: 'verbose' }, 'LOG_LEVEL'],
     ['a negative proxy hop count', { TRUST_PROXY: '-1' }, 'TRUST_PROXY'],
