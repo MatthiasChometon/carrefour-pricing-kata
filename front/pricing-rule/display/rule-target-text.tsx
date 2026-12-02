@@ -1,6 +1,6 @@
 import { useTranslations } from 'next-intl';
-import type { Category } from '@/catalog/catalog.type';
-import type { PricingRule } from '../pricing-rule.type';
+import type { Category } from '@/shared/catalog/catalog.type';
+import type { PricingRule } from '../data/pricing-rule.type';
 
 /** The product or the category a rule targets, by name when it is known. */
 export const RuleTargetText = ({

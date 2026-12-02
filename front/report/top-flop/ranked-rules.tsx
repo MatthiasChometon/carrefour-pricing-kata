@@ -1,7 +1,7 @@
 import { useTranslations } from 'next-intl';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { FocusRuleLink } from '../effectiveness/focus-rule-link';
-import { NoValue } from '../format/no-value';
+import { NoValue } from '@/shared/ui/state/no-value';
 import type { ReportParams } from '../filters/report-params';
 import type { ReportMetric, RuleEffectiveness } from '../report.type';
 import { useReportFormat } from '../format/use-report-format';

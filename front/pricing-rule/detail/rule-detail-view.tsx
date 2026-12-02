@@ -1,14 +1,15 @@
 import { ArrowLeft } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
-import { useSegmentName } from '@/catalog/segment-name';
-import { Link } from '@/i18n/navigation';
+import { useSegmentName } from '@/shared/catalog/use-segment-name';
+import { Link } from '@/shared/i18n/navigation';
 import { Card, CardContent } from '@/shared/ui/card';
 import type { RuleCatalog } from '../display/rule-catalog.type';
 import { RuleDiscountText } from '../display/rule-discount-text';
 import { RuleTargetText } from '../display/rule-target-text';
 import { TimeWindowsTable } from '../display/time-windows-table';
-import type { PricingRule } from '../pricing-rule.type';
+import type { PricingRule } from '../data/pricing-rule.type';
 import { RuleStatusPanel } from '../status/rule-status-panel';
+import { PageMain } from '@/shared/ui/page/page-main';
 
 const DATE_TIME = { dateStyle: 'full', timeStyle: 'short' } as const;
 
@@ -48,7 +49,7 @@ export const RuleDetailView = ({
     [t('updatedAt'), format.dateTime(new Date(rule.updatedAt), DATE_TIME)],
   ];
   return (
-    <main id="main" tabIndex={-1} className="mx-auto grid max-w-4xl gap-6 px-4 py-8">
+    <PageMain width="detail" className="grid gap-6">
       <Link
         href="/rules"
         className="text-muted-foreground hover:text-foreground inline-flex w-fit items-center gap-1 text-sm"
@@ -88,6 +89,6 @@ export const RuleDetailView = ({
           </section>
         </CardContent>
       </Card>
-    </main>
+    </PageMain>
   );
 };

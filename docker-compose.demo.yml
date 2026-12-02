@@ -1,15 +1,18 @@
 # Local demo overlay: the full stack (database, demo data, API, web) without a Cloudflare account.
-#   docker compose -f docker-compose.yml -f docker-compose.demo.yml --profile seed up -d --build --wait
-# (pnpm demo:up). No .env is needed: every value below has a demo-only default.
+#   pnpm demo:up   (docker compose -f docker-compose.yml -f devops/compose.non-prod.yml
+#                   -f docker-compose.demo.yml --profile seed up -d --build --wait)
+# No .env is needed: every value below has a demo-only default.
 #
 # The production-like stack (docker-compose.yml alone) refuses Cloudflare's Turnstile test keys.
 # This overlay relaxes that for a local run only, through switches that never default on:
-# - API: NODE_ENV=test and TURNSTILE_ENABLED=false (the API only accepts false outside production),
-#   as devops/load/compose.load.yml does. Any non-empty captchaToken is then accepted.
-#   SWAGGER_ENABLED=true serves Swagger UI on /docs, off by default in the production-like stack.
+# - API: NODE_ENV=test and TURNSTILE_ENABLED=false come from devops/compose.non-prod.yml, shared
+#   with the load tests. SWAGGER_ENABLED=true serves Swagger UI on /docs, off by default in the
+#   production-like stack.
 # - Web: still a production build and server, but built with Cloudflare's always-pass test site key
 #   and NEXT_PUBLIC_ALLOW_TURNSTILE_TEST_KEYS=true, the one switch that lets a production build use
-#   a test key. It is baked into its own image tag, so the production-like image is never reused.
+#   a test key. Both are build arguments only: Next.js inlines NEXT_PUBLIC_* into the bundles and
+#   the image keeps them in its environment for the start-up check. They are baked into their own
+#   image tag, so the production-like image is never reused.
 # Never deploy this overlay: the login has no CAPTCHA and the signing key is public.
 
 x-demo-jwt-secret: &demo-jwt-secret ${JWT_SECRET:-local-demo-only-signing-key-never-used-in-production}
@@ -17,8 +20,6 @@ x-demo-jwt-secret: &demo-jwt-secret ${JWT_SECRET:-local-demo-only-signing-key-ne
 services:
   api:
     environment:
-      NODE_ENV: test
-      TURNSTILE_ENABLED: 'false'
       SWAGGER_ENABLED: 'true'
       JWT_SECRET: *demo-jwt-secret
 
@@ -30,7 +31,4 @@ services:
         NEXT_PUBLIC_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
         NEXT_PUBLIC_ALLOW_TURNSTILE_TEST_KEYS: 'true'
     environment:
-      # Read again by the server's start-up check: same values as the build.
-      NEXT_PUBLIC_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
-      NEXT_PUBLIC_ALLOW_TURNSTILE_TEST_KEYS: 'true'
       JWT_SECRET: *demo-jwt-secret

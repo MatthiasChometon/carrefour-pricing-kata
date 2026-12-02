@@ -17,15 +17,17 @@ The whole app (database with demo data, API, web) in one command, with Docker on
 Cloudflare account.
 
 ```sh
-docker compose -f docker-compose.yml -f docker-compose.demo.yml --profile seed up -d --build --wait
-# or: pnpm demo:up   ·   stop with: pnpm demo:down
+pnpm demo:up     # stop with: pnpm demo:down
+# without pnpm:
+docker compose -f docker-compose.yml -f devops/compose.non-prod.yml -f docker-compose.demo.yml --profile seed up -d --build --wait
 ```
 
 Then open <http://localhost:3000> and sign in with a [demo user](#demo-users). The API answers on
 <http://localhost:4010>, with Swagger UI on <http://localhost:4010/docs> (get a bearer token from
 `POST /auth/token`, then **Authorize**). The demo overlay
 ([`docker-compose.demo.yml`](docker-compose.demo.yml)) runs the API with `NODE_ENV=test` and
-`TURNSTILE_ENABLED=false`, and builds the web image with Cloudflare's always-pass test site key and
+`TURNSTILE_ENABLED=false` (from [`devops/compose.non-prod.yml`](devops/compose.non-prod.yml), shared
+with the load tests), and builds the web image with Cloudflare's always-pass test site key and
 `NEXT_PUBLIC_ALLOW_TURNSTILE_TEST_KEYS=true`, the only switch that lets a production build accept a
 test key. It turns Swagger UI on (`SWAGGER_ENABLED=true`) and also uses a public demo signing key. Never deploy it: the production-like stack is
 [Full stack in containers](#full-stack-in-containers), with real Turnstile keys.

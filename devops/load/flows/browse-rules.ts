@@ -1,7 +1,7 @@
 import { bodyOf, get } from '../lib/api-client.ts';
 import { expectStatus } from '../lib/expect-status.ts';
 import { categoryId, pick, SEGMENTS } from '../lib/random.ts';
-import { SEEDED_RULE_ID } from './seeded-rule.constants.ts';
+import { SEEDED_RULE_ID } from '../seed/seeded-rule.constants.ts';
 
 type RulePage = { readonly items: readonly { readonly id: number }[] };
 

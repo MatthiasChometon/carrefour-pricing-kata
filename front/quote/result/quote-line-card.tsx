@@ -1,6 +1,6 @@
 import { useFormatter, useTranslations } from 'next-intl';
-import { Link } from '@/i18n/navigation';
-import { useKindName } from '@/pricing-rule/display/use-kind-name';
+import { Link } from '@/shared/i18n/navigation';
+import { useKindName } from '@/shared/pricing-vocabulary/use-kind-name';
 import { centsToEuros, EUROS_FORMAT } from '@/shared/format/money';
 import { LineExplanationText } from './line-explanation-text';
 import type { QuoteLine } from '../quote.type';

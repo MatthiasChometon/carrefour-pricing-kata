@@ -1,5 +1,6 @@
 import { useTranslations } from 'next-intl';
 import { Skeleton } from '@/shared/ui/skeleton';
+import { PageMain } from '@/shared/ui/page/page-main';
 
 const BLOCKS = ['general', 'discount', 'target', 'schedule'] as const;
 
@@ -7,7 +8,7 @@ const BLOCKS = ['general', 'discount', 'target', 'schedule'] as const;
 export const RuleFormSkeleton = (): React.JSX.Element => {
   const t = useTranslations('Errors');
   return (
-    <main id="main" className="mx-auto grid max-w-3xl gap-6 px-4 py-8" aria-busy="true">
+    <PageMain width="form" busy className="grid gap-6">
       <span className="sr-only" role="status">
         {t('loading')}
       </span>
@@ -24,6 +25,6 @@ export const RuleFormSkeleton = (): React.JSX.Element => {
         </div>
       ))}
       <Skeleton className="h-9 w-32" />
-    </main>
+    </PageMain>
   );
 };

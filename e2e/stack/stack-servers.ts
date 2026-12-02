@@ -33,6 +33,9 @@ const apiServer = (settings: StackSettings): StackServer => ({
     TURNSTILE_ENABLED: 'false',
     SWAGGER_ENABLED: 'false',
     RATE_LIMIT_PROFILE: 'load-test',
+    // One hour instead of 15 minutes: Lighthouse reuses the session the setup project saved, after
+    // the whole Playwright run.
+    JWT_TTL: '3600',
   },
   readyUrl: `${settings.apiOrigin}/health/live`,
 });

@@ -1,3 +1,5 @@
+import { DEMO_MANAGER } from '../seed/demo-manager.constants.ts';
+
 /** Run settings, from `-e NAME=value` or the k6 service environment (devops/load/compose.load.yml). */
 const read = (name: string, fallback: string): string => {
   const value = __ENV[name];
@@ -6,9 +8,9 @@ const read = (name: string, fallback: string): string => {
 
 export const BASE_URL = read('BASE_URL', 'http://localhost:4010');
 
-/** The demo pricing manager created by the seed (public demo credentials, see README). */
-export const MANAGER_EMAIL = read('MANAGER_EMAIL', 'manager@oneprice.example');
-export const MANAGER_PASSWORD = read('MANAGER_PASSWORD', 'demo-manager-password');
+/** The account k6 signs in with: the seed's demo pricing manager unless told otherwise. */
+export const MANAGER_EMAIL = read('MANAGER_EMAIL', DEMO_MANAGER.email);
+export const MANAGER_PASSWORD = read('MANAGER_PASSWORD', DEMO_MANAGER.password);
 
 /**
  * Sent as `captchaToken` on sign-in. The load overlay runs the API with Turnstile off, which accepts

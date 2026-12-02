@@ -1,16 +1,16 @@
 import createMiddleware from 'next-intl/middleware';
 import { NextResponse, type NextRequest } from 'next/server';
 import { decideAccess } from '@/auth/access-decision';
-import { verifySessionClaims } from '@/auth/session/session-claims';
-import { SESSION_COOKIE, SESSION_EMAIL_COOKIE } from '@/auth/session/session-cookies.constants';
-import { PATH_LOCALE_HEADER, pathLocale } from '@/i18n/path-locale';
-import { routing } from '@/i18n/routing';
+import { verifySessionClaims } from '@/shared/session/session-claims';
+import { SESSION_COOKIE, SESSION_EMAIL_COOKIE } from '@/shared/session/session-cookies.constants';
+import { PATH_LOCALE_HEADER, pathLocale } from '@/shared/i18n/path-locale';
+import { routing } from '@/shared/i18n/routing';
 import { publicEnv } from '@/shared/env/public-env/public-env';
 import { serverEnv } from '@/shared/env/server-env/server-env';
-import { buildCsp } from '@/security/csp/content-security-policy';
-import { createNonce } from '@/security/csp/create-nonce';
-import { normalizeForwardedFor } from '@/security/forwarded-for';
-import { sentryIngestOrigin } from '@/security/csp/sentry-ingest-origin';
+import { buildCsp } from '@/shared/security/csp/content-security-policy';
+import { createNonce } from '@/shared/security/csp/create-nonce';
+import { normalizeForwardedFor } from '@/shared/security/forwarded-for';
+import { sentryIngestOrigin } from '@/shared/security/csp/sentry-ingest-origin';
 
 const handleI18nRouting = createMiddleware(routing);
 

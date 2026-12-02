@@ -1,11 +1,12 @@
 import { useTranslations } from 'next-intl';
 import { Skeleton } from '@/shared/ui/skeleton';
+import { PageMain } from '@/shared/ui/page/page-main';
 
 /** The dashboard while it loads, block for block at the size of what replaces it. */
 export const ReportsSkeleton = (): React.JSX.Element => {
   const t = useTranslations('Errors');
   return (
-    <main id="main" className="mx-auto grid max-w-6xl gap-8 px-4 py-8" aria-busy="true">
+    <PageMain width="wide" busy className="grid gap-8">
       <span className="sr-only" role="status">
         {t('loading')}
       </span>
@@ -30,6 +31,6 @@ export const ReportsSkeleton = (): React.JSX.Element => {
         ))}
       </div>
       <Skeleton className="h-96 w-full" />
-    </main>
+    </PageMain>
   );
 };

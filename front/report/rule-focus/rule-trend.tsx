@@ -1,7 +1,7 @@
 import { useTranslations } from 'next-intl';
 import type { ApiResult } from '@/shared/api/api-result';
-import { EmptyState } from '@/shared/ui/empty-state';
-import { ErrorState } from '@/shared/ui/error-state';
+import { EmptyState } from '@/shared/ui/state/empty-state';
+import { ErrorState } from '@/shared/ui/state/error-state';
 import type { RuleDailyStats } from '../report.type';
 import { RuleTrendChart } from './rule-trend-chart';
 import { RuleTrendTable } from './rule-trend-table';

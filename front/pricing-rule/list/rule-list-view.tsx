@@ -1,16 +1,17 @@
 import { Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { Link } from '@/i18n/navigation';
+import { Link } from '@/shared/i18n/navigation';
 import type { ApiResult } from '@/shared/api/api-result';
 import { buttonVariants } from '@/shared/ui/button';
-import { EmptyState } from '@/shared/ui/empty-state';
-import { ErrorState } from '@/shared/ui/error-state';
+import { EmptyState } from '@/shared/ui/state/empty-state';
+import { ErrorState } from '@/shared/ui/state/error-state';
 import { Pagination } from '@/shared/ui/pagination';
 import type { RuleCatalog } from '../display/rule-catalog.type';
-import type { PricingRulePage } from '../pricing-rule.type';
+import type { PricingRulePage } from '../data/pricing-rule.type';
 import { RuleFilters } from './rule-filters';
 import { ruleListQuery, type RuleListParams } from './rule-list-params';
 import { RuleTable } from './rule-table';
+import { PageMain } from '@/shared/ui/page/page-main';
 
 type Props = {
   result: ApiResult<PricingRulePage>;
@@ -29,7 +30,7 @@ const isFiltered = (params: RuleListParams): boolean =>
 export const RuleListView = ({ result, params, canWrite, catalog }: Props): React.JSX.Element => {
   const t = useTranslations('Rules');
   return (
-    <main id="main" tabIndex={-1} className="mx-auto grid max-w-6xl gap-6 px-4 py-8">
+    <PageMain width="wide" className="grid gap-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="grid gap-1">
           <h1 className="text-2xl font-semibold tracking-tight">{t('title')}</h1>
@@ -48,7 +49,7 @@ export const RuleListView = ({ result, params, canWrite, catalog }: Props): Reac
         segments={catalog.segments}
       />
       <RuleListBody result={result} params={params} canWrite={canWrite} catalog={catalog} />
-    </main>
+    </PageMain>
   );
 };
 

@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 import { screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import type { Role } from '@/auth/role';
+import type { Role } from '@/shared/session/role';
 import { renderWithIntl } from '@/shared/testing/render-with-intl';
 import { MainNav } from './main-nav';
 import { currentSection, navSections } from './nav-sections';
 
 const pathname = vi.hoisted(() => ({ current: '/rules' }));
-vi.mock('@/i18n/navigation', async () => ({
+vi.mock('@/shared/i18n/navigation', async () => ({
   ...(await import('@/shared/testing/navigation-mock')).navigationMock,
   usePathname: (): string => pathname.current,
 }));

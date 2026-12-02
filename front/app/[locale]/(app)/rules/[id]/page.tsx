@@ -1,9 +1,9 @@
-import { getSession } from '@/auth/session/session';
-import { canWriteRules } from '@/pricing-rule/can-write-rules';
+import { getSession } from '@/shared/session/session';
+import { canWriteRules } from '@/pricing-rule/access/can-write-rules';
 import { loadRuleOrNotFound } from '@/pricing-rule/detail/load-rule-or-not-found';
 import { RuleDetailView } from '@/pricing-rule/detail/rule-detail-view';
 import { RuleLoadError } from '@/pricing-rule/detail/rule-load-error';
-import { loadRuleCatalog } from '@/pricing-rule/load-rule-catalog';
+import { loadRuleCatalog } from '@/pricing-rule/data/load-rule-catalog';
 
 /** One rule, with the status actions of a pricing manager. */
 const RulePage = async ({

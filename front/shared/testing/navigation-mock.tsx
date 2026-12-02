@@ -15,7 +15,7 @@ export const routerMock = { push: vi.fn(), replace: vi.fn(), refresh: vi.fn() };
 
 /**
  * Stand-in for `@/i18n/navigation` in component tests: links are plain anchors whose href shows
- * the target, the router is a set of spies. Use with `vi.mock('@/i18n/navigation', () => navigationMock)`.
+ * the target, the router is a set of spies. Use with `vi.mock('@/shared/i18n/navigation', () => navigationMock)`.
  */
 export const navigationMock = {
   Link: ({

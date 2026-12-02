@@ -52,7 +52,7 @@ What the specs rely on:
   - `rules.e2e.test.ts`: a pricing manager filters, sorts and pages the list (all kept in the URL), opens an active rule with the actions its status allows, then creates a draft (after a refused empty form), edits it and deletes it; a data analyst reads without any write control and is sent back from the write screens.
   - `simulator.e2e.test.ts`: prices a two-coffee basket for a loyalty card holder at a seeded instant and checks the totals and the rule that won.
   - `reports.e2e.test.ts`: a data analyst reads November's effectiveness, filters by segment and focuses a rule's trend (chart and its data table); a pricing manager also sees the refresh button.
-- **Seed calendar**: the seed is loaded as of a pinned day (`stack/seed-calendar.constants.ts`), so the specs and screenshots name seeded periods and instants as written.
+- **Seed calendar**: the seed is loaded as of a pinned day (`stack/database/seed-calendar.constants.ts`), so the specs and screenshots name seeded periods and instants as written.
 
 Reports: `e2e/playwright-report/` (open with `pnpm --filter @oneprice/e2e exec playwright show-report`), traces of failed tests in `e2e/test-results/`.
 
@@ -79,8 +79,10 @@ The container reaches the dev Postgres through `host.docker.internal:5440`. To r
 
 ```bash
 pnpm e2e:build
-pnpm lighthouse     # sign-in as a visitor; home, rules, a rule, simulator and reports signed in; reports in e2e/lighthouse-reports/<form factor>/
+pnpm lighthouse     # sign-in as a visitor; home, rules, a rule, simulator and reports with the session `pnpm e2e` saved; reports in e2e/lighthouse-reports/<form factor>/
 ```
+
+Lighthouse reuses the pricing manager's session that the Playwright `setup` project saved (`e2e/.auth/`); run alone, or with less than 30 minutes left on the saved session, it runs that project first. The e2e API issues one-hour tokens (`JWT_TTL=3600`) so the session outlives a full Playwright run. A signed-in audit that ends on another page than requested (a refused session redirects to the sign-in page) fails the run before the budgets are asserted.
 
 Lighthouse uses Playwright's Chromium and runs every page twice: the **desktop preset gates** the budgets (errors), the default **mobile emulation** (slow 4G, 4× CPU slowdown) reports the same budgets as **warnings**, since on a shared runner the CPU slowdown multiplies the machine's own noise. Each form factor collects the visitor and signed-in pages (`--additive`), then asserts once over all of them.
 

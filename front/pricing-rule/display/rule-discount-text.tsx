@@ -1,6 +1,6 @@
 import { useFormatter, useTranslations } from 'next-intl';
 import { centsToEuros, EUROS_FORMAT } from '@/shared/format/money';
-import type { PricingRule } from '../pricing-rule.type';
+import type { PricingRule } from '../data/pricing-rule.type';
 
 /** What the rule takes off, in words: "10 % off", "€1.50 off each", "buy 2, get 1 free". */
 export const RuleDiscountText = ({ rule }: { rule: PricingRule }): React.JSX.Element => {

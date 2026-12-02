@@ -1,11 +1,11 @@
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
-import { getSession } from '@/auth/session/session';
-import { canWriteRules } from '@/pricing-rule/can-write-rules';
+import { getSession } from '@/shared/session/session';
+import { canWriteRules } from '@/pricing-rule/access/can-write-rules';
 import { parseRuleListParams } from '@/pricing-rule/list/rule-list-params';
 import { RuleListView } from '@/pricing-rule/list/rule-list-view';
-import { loadRuleCatalog } from '@/pricing-rule/load-rule-catalog';
-import { loadRulePage } from '@/pricing-rule/rule-data';
+import { loadRuleCatalog } from '@/pricing-rule/data/load-rule-catalog';
+import { loadRulePage } from '@/pricing-rule/data/rule-data';
 
 export const generateMetadata = async (): Promise<Metadata> => ({
   title: (await getTranslations('Rules'))('title'),

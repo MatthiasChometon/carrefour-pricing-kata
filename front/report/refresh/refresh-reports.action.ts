@@ -1,7 +1,7 @@
 'use server';
 
-import { callApiAsUser } from '@/auth/authenticated-api';
-import { getSession } from '@/auth/session/session';
+import { callApiAsUser } from '@/shared/api/authenticated-client';
+import { getSession } from '@/shared/session/session';
 import { canRefreshReports } from './can-refresh-reports';
 import { refreshError, type RefreshOutcome } from './refresh-outcome';
 

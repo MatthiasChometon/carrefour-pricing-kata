@@ -4,6 +4,7 @@ import * as Sentry from '@sentry/nextjs';
 import { useTranslations } from 'next-intl';
 import { useEffect } from 'react';
 import { Button } from '@/shared/ui/button';
+import { PageMain } from '@/shared/ui/page/page-main';
 
 /** A page that failed to render: a way to retry and a reference for support, never the stack. */
 const ErrorBoundary = ({
@@ -20,7 +21,7 @@ const ErrorBoundary = ({
   }, [error]);
 
   return (
-    <main id="main" className="mx-auto grid max-w-xl gap-4 px-4 py-16 text-center">
+    <PageMain width="narrow" className="grid gap-4 py-16 text-center">
       <h1 className="text-2xl font-semibold">{t('errorTitle')}</h1>
       <p className="text-muted-foreground">{t('errorDescription')}</p>
       {error.digest !== undefined && (
@@ -29,7 +30,7 @@ const ErrorBoundary = ({
       <div>
         <Button onClick={reset}>{t('retry')}</Button>
       </div>
-    </main>
+    </PageMain>
   );
 };
 

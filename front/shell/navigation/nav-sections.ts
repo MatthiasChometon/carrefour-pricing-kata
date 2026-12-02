@@ -1,4 +1,4 @@
-import type { Role } from '@/auth/role';
+import type { Role } from '@/shared/session/role';
 
 export type NavSection = 'rules' | 'newRule' | 'simulator' | 'reports';
 

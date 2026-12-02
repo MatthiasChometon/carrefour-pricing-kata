@@ -7,8 +7,9 @@ import { prepareDatabase } from '../stack/database/prepare-database.ts';
 import { stackServers } from '../stack/stack-servers.ts';
 import { readStackSettings } from '../stack/stack-settings.ts';
 import { startStack } from '../stack/start-stack.ts';
+import { assertEveryAuditLanded } from './landed-urls.ts';
 import { lhciConfig, type FormFactor, type LhciConfigInput } from './lhci-config.ts';
-import { signedInCookieHeader } from './session-cookie.ts';
+import { storedSessionCookieHeader } from './stored-session.ts';
 
 const PACKAGE_DIRECTORY = join(import.meta.dirname, '..');
 const WORK_DIRECTORY = join(PACKAGE_DIRECTORY, '.lighthouseci');
@@ -43,8 +44,9 @@ type Audience = { name: string; urls: string[]; extraHeaders?: Record<string, st
 
 /**
  * One form factor: the sign-in page as a visitor, then (`--additive`, so the first results stay)
- * the home and business pages signed in as a pricing manager, three runs each; then one upload and one assert
- * over every URL against lighthouse/budgets.ts.
+ * the home and business pages signed in as a pricing manager, three runs each; then a check that
+ * every audit stayed on its page, one upload and one assert over every URL against
+ * lighthouse/budgets.ts.
  */
 const audit = (formFactor: FormFactor, audiences: Audience[]): void => {
   rmSync(WORK_DIRECTORY, { recursive: true, force: true });
@@ -61,6 +63,7 @@ const audit = (formFactor: FormFactor, audiences: Audience[]): void => {
   configs.forEach((config, index) => {
     lhci('collect', config, ...(index === 0 ? [] : ['--additive']));
   });
+  assertEveryAuditLanded(WORK_DIRECTORY);
   const [first] = configs;
   if (first !== undefined) {
     lhci('upload', first);
@@ -71,6 +74,7 @@ const audit = (formFactor: FormFactor, audiences: Audience[]): void => {
 /** Lighthouse CI on the production build: desktop gates the budgets, mobile only warns. */
 const main = async (): Promise<void> => {
   const settings = readStackSettings();
+  const sessionCookie = storedSessionCookieHeader();
   await prepareDatabase(settings.databaseUrl);
   const stack = await startStack(stackServers(settings));
   try {
@@ -86,7 +90,7 @@ const main = async (): Promise<void> => {
           `${settings.frontOrigin}/en/simulator`,
           `${settings.frontOrigin}/en/reports?from=2026-11-01&to=2026-11-30`,
         ],
-        extraHeaders: { Cookie: await signedInCookieHeader(settings.frontOrigin) },
+        extraHeaders: { Cookie: sessionCookie },
       },
     ];
     audit('mobile', audiences);

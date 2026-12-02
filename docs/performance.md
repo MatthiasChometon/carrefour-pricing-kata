@@ -2,6 +2,10 @@
 
 Load tests of the API with [k6](https://grafana.com/docs/k6/), run against the compose stack ([ADR 0018](adr/0018-container-images-and-load-test-profile.md)). The scripts live in [`devops/load/`](../devops/load/). The commands are in the [README](../README.md#load-tests).
 
+## Scope: the API, not the BFF
+
+k6 calls the API directly (`BASE_URL`, port 4010 in the compose stack), not the Next.js BFF. The API is the shared, stateful part: every page and every Server Action ends in one of its endpoints, and its budgets are set to leave the BFF the rest of the 1 s navigation budget (table below). The BFF holds no state, so adding containers scales it; its own render time is measured page by page by the Lighthouse run (`pnpm lighthouse`, see [`testing.md`](testing.md)) and the Playwright interaction-latency spec. A k6 scenario through the BFF would also have to drive Server Actions (form posts with an action id that changes at each build), which ties the scripts to a front-end build. That is a deliberate scope decision, not a gap left by accident: if the BFF ever does more than render and forward, a scenario through it is the next step.
+
 ## Budgets
 
 The budgets come from UX research, not from what the code measures today ([`devops/load/budgets.ts`](../devops/load/budgets.ts)). A slower endpoint is a bug: k6 exits with code 99 and the job fails. Loosening a budget is a product decision, not a test fix.
@@ -52,8 +56,8 @@ Each iteration then runs one **user journey**, drawn with these weights:
 
 The API allows 100 requests per minute per client IP and per route (ADR 0011). Every k6 request comes from the same container IP, so a real load test would mostly measure `429`s. The throttler is **not disabled**:
 
-- `devops/load/compose.load.yml` starts the API with `RATE_LIMIT_PROFILE=load-test`. That profile raises only the global limit, to 1,000,000 per minute (`X-RateLimit-Limit: 1000000`). The guard still runs on every request, so its cost is part of the measure.
-- The configuration **accepts `load-test` only when `NODE_ENV=test`** (an allow-list: production, development and an unset `NODE_ENV` are refused). The overlay sets `NODE_ENV=test`, which in this API only drives that check and the Swagger default; Swagger stays off. Any other deployment that sets the profile fails at start-up.
+- `devops/load/compose.load.yml` starts the API with `RATE_LIMIT_PROFILE=load-test` (on top of `devops/compose.non-prod.yml`, the overlay it shares with the demo: `NODE_ENV=test`, Turnstile off). That profile raises only the global limit, to 1,000,000 per minute (`X-RateLimit-Limit: 1000000`). The guard still runs on every request, so its cost is part of the measure.
+- The configuration **accepts `load-test` only when `NODE_ENV=test`** (an allow-list: production, development and an unset `NODE_ENV` are refused). The non-prod overlay sets `NODE_ENV=test`, which in this API only drives that check and the Swagger default; Swagger stays off. Any other deployment that sets the profile fails at start-up.
 - The login limits (20/min per IP, 5/min per account) and the report-refresh limit (2/min per user) do not change. That is why k6 signs in once per run (plus one staggered renewal per virtual user every ~10 minutes) and never refreshes the reports.
 
 ## Results — 2026-12-02

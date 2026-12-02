@@ -1,5 +1,7 @@
 import { DEMO_USERS } from '../../testing/demo-users.ts';
 import { expect, test } from '../../testing/fixtures.ts';
+import { homePage } from '../../testing/pages/home-page.ts';
+import { signInPage as frenchSignInPage } from '../../testing/pages/sign-in-page.ts';
 import { storageStatePath } from '../../testing/storage-state.ts';
 
 const UNSAFE_NEXT = ['https://evil.example/phish', '//evil.example', '/%2F%2Fevil.example'];
@@ -9,20 +11,16 @@ test.describe('without a session', () => {
     await page.goto('/fr?tab=1');
 
     await expect(page).toHaveURL('/fr/sign-in?next=%2Ffr%3Ftab%3D1');
-    await page.getByLabel('E-mail').fill(DEMO_USERS.pricing_manager.email);
-    await page.getByLabel('Mot de passe').fill(DEMO_USERS.pricing_manager.password);
-    await page.getByRole('button', { name: 'Se connecter' }).click();
+    await frenchSignInPage(page, 'fr').signInAs(DEMO_USERS.pricing_manager);
 
     await expect(page).toHaveURL('/fr?tab=1');
-    await expect(page.getByRole('heading', { name: 'Bienvenue sur OnePrice' })).toBeVisible();
+    await expect(homePage(page, 'fr').heading).toBeVisible();
   });
 
   test('never follows a next pointing off the site', async ({ page, signInPage }) => {
-    // The form carries the destination the server kept (a hidden field has no role to query).
-    const keptNext = page.locator('input[type="hidden"][name="next"]');
     for (const next of UNSAFE_NEXT) {
       await signInPage.goto(`?next=${encodeURIComponent(next)}`);
-      await expect(keptNext, next).toHaveValue('/en');
+      await expect(signInPage.keptNext, next).toHaveValue('/en');
     }
 
     await signInPage.signInAs(DEMO_USERS.data_analyst);

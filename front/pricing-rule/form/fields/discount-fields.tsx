@@ -2,8 +2,8 @@ import { useTranslations } from 'next-intl';
 import { FormField } from '@/shared/ui/form-field';
 import { Input } from '@/shared/ui/input';
 import { NativeSelect } from '@/shared/ui/native-select';
-import { useKindName } from '../../display/use-kind-name';
-import { PRICING_RULE_KINDS, type PricingRuleKind } from '../../pricing-rule.type';
+import { useKindName } from '@/shared/pricing-vocabulary/use-kind-name';
+import { PRICING_RULE_KINDS, type PricingRuleKind } from '@/shared/pricing-vocabulary/rule-kind';
 import type { RuleField } from '../values/rule-form.schema';
 import type { RuleFormValues } from '../values/rule-form-values';
 

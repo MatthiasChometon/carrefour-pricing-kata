@@ -1,5 +1,5 @@
 import { useTranslations } from 'next-intl';
-import type { CustomerSegment } from '@/catalog/catalog.type';
+import type { CustomerSegment } from '@/shared/catalog/catalog.type';
 import { EffectivenessSection } from './effectiveness/effectiveness-section';
 import type { RefreshOutcome } from './refresh/refresh-outcome';
 import type { ReportDashboard } from './report-dashboard.type';
@@ -9,6 +9,7 @@ import { reportQuery, type ReportParams } from './filters/report-params';
 import { RuleFocusSection } from './rule-focus/rule-focus-section';
 import { TopFlopSection } from './top-flop/top-flop-section';
 import { useReportFormat } from './format/use-report-format';
+import { PageMain } from '@/shared/ui/page/page-main';
 
 type Props = {
   dashboard: ReportDashboard;
@@ -26,7 +27,7 @@ export const ReportsView = ({ dashboard, params, segments, refresh }: Props): Re
     ? dashboard.focus.daily.data.refreshedAt
     : undefined;
   return (
-    <main id="main" tabIndex={-1} className="mx-auto grid max-w-6xl gap-8 px-4 py-8">
+    <PageMain width="wide" className="grid gap-8">
       <div className="grid gap-3">
         <div className="grid gap-1">
           <h1 className="text-2xl font-semibold tracking-tight">{t('title')}</h1>
@@ -49,6 +50,6 @@ export const ReportsView = ({ dashboard, params, segments, refresh }: Props): Re
       <TopFlopSection top={dashboard.top} params={params} />
       <EffectivenessSection effectiveness={dashboard.effectiveness} params={params} />
       {dashboard.focus !== undefined && <RuleFocusSection focus={dashboard.focus} />}
-    </main>
+    </PageMain>
   );
 };

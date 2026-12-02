@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { EMPTY_RULE_FORM, type RuleFormValues } from './rule-form-values';
+import { EMPTY_RULE_FORM } from './empty-rule-form';
+import type { RuleFormValues } from './rule-form-values';
 import { validateRuleForm, type RuleField, type RuleFieldError } from './rule-form.schema';
 
 const VALID: RuleFormValues = {

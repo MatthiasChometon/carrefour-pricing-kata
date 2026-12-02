@@ -298,7 +298,7 @@
         "archived": "This rule is archived: it can no longer be edited.",
         "forbidden": "Only a pricing manager can create or edit a rule.",
         "notFound": "This rule no longer exists.",
-        "rejected": "The rule was refused: {detail}",
+        "rejected": "The pricing API refused the rule. Check the fields and try again; if it keeps failing, contact support with the reference below.",
         "unavailable": "The pricing API is unavailable. Your entries are kept: try again in a moment."
       },
       "editShortTitle": "Edit a pricing rule",
@@ -344,7 +344,7 @@
       "rateLimited": "Too many simulations in a short time. Wait a moment, then try again.",
       "forbidden": "Your role does not allow simulating a basket.",
       "unavailable": "The pricing API is unavailable. Your basket is kept: try again in a moment.",
-      "rejected": "The basket was refused: {detail}"
+      "rejected": "The pricing API refused the basket. Try again; if it keeps failing, contact support with the reference below."
     },
     "result": {
       "title": "Price of the basket",

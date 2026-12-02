@@ -1,0 +1,13 @@
+import type { components } from '@/shared/api/schema';
+
+type Schemas = components['schemas'];
+
+/** A pricing rule as the API returns it: one shape per discount kind. */
+export type PricingRule =
+  | Schemas['PercentageRuleResponseDto']
+  | Schemas['FixedAmountRuleResponseDto']
+  | Schemas['BuyXGetYRuleResponseDto'];
+
+export type PricingRulePage = Schemas['PricingRulePageDto'];
+
+export type TimeWindow = Schemas['TimeWindowDto'];

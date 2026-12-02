@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { ProblemCode } from './problem-code';
 
 /** A field-level validation message, as listed in a 400 problem. */
 export type FieldError = { field: string; message: string };
@@ -13,11 +14,11 @@ export type Problem = {
   errors?: FieldError[];
 };
 
-/** Codes the BFF itself uses when the API answer is unusable. */
+/** Codes the BFF itself uses when the API answer is unusable (listed in `PROBLEM_CODES`). */
 export const BFF_PROBLEM_CODES = {
   unreachable: 'api_unreachable',
   unexpectedBody: 'unexpected_api_response',
-} as const;
+} as const satisfies Record<string, ProblemCode>;
 
 const problemBodySchema = z.object({
   title: z.string(),

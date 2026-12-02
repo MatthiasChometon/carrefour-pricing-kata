@@ -1,4 +1,4 @@
-import { routing } from '@/i18n/routing';
+import { routing } from '@/shared/i18n/routing';
 
 const DELETE = 0x7f;
 const LAST_CONTROL_CHARACTER = 0x1f;

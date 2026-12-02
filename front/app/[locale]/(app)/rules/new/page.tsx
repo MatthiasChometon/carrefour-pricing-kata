@@ -1,14 +1,14 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
-import { getSession } from '@/auth/session/session';
-import { canWriteRules } from '@/pricing-rule/can-write-rules';
+import { getSession } from '@/shared/session/session';
+import { canWriteRules } from '@/pricing-rule/access/can-write-rules';
 import { loadRuleFormCatalog } from '@/pricing-rule/form/load-rule-form-catalog';
 import { RuleForm } from '@/pricing-rule/form/rule-form';
 import { RuleFormLayout } from '@/pricing-rule/form/rule-form-layout';
-import { EMPTY_RULE_FORM } from '@/pricing-rule/form/values/rule-form-values';
+import { EMPTY_RULE_FORM } from '@/pricing-rule/form/values/empty-rule-form';
 import { saveRule } from '@/pricing-rule/form/saving/save-rule.action';
-import { ErrorState } from '@/shared/ui/error-state';
+import { ErrorState } from '@/shared/ui/state/error-state';
 
 export const generateMetadata = async (): Promise<Metadata> => ({
   title: (await getTranslations('Rules.form'))('createTitle'),

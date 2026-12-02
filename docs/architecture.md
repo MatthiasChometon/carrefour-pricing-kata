@@ -240,9 +240,16 @@ flowchart TB
 
 ### 5.4 Components of the back-office (level 3)
 
-The front follows the same vertical slices as the API: `pricing-rule/`, `quote/`, `report/`, `catalog/`, `auth/`, `shell/`, with `shared/` for the API client, formatting and the shadcn/ui primitives. `app/` only holds the routes: each `page.tsx` parses its URL, calls a slice's server loader and hands the result to a view.
+The front follows the same vertical slices as the API, as features: `pricing-rule/`, `quote/`, `report/`, `auth/` (sign-in, sign-out, the page gate) and `shell/` (header, navigation, theme). `app/` only holds the routes: each `page.tsx` checks the session, parses its URL and hands it to a feature's loader and view.
 
-Inside a slice, a folder keeps about six to eight files at its root, tests included; past that it splits into sub-folders named after a use case or a concept (`report/domain/effectiveness/`, `pricing-rule/domain/status/`), never `utils/` or `types/`. Sub-folders are never named after a slice, which the boundary rule would mistake for one. The exceptions are deliberate: `app/` routes, root config files, `db/migrations/`, the Playwright screenshots, and `front/shared/ui/`, which stays flat because it is the shadcn/ui registry output that `components.json` writes to and that people expect to find in one place.
+`shared/` holds what several features use, named by concept, never `utils/` ([ADR 0025](adr/0025-front-feature-boundaries.md)):
+
+- technical parts: `api/` (the authenticated client, the typed problem codes), `env/`, `form/` (FormData readers, the checked form-action hook), `format/`, `i18n/`, `monitoring/`, `security/`, `validation/`, `ui/` (shadcn/ui primitives at its root, the app's own components in `ui/page/` (`PageMain`) and `ui/state/` (empty, error and missing-value states)), `testing/` (render helpers; the Vitest wiring is `vitest-setup/`);
+- reference vocabulary read by several features: `session/` (role, session cookie), `catalog/` (products, categories, segments), `pricing-vocabulary/` (rule kinds and statuses, their names and badge), `url-params/` (sort order).
+
+A feature imports only `shared/`, never another feature, and `shared/` imports no feature: `import/no-restricted-paths` fails the lint otherwise. The rule kinds and statuses come from the generated OpenAPI types; the roles are listed once in `shared/session/` because the API document has no enum for them. Problem codes are a typed list in `shared/api/`: an unknown code shows a generic translated message with the correlation id, never the API's `detail`.
+
+Inside a slice, a folder keeps about six to eight files at its root, tests included; past that it splits into sub-folders named after a use case or a concept (`report/domain/effectiveness/`, `pricing-rule/domain/status/`), never `utils/` or `types/`. Sub-folders are never named after a slice, which the boundary rule would mistake for one. The exceptions are deliberate: `app/` routes, root config files, `db/migrations/`, the Playwright screenshots, and the root of `front/shared/ui/`, which stays flat because it is the shadcn/ui registry output that `components.json` writes to and that people expect to find in one place; the app's own components sit beside it in `ui/page/` and `ui/state/`, so the root holds only that output.
 
 ```mermaid
 %%{init: {'theme': 'base', 'themeVariables': {'fontSize': '14px', 'primaryColor': '#eef4fb', 'primaryBorderColor': '#438dd5', 'primaryTextColor': '#1f2937', 'lineColor': '#64748b', 'clusterBkg': '#f8fafc', 'clusterBorder': '#cbd5e1', 'edgeLabelBackground': '#ffffff'}}}%%
@@ -267,7 +274,8 @@ flowchart LR
 ```
 
 - **Server first.** Lists, details and the dashboard are server components: no data fetching in the browser, no client cache to keep in sync. A mutation ends with a redirect or `router.refresh()`, which renders the page again on the server.
-- **One-way imports.** `.tsx` files outside `app/` never import the API client or the server env (an ESLint rule); loaders are `.ts` files marked `server-only`.
+- **One-way imports.** Only Server Actions and the server modules of `shared/` (`api/`, `env/`, `session/`) import the raw API client or the server env; any other file (component, hook, page, loader) is refused by an ESLint rule. Loaders call the authenticated client and are marked `server-only`.
+- **Small components.** A form is a set of fieldset components plus a hook that owns its submission (`useRuleFormSubmit`, `useSimulation`, both on the shared `useCheckedFormAction`); Server Actions that change a rule's status go through one guard (role check, input parsing).
 - **Each block fails on its own.** A loader returns `ApiResult<T>` (`{ ok, data }` or `{ ok: false, problem }`), so the dashboard shows its top/flop while the trend shows an error with its correlation id and a retry.
 - **State in the URL**, charts with a data table: [ADR 0017](adr/0017-dashboard-charts-and-url-state.md).
 
@@ -501,6 +509,7 @@ flowchart LR
 - **Start order**: `postgres` healthy → `migrate` exits 0 → `seed` exits 0 (only with `--profile seed`) → `api` healthy (`/health/ready`) → `web`. `migrate`, `seed` and `api` share one image ([ADR 0018](adr/0018-container-images-and-load-test-profile.md)).
 - **Isolation**: the `data` network is internal, so it has no route out. Only the API joins both networks, and the web container cannot reach the database. Postgres also stays on the default network, only to publish 127.0.0.1:5440 for host tools.
 - **Hardening**: every published port is bound to `127.0.0.1`. The application containers run as a non-root user, with a read-only root file system, all capabilities dropped and CPU and memory limits. Each has a healthcheck and a restart policy. Secrets come from the untracked root `.env` and are never baked into an image. Details are in [`security.md`](security.md#containers).
+- **Non-production overlays**: `devops/compose.non-prod.yml` holds what the demo and the load tests share (API with `NODE_ENV=test`, Turnstile off). `pnpm demo:compose` and `pnpm load:compose` are the only places the overlay files are listed; every other `demo:*` and `load:*` script calls them.
 - **Load tests**: `devops/load/compose.load.yml` adds the `k6` service and switches the API to the `load-test` rate-limit profile, which is refused in production. See [`performance.md`](performance.md).
 - **Database roles**: the API connects as the database owner. Separate roles (a read/write role for the API, a read-only role on the report views for analysts) are not done. The reason is in [`security.md`](security.md#left-open).
 
@@ -599,6 +608,7 @@ flowchart TB
 - Builders, fixtures and harnesses live in a `testing/` folder of each slice — never next to production code. A slice shares its builders through `testing/public.ts`; the app-wide harness (`createTestApp`, the probe routes) lives in `back/testing/`, and technical helpers (test pool, scratch database, test config) in `shared/infrastructure/testing/`.
 - File suffixes pick the runner: `*.test.ts` are unit tests (`pnpm test`, no database); `*.int.test.ts` are integration tests of an adapter against PostgreSQL without HTTP (repositories, migrations, constraints, triggers) and `*.e2e.test.ts` go through the HTTP app. Both of the latter run with `pnpm --filter @oneprice/back test:e2e` (`vitest.config.e2e.mts`) on the dedicated test database (`oneprice_test`, or `TEST_DATABASE_NAME` so that two checkouts can run side by side), one file at a time.
 - Each acceptance criterion of [`docs/acceptance-criteria.md`](acceptance-criteria.md) links to the test that proves it.
+- **End-to-end UI** (`e2e/`, [ADR 0020](adr/0020-end-to-end-package.md)): specs reach the pages only through page objects (`e2e/testing/pages/`, given a locale) and the demo accounts through `DEMO_USERS`. Seeded periods follow the seed's calendar (`SEED_TODAY`); a date that must stay in the future, such as a draft's start, derives from the real clock that the API judges it against. Every rule a spec writes gets a name unique to its project, worker and retry, so the specs run in parallel. Lighthouse reuses the session that `auth.setup` saved instead of signing in on its own.
 
 ## 10. Quality requirements
 

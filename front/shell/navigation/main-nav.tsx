@@ -1,8 +1,8 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import type { Role } from '@/auth/role';
-import { Link, usePathname } from '@/i18n/navigation';
+import type { Role } from '@/shared/session/role';
+import { Link, usePathname } from '@/shared/i18n/navigation';
 import { cn } from '@/shared/ui/cn';
 import { currentSection, navSections, type NavSection } from './nav-sections';
 

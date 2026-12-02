@@ -1,3 +1,4 @@
+import { DEMO_USERS } from '../../testing/demo-users.ts';
 import { expect, test } from '../../testing/fixtures.ts';
 import {
   expectInteractionWithinBudget,
@@ -10,7 +11,7 @@ test('answers typing in the sign-in form within the INP budget', async ({ page, 
   await recordInteractions(page);
   await signInPage.goto();
 
-  await signInPage.email.pressSequentially('manager@oneprice.example');
+  await signInPage.email.pressSequentially(DEMO_USERS.pricing_manager.email);
   await signInPage.password.pressSequentially('a-password');
 
   await expect(signInPage.password).toHaveValue('a-password');

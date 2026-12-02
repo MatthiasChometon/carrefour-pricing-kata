@@ -1,6 +1,6 @@
 import { getTranslations } from 'next-intl/server';
-import type { Role } from '@/auth/role';
-import { Link } from '@/i18n/navigation';
+import type { Role } from '@/shared/session/role';
+import { Link } from '@/shared/i18n/navigation';
 import { navSections, type NavSection } from './nav-sections';
 
 /** The home page's way in: each section the role reaches, with what it is for. */

@@ -6,13 +6,14 @@ import { routerMock } from '@/shared/testing/navigation-mock';
 import { renderWithIntl } from '@/shared/testing/render-with-intl';
 import { RuleForm, type RuleFormMode } from './rule-form';
 import type { RuleFormState } from './saving/rule-form-state';
-import { EMPTY_RULE_FORM, type RuleFormValues } from './values/rule-form-values';
+import { EMPTY_RULE_FORM } from './values/empty-rule-form';
+import type { RuleFormValues } from './values/rule-form-values';
 
 vi.mock(
-  '@/i18n/navigation',
+  '@/shared/i18n/navigation',
   async () => (await import('@/shared/testing/navigation-mock')).navigationMock,
 );
-vi.mock('@/catalog/search-products.action', () => ({ searchProductsAction: vi.fn() }));
+vi.mock('@/shared/catalog/search-products.action', () => ({ searchProductsAction: vi.fn() }));
 const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock('sonner', () => ({ toast: toastMock }));
 

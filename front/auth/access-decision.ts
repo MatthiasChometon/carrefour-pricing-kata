@@ -1,4 +1,4 @@
-import { routing } from '@/i18n/routing';
+import { routing } from '@/shared/i18n/routing';
 
 /** Pages reachable without a session, after the locale prefix. */
 const PUBLIC_PAGES = ['/sign-in', '/session-expired'];

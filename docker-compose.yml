@@ -26,6 +26,13 @@ x-api-image: &api-image
     context: .
     dockerfile: back/Dockerfile
 
+# Public values, inlined by Next.js into the server and client bundles at build time: build
+# arguments only. The image's runtime stage copies them into its environment for the start-up check,
+# so the check reads the built values unless a service's `environment:` overrides them (none does).
+x-web-public-build-args: &web-public-build-args
+  NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${NEXT_PUBLIC_TURNSTILE_SITE_KEY:-}
+  NEXT_PUBLIC_SENTRY_DSN: ${NEXT_PUBLIC_SENTRY_DSN:-}
+
 x-database-url: &database-url
   DATABASE_URL: postgres://${POSTGRES_USER:-oneprice}:${POSTGRES_PASSWORD:-oneprice}@postgres:5432/${POSTGRES_DB:-oneprice}
 
@@ -104,7 +111,7 @@ services:
       RATE_LIMIT_PROFILE: standard
       # Turnstile on POST /auth/token (ADR 0015). NODE_ENV=production refuses TURNSTILE_ENABLED=false
       # and Cloudflare's test secrets, so the API refuses to start until .env provides the real secret
-      # paired with NEXT_PUBLIC_TURNSTILE_SITE_KEY. The load overlay turns the check off instead.
+      # paired with NEXT_PUBLIC_TURNSTILE_SITE_KEY. devops/compose.non-prod.yml turns the check off.
       TURNSTILE_ENABLED: 'true'
       TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:-}
       TURNSTILE_EXPECTED_HOSTNAMES: ${TURNSTILE_EXPECTED_HOSTNAMES:-}
@@ -128,10 +135,7 @@ services:
     build:
       context: .
       dockerfile: front/Dockerfile
-      args:
-        # Public values, inlined in the client bundle at build time.
-        NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${NEXT_PUBLIC_TURNSTILE_SITE_KEY:-}
-        NEXT_PUBLIC_SENTRY_DSN: ${NEXT_PUBLIC_SENTRY_DSN:-}
+      args: *web-public-build-args
     tmpfs:
       - /tmp:size=16m
       - /app/front/.next/cache:size=64m,uid=1000,gid=1000
@@ -139,8 +143,6 @@ services:
       API_BASE_URL: http://api:4010
       JWT_SECRET: ${JWT_SECRET:-}
       TRUSTED_PROXY_HOPS: 0
-      NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${NEXT_PUBLIC_TURNSTILE_SITE_KEY:-}
-      NEXT_PUBLIC_SENTRY_DSN: ${NEXT_PUBLIC_SENTRY_DSN:-}
       SENTRY_DSN: ${SENTRY_DSN:-}
     ports:
       - '${BIND_ADDRESS:-127.0.0.1}:${WEB_PORT:-3000}:3000'

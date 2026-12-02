@@ -9,7 +9,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/shared/ui/table';
-import type { TimeWindow } from '../pricing-rule.type';
+import type { TimeWindow } from '../data/pricing-rule.type';
 
 /** The weekly time windows of a rule, Monday first, or "at any time" when it has none. */
 export const TimeWindowsTable = ({

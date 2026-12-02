@@ -2,13 +2,15 @@
 
 import * as Sentry from '@sentry/nextjs';
 import { useEffect } from 'react';
-import en from '@/messages/en.json';
-import fr from '@/messages/fr.json';
 import './globals.css';
+import { GLOBAL_ERROR_MESSAGES } from '@/shared/i18n/messages/global-error-messages';
+import { PageMain } from '@/shared/ui/page/page-main';
+
+const { en, fr } = GLOBAL_ERROR_MESSAGES;
 
 /**
  * Last resort when the root layout itself fails: no i18n provider exists at that point, so both
- * catalogues' texts are shown, read statically from the message files.
+ * languages are shown, from a tiny dedicated message file rather than the whole catalogues.
  */
 const GlobalError = ({
   error,
@@ -24,17 +26,17 @@ const GlobalError = ({
   return (
     <html lang="en">
       <body className="grid min-h-dvh place-items-center p-4">
-        <main id="main" className="grid max-w-xl gap-4 text-center">
-          <h1 className="text-2xl font-semibold">{en.Errors.errorTitle}</h1>
+        <PageMain width="narrow" className="grid gap-4 p-0 text-center">
+          <h1 className="text-2xl font-semibold">{en.title}</h1>
           <p lang="fr" className="text-muted-foreground">
-            {fr.Errors.errorTitle}
+            {fr.title}
           </p>
           <div>
             <button type="button" onClick={reset} className="rounded-md border px-4 py-2">
-              {en.Errors.retry} / <span lang="fr">{fr.Errors.retry}</span>
+              {en.retry} / <span lang="fr">{fr.retry}</span>
             </button>
           </div>
-        </main>
+        </PageMain>
       </body>
     </html>
   );

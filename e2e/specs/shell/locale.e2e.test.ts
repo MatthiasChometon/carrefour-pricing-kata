@@ -1,12 +1,15 @@
 import { expect, test } from '../../testing/fixtures.ts';
+import { homePage } from '../../testing/pages/home-page.ts';
+import { signInPage } from '../../testing/pages/sign-in-page.ts';
 import { storageStatePath } from '../../testing/storage-state.ts';
 
 test('serves the sign-in page in French under /fr', async ({ page }) => {
-  await page.goto('/fr/sign-in');
+  const form = signInPage(page, 'fr');
+  await form.goto();
 
   await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
-  await expect(page.getByRole('heading', { name: 'Connexion' })).toBeVisible();
-  await expect(page.getByLabel('Mot de passe')).toBeVisible();
+  await expect(form.heading).toBeVisible();
+  await expect(form.password).toBeVisible();
 });
 
 test.describe('signed in', () => {
@@ -23,7 +26,7 @@ test.describe('signed in', () => {
 
     await expect(page).toHaveURL('/fr');
     await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
-    await expect(page.getByRole('heading', { name: 'Bienvenue sur OnePrice' })).toBeVisible();
+    await expect(homePage(page, 'fr').heading).toBeVisible();
     const language = page.getByRole('navigation', { name: 'Langue' });
     await expect(language.getByRole('link', { name: 'Français' })).toHaveAttribute(
       'aria-current',

@@ -1,7 +1,7 @@
 import { bodyOf, get } from '../lib/api-client.ts';
 import { expectStatus } from '../lib/expect-status.ts';
 import { pick, SEGMENTS } from '../lib/random.ts';
-import { SEEDED_RULE_ID } from './seeded-rule.constants.ts';
+import { SEEDED_RULE_ID } from '../seed/seeded-rule.constants.ts';
 
 /** The promotion period of the seeded sales (back/db/seed/0004_sales.sql), as instants and days. */
 const PERIOD = { from: '2026-09-01T00:00:00Z', to: '2026-12-01T00:00:00Z' } as const;

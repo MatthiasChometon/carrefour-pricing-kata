@@ -1,11 +1,12 @@
 import { useTranslations } from 'next-intl';
 import { Skeleton } from '@/shared/ui/skeleton';
+import { PageMain } from '@/shared/ui/page/page-main';
 
 /** The simulator while its segments load, at the size of the form and the empty result. */
 const Loading = (): React.JSX.Element => {
   const t = useTranslations('Errors');
   return (
-    <main id="main" className="mx-auto grid max-w-6xl gap-6 px-4 py-8" aria-busy="true">
+    <PageMain width="wide" busy className="grid gap-6">
       <span className="sr-only" role="status">
         {t('loading')}
       </span>
@@ -24,7 +25,7 @@ const Loading = (): React.JSX.Element => {
         </div>
         <Skeleton className="h-40 w-full" />
       </div>
-    </main>
+    </PageMain>
   );
 };
 

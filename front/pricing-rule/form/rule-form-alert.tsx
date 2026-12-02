@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { useTransition } from 'react';
-import { useRouter } from '@/i18n/navigation';
+import { useRouter } from '@/shared/i18n/navigation';
 import { Button } from '@/shared/ui/button';
 import type { RuleFormError } from './saving/rule-problem';
 
@@ -12,12 +12,10 @@ import type { RuleFormError } from './saving/rule-problem';
  */
 export const RuleFormAlert = ({
   error,
-  detail,
   reference,
   ref,
 }: {
   error: RuleFormError;
-  detail?: string | undefined;
   reference?: string | undefined;
   ref: React.Ref<HTMLDivElement>;
 }): React.JSX.Element => {
@@ -31,7 +29,7 @@ export const RuleFormAlert = ({
     archived: t('formErrors.archived'),
     forbidden: t('formErrors.forbidden'),
     notFound: t('formErrors.notFound'),
-    rejected: t('formErrors.rejected', { detail: detail ?? '' }),
+    rejected: t('formErrors.rejected'),
     unavailable: t('formErrors.unavailable'),
   };
   return (

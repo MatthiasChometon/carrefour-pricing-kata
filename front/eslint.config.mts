@@ -6,6 +6,9 @@ import eslintConfigPrettier from 'eslint-config-prettier';
 import jsonc from 'eslint-plugin-jsonc';
 import tseslint from 'typescript-eslint';
 
+/** The vertical slices of the back-office; `shared/` is not one of them. */
+const FEATURES = ['auth', 'pricing-rule', 'quote', 'report', 'shell'];
+
 export default defineConfig(
   {
     ignores: [
@@ -47,17 +50,60 @@ export default defineConfig(
     },
   },
   {
-    // The browser bundle must never reach the API client, the session cookie or server secrets.
-    files: ['**/*.tsx'],
-    ignores: ['app/**'],
+    // The browser bundle must never reach the API client or server secrets: only the server-side
+    // modules listed in `ignores` may import them, every other file (components, hooks, pages) not.
+    files: ['**/*.ts', '**/*.tsx'],
+    ignores: [
+      '**/*.action.ts',
+      '**/*.actions.ts',
+      'shared/api/**',
+      'shared/env/**',
+      'shared/session/**',
+      'proxy.ts',
+      'instrumentation.ts',
+      'sentry.server.config.ts',
+      'next.config.ts',
+    ],
     rules: {
       'no-restricted-imports': [
         'error',
         {
           patterns: [
             {
-              group: ['@/shared/api/client*', '@/shared/env/server-env/**', 'openapi-fetch'],
-              message: 'Components never call the API directly: go through a Server Action.',
+              group: [
+                '@/shared/api/client',
+                '**/api/client',
+                '@/shared/env/server-env/**',
+                '**/env/server-env/**',
+                'openapi-fetch',
+              ],
+              message: 'Only Server Actions and server modules call the API or read server env.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // Feature boundaries (docs/architecture.md §5.4, ADR 0025): a feature imports only `shared/`,
+    // never another feature; `shared/` imports no feature. Routes in `app/` compose features.
+    files: ['**/*.ts', '**/*.tsx'],
+    rules: {
+      'import/no-restricted-paths': [
+        'error',
+        {
+          // Zones resolve from front/, wherever ESLint runs (repository root, IDE, front/).
+          basePath: import.meta.dirname,
+          zones: [
+            ...FEATURES.map((feature) => ({
+              target: `./${feature}`,
+              from: FEATURES.filter((other) => other !== feature).map((other) => `./${other}`),
+              message: 'A feature never imports another feature: move the shared part to shared/.',
+            })),
+            {
+              target: './shared',
+              from: [...FEATURES.map((feature) => `./${feature}`), './app', './proxy.ts'],
+              message: 'shared/ is reused by every feature, so it imports none of them.',
             },
           ],
         },
