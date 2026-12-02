@@ -17,6 +17,9 @@
     "format:check": "prettier --check .",
     "test": "pnpm -r test",
     "test:e2e": "pnpm -r test:e2e",
+    "db:migrate": "pnpm --filter @oneprice/back db:migrate",
+    "db:seed": "pnpm --filter @oneprice/back db:seed",
+    "db:reset": "pnpm --filter @oneprice/back db:reset",
     "db:up": "docker compose up -d --wait postgres",
     "db:down": "docker compose down"
   },
