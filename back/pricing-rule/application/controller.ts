@@ -1,0 +1,182 @@
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Patch,
+  Post,
+  Query,
+  Res,
+} from '@nestjs/common';
+import {
+  ApiBody,
+  ApiCreatedResponse,
+  ApiExtraModels,
+  ApiNoContentResponse,
+  ApiOkResponse,
+  ApiTags,
+} from '@nestjs/swagger';
+import type { Response } from 'express';
+import { Actor } from '../../auth/application/actor.decorator.ts';
+import { Roles } from '../../shared/application/auth/roles.decorator.ts';
+import { ApiProblemResponses } from '../../shared/application/http/openapi/api-problem-responses.decorator.ts';
+import { DiscriminatedBodyPipe } from '../../shared/application/http/validation/discriminated-body.pipe.ts';
+import { ParseIdPipe } from '../../shared/application/http/validation/parse-id.pipe.ts';
+import { ChangePricingRuleStatus } from '../domain/change-pricing-rule-status.use-case.ts';
+import { CreatePricingRule } from '../domain/create-pricing-rule.use-case.ts';
+import { DeletePricingRule } from '../domain/delete-pricing-rule.use-case.ts';
+import { GetPricingRule } from '../domain/get-pricing-rule.use-case.ts';
+import { ListPricingRules } from '../domain/list-pricing-rules.use-case.ts';
+import { UpdatePricingRule } from '../domain/update-pricing-rule.use-case.ts';
+import {
+  CREATE_PRICING_RULE_VARIANTS,
+  type CreatePricingRuleDto,
+} from './dto/create-pricing-rule.dto.ts';
+import { ListPricingRulesQueryDto } from './dto/list-pricing-rules-query.dto.ts';
+import { PricingRulePageDto } from './dto/pricing-rule-page.dto.ts';
+import { UpdatePricingRuleBaseDto } from './dto/update-pricing-rule-base.dto.ts';
+import {
+  UPDATE_PRICING_RULE_VARIANTS,
+  type UpdatePricingRuleDto,
+} from './dto/update-pricing-rule.dto.ts';
+import {
+  CREATE_PRICING_RULE_SCHEMA,
+  PRICING_RULE_EXTRA_MODELS,
+  PRICING_RULE_SCHEMA,
+  UPDATE_PRICING_RULE_SCHEMA,
+} from './openapi/pricing-rule-schemas.ts';
+import type { PricingRulePageResponse, PricingRuleResponse } from './pricing-rule-response.type.ts';
+import { toDefinitionInput } from './to-definition-input.ts';
+import { toListQuery } from './to-list-query.ts';
+import { toPatch } from './to-patch.ts';
+import { toPricingRulePageResponse, toPricingRuleResponse } from './to-pricing-rule-response.ts';
+
+const RESOURCE_PATH = 'pricing-rules';
+
+/**
+ * Shape errors (unknown or mismatched fields, wrong types) answer 400; well-formed values that
+ * break a business rule answer 422, like a target that does not exist.
+ */
+@ApiTags('pricing-rules')
+@ApiExtraModels(...PRICING_RULE_EXTRA_MODELS)
+@Controller(RESOURCE_PATH)
+export class PricingRuleController {
+  constructor(
+    private readonly createRule: CreatePricingRule,
+    private readonly listRules: ListPricingRules,
+    private readonly getRule: GetPricingRule,
+    private readonly updateRule: UpdatePricingRule,
+    private readonly changeStatus: ChangePricingRuleStatus,
+    private readonly deleteRule: DeletePricingRule,
+  ) {}
+
+  @Post()
+  @Roles('pricing_manager')
+  @ApiBody({ schema: CREATE_PRICING_RULE_SCHEMA })
+  @ApiCreatedResponse({
+    description: 'Created as a draft; `Location` points to the new rule.',
+    schema: PRICING_RULE_SCHEMA,
+  })
+  @ApiProblemResponses({
+    400: 'Malformed body, unknown field or field of another kind.',
+    422: 'A value breaks a business rule, or the target or segment does not exist.',
+    429: 'Too many requests.',
+  })
+  async create(
+    @Body(new DiscriminatedBodyPipe('kind', CREATE_PRICING_RULE_VARIANTS))
+    body: CreatePricingRuleDto,
+    @Actor() actor: string,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<PricingRuleResponse> {
+    const rule = await this.createRule.execute(toDefinitionInput(body), actor);
+    response.location(`/${RESOURCE_PATH}/${String(rule.id)}`);
+    return toPricingRuleResponse(rule);
+  }
+
+  @Get()
+  @Roles('pricing_manager', 'data_analyst')
+  @ApiOkResponse({ type: PricingRulePageDto })
+  @ApiProblemResponses({ 400: 'Invalid filter or page.', 429: 'Too many requests.' })
+  async list(@Query() query: ListPricingRulesQueryDto): Promise<PricingRulePageResponse> {
+    return toPricingRulePageResponse(await this.listRules.execute(toListQuery(query)));
+  }
+
+  @Get(':id')
+  @Roles('pricing_manager', 'data_analyst')
+  @ApiOkResponse({ schema: PRICING_RULE_SCHEMA })
+  @ApiProblemResponses({ 400: 'Invalid id.', 404: 'No such rule.', 429: 'Too many requests.' })
+  async get(@Param('id', ParseIdPipe) id: number): Promise<PricingRuleResponse> {
+    return toPricingRuleResponse(await this.getRule.execute(id));
+  }
+
+  @Patch(':id')
+  @Roles('pricing_manager')
+  @ApiBody({ schema: UPDATE_PRICING_RULE_SCHEMA })
+  @ApiOkResponse({ description: 'The rule at its next version.', schema: PRICING_RULE_SCHEMA })
+  @ApiProblemResponses({
+    400: 'Malformed body, missing version, unknown field or field of another kind.',
+    404: 'No such rule.',
+    409: 'The rule is archived, or changed since `version` was read.',
+    422: 'A value breaks a business rule, or the target or segment does not exist.',
+    429: 'Too many requests.',
+  })
+  async update(
+    @Param('id', ParseIdPipe) id: number,
+    @Body(new DiscriminatedBodyPipe('kind', UPDATE_PRICING_RULE_VARIANTS, UpdatePricingRuleBaseDto))
+    body: UpdatePricingRuleDto,
+    @Actor() actor: string,
+  ): Promise<PricingRuleResponse> {
+    return toPricingRuleResponse(await this.updateRule.execute(id, toPatch(body), actor));
+  }
+
+  @Post(':id/activate')
+  @Roles('pricing_manager')
+  @HttpCode(HttpStatus.OK)
+  @ApiOkResponse({ description: 'The rule, now active.', schema: PRICING_RULE_SCHEMA })
+  @ApiProblemResponses({
+    400: 'Invalid id.',
+    404: 'No such rule.',
+    409: 'Only a draft can be activated.',
+    429: 'Too many requests.',
+  })
+  async activate(
+    @Param('id', ParseIdPipe) id: number,
+    @Actor() actor: string,
+  ): Promise<PricingRuleResponse> {
+    return toPricingRuleResponse(await this.changeStatus.execute(id, 'active', actor));
+  }
+
+  @Post(':id/archive')
+  @Roles('pricing_manager')
+  @HttpCode(HttpStatus.OK)
+  @ApiOkResponse({ description: 'The rule, now archived.', schema: PRICING_RULE_SCHEMA })
+  @ApiProblemResponses({
+    400: 'Invalid id.',
+    404: 'No such rule.',
+    409: 'The rule is already archived.',
+    429: 'Too many requests.',
+  })
+  async archive(
+    @Param('id', ParseIdPipe) id: number,
+    @Actor() actor: string,
+  ): Promise<PricingRuleResponse> {
+    return toPricingRuleResponse(await this.changeStatus.execute(id, 'archived', actor));
+  }
+
+  @Delete(':id')
+  @Roles('pricing_manager')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiNoContentResponse({ description: 'The unused draft is gone.' })
+  @ApiProblemResponses({
+    400: 'Invalid id.',
+    404: 'No such rule.',
+    409: 'Only a draft no sale used can be deleted: archive it instead (ADR 0012).',
+    429: 'Too many requests.',
+  })
+  async delete(@Param('id', ParseIdPipe) id: number, @Actor() actor: string): Promise<void> {
+    await this.deleteRule.execute(id, actor);
+  }
+}
