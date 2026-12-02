@@ -28,7 +28,7 @@ Each significant choice is recorded as an **Architecture Decision Record** in [`
 **Business goal.** Carrefour's Good Price team runs promotions across thousands of products. _OnePrice_ is the head-office tool where:
 
 - a **pricing manager** creates and maintains promotional pricing rules — percentage off, fixed amount off, buy X get Y (BOGO) — targeted at a product or a whole category, a customer segment, a period and optional time windows (US1);
-- the checkout asks OnePrice for the **final price of a basket** and every line tells which rule applied;
+- the pricing manager **simulates the final price of a basket** in the back office (`POST /quotes`), and every line tells which rule applied;
 - a **data analyst** measures how effective each rule was, straight from SQL views (US2).
 
 **Top quality goals**, in priority order:
@@ -62,12 +62,10 @@ flowchart TB
     manager["👤 <b>Pricing manager</b><br/>Good Price team<br/><i>Creates and tunes promotions</i>"]
     analyst["👤 <b>Data analyst</b><br/>Good Price team<br/><i>Measures rule effectiveness</i>"]
     oneprice["<b>OnePrice</b><br/><i>Software system</i><br/>Manages pricing rules, prices baskets,<br/>reports on promotion effectiveness"]
-    checkout["<b>Checkout systems</b><br/><i>External system</i><br/>Store tills and e-commerce basket"]
     bigquery["<b>BigQuery</b><br/><i>External system, optional</i><br/>Group data warehouse"]
 
-    manager -- "Manages rules<br/>[HTTPS]" --> oneprice
+    manager -- "Manages rules, simulates baskets<br/>[HTTPS]" --> oneprice
     analyst -- "Reads reports<br/>[HTTPS, SQL views]" --> oneprice
-    checkout -- "Asks basket prices<br/>[REST/JSON]" --> oneprice
     oneprice -. "Exports daily reports<br/>(planned)" .-> bigquery
 
     classDef person fill:#08427b,stroke:#052e56,color:#fff
@@ -75,10 +73,10 @@ flowchart TB
     classDef external fill:#999,stroke:#6b6b6b,color:#fff
     class manager,analyst person
     class oneprice system
-    class checkout,bigquery external
+    class bigquery external
 ```
 
-_The checkout and BigQuery are outside the kata's scope: the checkout is simulated by the front-end basket simulator and by the k6 load tests; the BigQuery export is a bonus that would sit behind a domain port of the `report` slice._
+_No checkout calls OnePrice: `POST /quotes` is a back-office simulator that stores nothing and is not a till integration (a real checkout would be a new external system and a new ADR). BigQuery is outside the kata's scope: the BigQuery export is a bonus that would sit behind a domain port of the `report` slice._
 
 ## 4. Solution strategy
 
@@ -104,7 +102,6 @@ _The checkout and BigQuery are outside the kata's scope: the checkout is simulat
 flowchart TB
     manager["👤 Pricing manager"]
     analyst["👤 Data analyst"]
-    checkout["Checkout systems<br/><i>External</i>"]
 
     subgraph oneprice["OnePrice — software system"]
         direction TB
@@ -113,10 +110,9 @@ flowchart TB
         db[("<b>Pricing database</b><br/><i>PostgreSQL 17</i><br/>Rules, products, sales,<br/>audit log, report views")]
     end
 
-    manager -- "Uses [HTTPS]" --> front
+    manager -- "Uses, incl. the basket simulator [HTTPS]" --> front
     analyst -- "Uses [HTTPS]" --> front
     analyst -. "Queries report views<br/>[SQL, read-only role]" .-> db
-    checkout -- "POST /quotes<br/>[REST/JSON + JWT]" --> api
     front -- "Calls [REST/JSON + Bearer JWT],<br/>typed from openapi.json" --> api
     api -- "Reads/writes<br/>[SQL over TCP, pg pool]" --> db
 
@@ -127,7 +123,6 @@ flowchart TB
     class manager,analyst person
     class front,api container
     class db database
-    class checkout external
 ```
 
 ### 5.2 Components of the Pricing API (level 3)
@@ -473,16 +468,17 @@ flowchart TB
 
 Budgets come from UX research, not from what the code happens to do today; a slower endpoint is a bug that fails CI.
 
-| Scenario                                 | Budget                    | Checked by                           |
-| ---------------------------------------- | ------------------------- | ------------------------------------ |
-| Read endpoint (list, get, report)        | p95 ≤ 300 ms              | k6 thresholds per route              |
-| Write endpoint (create, update, archive) | p95 ≤ 400 ms              | k6 thresholds per route              |
-| Quote of a 50-line basket                | p95 ≤ 300 ms, 1 SQL query | k6 + query-count test                |
-| Main content after navigation            | ≤ 1 s                     | Playwright                           |
-| Largest Contentful Paint                 | ≤ 2.5 s                   | Lighthouse (CPU ×4)                  |
-| Interaction to Next Paint                | ≤ 200 ms                  | Playwright / Lighthouse              |
-| Cumulative Layout Shift                  | ≤ 0.1                     | Lighthouse                           |
-| Accessibility                            | WCAG 2.2 AA               | axe in Playwright + manual checklist |
+| Scenario                                 | Budget                       | Checked by                                           |
+| ---------------------------------------- | ---------------------------- | ---------------------------------------------------- |
+| Read endpoint (list, get, report)        | p95 ≤ 300 ms                 | k6 thresholds per route                              |
+| Write endpoint (create, update, archive) | p95 ≤ 400 ms                 | k6 thresholds per route                              |
+| Quote of a 20-line basket                | median < 100 ms, 1 SQL query | `quote.e2e.test.ts` (time budget) + query-count test |
+| Quote of a 50-line basket under load     | p95 ≤ 300 ms                 | k6 thresholds, added with the load tests (L10)       |
+| Main content after navigation            | ≤ 1 s                        | Playwright                                           |
+| Largest Contentful Paint                 | ≤ 2.5 s                      | Lighthouse (CPU ×4)                                  |
+| Interaction to Next Paint                | ≤ 200 ms                     | Playwright / Lighthouse                              |
+| Cumulative Layout Shift                  | ≤ 0.1                        | Lighthouse                                           |
+| Accessibility                            | WCAG 2.2 AA                  | axe in Playwright + manual checklist                 |
 
 ## 11. Risks and technical debt
 
