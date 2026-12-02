@@ -11,7 +11,7 @@
       "rules": "Rules",
       "simulator": "Simulator",
       "reports": "Reports",
-      "comingSoon": "coming soon"
+      "newRule": "New rule"
     },
     "theme": {
       "toggle": "Change the colour theme",
@@ -35,7 +35,13 @@
     "signedInAs": "Signed in as {email}",
     "role": "Role",
     "sessionEnds": "Your session ends at {time}.",
-    "nextSteps": "Rules, the basket simulator and the reports arrive in the next lots."
+    "sections": {
+      "title": "Where to go",
+      "rules": "Browse the pricing rules, filter them and open their details.",
+      "newRule": "Create a rule: its discount, target, segment and validity.",
+      "simulator": "Price a basket at any instant and see which rule won each line.",
+      "reports": "Compare how effective the rules were over a period."
+    }
   },
   "SignIn": {
     "title": "Sign in",

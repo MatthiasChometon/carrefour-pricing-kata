@@ -11,7 +11,7 @@
       "rules": "Règles",
       "simulator": "Simulateur",
       "reports": "Rapports",
-      "comingSoon": "bientôt"
+      "newRule": "Nouvelle règle"
     },
     "theme": {
       "toggle": "Changer le thème de couleurs",
@@ -35,7 +35,13 @@
     "signedInAs": "Connecté en tant que {email}",
     "role": "Rôle",
     "sessionEnds": "Votre session se termine à {time}.",
-    "nextSteps": "Les règles, le simulateur de panier et les rapports arrivent dans les prochains lots."
+    "sections": {
+      "title": "Par où commencer",
+      "rules": "Parcourir les règles de prix, les filtrer et ouvrir leur détail.",
+      "newRule": "Créer une règle : sa remise, sa cible, son segment et sa validité.",
+      "simulator": "Calculer le prix d’un panier à tout instant et voir quelle règle a gagné chaque ligne.",
+      "reports": "Comparer l’efficacité des règles sur une période."
+    }
   },
   "SignIn": {
     "title": "Connexion",
