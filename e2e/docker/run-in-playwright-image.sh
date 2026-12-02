@@ -16,6 +16,8 @@ set -euo pipefail
 IMAGE="mcr.microsoft.com/playwright:v1.65.1-noble"
 REPOSITORY_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && (pwd -W 2>/dev/null || pwd))"
 DATABASE_URL="${E2E_DATABASE_URL:-postgres://oneprice:oneprice@host.docker.internal:5440/oneprice_e2e}"
+# Prefix of the node_modules volumes: give each checkout its own to run two suites side by side.
+VOLUMES="${E2E_DOCKER_VOLUME_PREFIX:-oneprice-e2e}"
 
 # Runs inside the container; "$@" are the Playwright arguments.
 CONTAINER_SCRIPT='
@@ -40,10 +42,10 @@ exit "$status"
 MSYS_NO_PATHCONV=1 docker run --rm --init --ipc=host \
   --add-host=host.docker.internal:host-gateway \
   --volume "${REPOSITORY_ROOT}:/src" \
-  --volume oneprice-e2e-node-modules:/work/node_modules \
-  --volume oneprice-e2e-back-node-modules:/work/back/node_modules \
-  --volume oneprice-e2e-front-node-modules:/work/front/node_modules \
-  --volume oneprice-e2e-e2e-node-modules:/work/e2e/node_modules \
+  --volume "${VOLUMES}"-node-modules:/work/node_modules \
+  --volume "${VOLUMES}"-back-node-modules:/work/back/node_modules \
+  --volume "${VOLUMES}"-front-node-modules:/work/front/node_modules \
+  --volume "${VOLUMES}"-e2e-node-modules:/work/e2e/node_modules \
   --workdir /work \
   --env CI=1 \
   --env E2E_DATABASE_URL="${DATABASE_URL}" \
