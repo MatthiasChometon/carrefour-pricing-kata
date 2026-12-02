@@ -13,6 +13,7 @@ import {
   CORS_MAX_AGE_SECONDS,
   JSON_BODY_LIMIT,
 } from './security/http-security.constants.ts';
+import { noStore } from './security/no-store.middleware.ts';
 import { createValidationPipe } from './validation/validation.pipe.ts';
 
 /**
@@ -27,6 +28,7 @@ export const configureApp = (
   app.disable('x-powered-by');
   app.set('trust proxy', options.trustProxy);
   app.use(helmet());
+  app.use(noStore);
   app.enableCors({
     origin: [...options.corsOrigins],
     allowedHeaders: CORS_ALLOWED_HEADERS,
