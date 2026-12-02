@@ -1,4 +1,4 @@
-import { trustedClientIp } from '@/shared/api/trusted-client-ip';
+import { trustedClientIp } from '@/shared/api/client-ip/trusted-client-ip';
 
 /**
  * Rewrites the request's client-address headers before the app sees them: X-Forwarded-For keeps

@@ -1,6 +1,6 @@
-import type { PricingRuleKind } from '../domain/pricing-rule-kind.ts';
-import type { PricingRuleStatus } from '../domain/pricing-rule-status.ts';
-import type { TimeWindow } from '../domain/time-window.type.ts';
+import type { PricingRuleKind } from '../domain/rule/pricing-rule-kind.ts';
+import type { PricingRuleStatus } from '../domain/status/pricing-rule-status.ts';
+import type { TimeWindow } from '../domain/scope/time-window.type.ts';
 
 type CommonFields = {
   id: number;

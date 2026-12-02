@@ -12,7 +12,7 @@
 -- - eligible_sales: receipts of the period on which the rule could have applied: made while it
 --   was valid, to its segment when it has one and, when it has time windows, inside one of them
 --   in Europe/Paris wall-clock time (starts_at inclusive, ends_at exclusive: the semantics of
---   ruleInForceAt, shared/infrastructure/database/rule-in-force-at.ts);
+--   ruleInForceAt, pricing-rule/infrastructure/rule-in-force-at.ts);
 -- - usage_rate = sales / eligible_sales, rounded to 4 decimals (0.1234 = 12.34 %), null when no
 --   receipt was eligible.
 -- Only active and archived rules whose validity overlaps the period are returned (a draft never

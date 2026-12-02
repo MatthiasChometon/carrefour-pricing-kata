@@ -1,6 +1,6 @@
 import { PricingRuleNotFoundError } from './pricing-rule-not-found.error.ts';
 import type { PricingRuleRepository } from './pricing-rule-repository.ts';
-import type { PricingRule } from './pricing-rule.type.ts';
+import type { PricingRule } from './rule/pricing-rule.type.ts';
 
 export class GetPricingRule {
   constructor(private readonly rules: PricingRuleRepository) {}

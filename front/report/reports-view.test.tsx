@@ -6,9 +6,9 @@ import type { ApiResult } from '@/shared/api/api-result';
 import type { Problem } from '@/shared/api/problem';
 import { routerMock } from '@/shared/testing/navigation-mock';
 import { renderWithIntl } from '@/shared/testing/render-with-intl';
-import type { RefreshOutcome } from './refresh-outcome';
+import type { RefreshOutcome } from './refresh/refresh-outcome';
 import type { ReportDashboard } from './report-dashboard.type';
-import { parseReportParams } from './report-params';
+import { parseReportParams } from './filters/report-params';
 import type { RuleEffectiveness } from './report.type';
 import { ReportsSkeleton } from './reports-skeleton';
 import { ReportsView } from './reports-view';
@@ -21,7 +21,7 @@ vi.mock('next/form', () => ({
   default: (props: React.ComponentProps<'form'>): React.JSX.Element => <form {...props} />,
 }));
 // Recharts measures its container, which jsdom cannot do; the data table carries the figures.
-vi.mock('./rule-trend-chart', () => ({ RuleTrendChart: (): null => null }));
+vi.mock('./rule-focus/rule-trend-chart', () => ({ RuleTrendChart: (): null => null }));
 const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock('sonner', () => ({ toast: toastMock }));
 

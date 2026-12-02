@@ -1,15 +1,15 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { TokenIssuer } from './auth/domain/token-issuer.ts';
+import { TokenIssuer } from './auth/domain/token/token-issuer.ts';
 import {
   TEST_CAPTCHA_TOKEN,
   UNAVAILABLE_CAPTCHA_TOKEN,
-} from './auth/testing/fake-captcha-verifier.ts';
+} from './auth/testing/captcha/fake-captcha-verifier.ts';
 import { ErrorReporter } from './shared/application/http/error-reporting/error-reporter.ts';
-import { ProbeModule } from './shared/application/testing/probe.module.ts';
+import { ProbeModule } from './testing/probe/probe.module.ts';
 import { RecordingErrorReporter } from './shared/application/testing/recording-error-reporter.ts';
-import { createTestApp } from './shared/infrastructure/testing/create-test-app.ts';
+import { createTestApp } from './testing/create-test-app.ts';
 import { problemOf } from './shared/infrastructure/testing/response-body.ts';
 
 describe('error reporting (Sentry port)', () => {

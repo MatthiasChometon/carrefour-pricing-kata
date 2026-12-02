@@ -1,5 +1,5 @@
-import { UserAccountRepository } from '../domain/user-account-repository.ts';
-import type { UserAccount } from '../domain/user-account.type.ts';
+import { UserAccountRepository } from '../domain/account/user-account-repository.ts';
+import type { UserAccount } from '../domain/account/user-account.type.ts';
 
 export class InMemoryUserAccountRepository extends UserAccountRepository {
   readonly requestedEmails: string[] = [];

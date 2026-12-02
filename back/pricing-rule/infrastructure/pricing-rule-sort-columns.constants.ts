@@ -1,4 +1,4 @@
-import type { PricingRuleSort, SortOrder } from '../domain/pricing-rule-sort.ts';
+import type { PricingRuleSort, SortOrder } from '../domain/listing/pricing-rule-sort.ts';
 
 /** The only SQL ever spliced into the ORDER BY: fixed strings, picked by a validated key. */
 export const SORT_COLUMNS: Readonly<Record<PricingRuleSort, string>> = {

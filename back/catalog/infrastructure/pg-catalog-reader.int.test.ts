@@ -1,10 +1,6 @@
 import type { Pool } from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import {
-  insertCategory,
-  insertProduct,
-  validEan,
-} from '../../shared/infrastructure/testing/catalog.builder.ts';
+import { insertCategory, insertProduct, validEan } from '../testing/catalog.builder.ts';
 import { clearTestData, createTestPool } from '../../shared/infrastructure/testing/test-pool.ts';
 import type { ProductSearch } from '../domain/product-search.type.ts';
 import { PgCatalogReader } from './pg-catalog-reader.ts';

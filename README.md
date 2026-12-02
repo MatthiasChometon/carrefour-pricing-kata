@@ -21,11 +21,13 @@ docker compose -f docker-compose.yml -f docker-compose.demo.yml --profile seed u
 # or: pnpm demo:up   ·   stop with: pnpm demo:down
 ```
 
-Then open <http://localhost:3000> and sign in with a [demo user](#demo-users). The demo overlay
+Then open <http://localhost:3000> and sign in with a [demo user](#demo-users). The API answers on
+<http://localhost:4010>, with Swagger UI on <http://localhost:4010/docs> (get a bearer token from
+`POST /auth/token`, then **Authorize**). The demo overlay
 ([`docker-compose.demo.yml`](docker-compose.demo.yml)) runs the API with `NODE_ENV=test` and
 `TURNSTILE_ENABLED=false`, and builds the web image with Cloudflare's always-pass test site key and
 `NEXT_PUBLIC_ALLOW_TURNSTILE_TEST_KEYS=true`, the only switch that lets a production build accept a
-test key. It also uses a public demo signing key. Never deploy it: the production-like stack is
+test key. It turns Swagger UI on (`SWAGGER_ENABLED=true`) and also uses a public demo signing key. Never deploy it: the production-like stack is
 [Full stack in containers](#full-stack-in-containers), with real Turnstile keys.
 
 ### Development
@@ -46,8 +48,8 @@ The API validates its environment at startup and refuses to start with a clear m
 variable is missing or invalid (for instance a `JWT_SECRET` shorter than 32 characters). Swagger UI
 is served on `/docs` (off in production unless `SWAGGER_ENABLED=true`), readiness on `/health/ready`.
 
-`back/scripts/` is compiled into `dist` with the app: the OpenAPI generator boots the real Nest
-modules, whose decorators need the metadata only `tsc` emits (Node's type stripping has no decorators).
+The entry points besides `back/main.ts` (`back/generate-openapi.ts`, the `back/report/cli/` export command) are
+compiled into `dist` with the app: they boot the real Nest modules, whose decorators need the metadata only `tsc` emits (Node's type stripping has no decorators).
 
 ## Front-end
 
@@ -256,6 +258,29 @@ does), or the summary export fails.
 
 Long runs stay signed in: each virtual user renews its token about 10 minutes after it was issued
 (spread over 3 minutes, a 429 keeps the old token), and the overlay sets `JWT_TTL=3600`.
+
+## GitLab CI
+
+`.gitlab-ci.yml` runs the checks of `.github/workflows/ci.yml` on merge requests and the default
+branch, with the same pnpm scripts: `format`, `lint`, `typecheck`, `audit` (stage `quality`);
+`unit`, `back-e2e` (PostgreSQL 17 service), `build` with the OpenAPI, API types and bundle checks
+(stage `test`); `front-e2e` in the pinned Playwright image (stage `e2e`, reports kept 7 days);
+`containers`, the compose stack and the k6 smoke on `docker:dind` (stage `containers`). That last
+job is **manual**: it needs a privileged runner. Vitest results show in the merge request as JUnit.
+
+No variable is required: the pipeline uses throwaway test values only. These optional CI/CD
+variables (Settings > CI/CD > Variables, masked, protected for the default branch) are read when
+set; production checks stay on whatever is set (no test key is accepted by the images):
+
+| Variable                                            | Job          | Purpose                                                                  |
+| --------------------------------------------------- | ------------ | ------------------------------------------------------------------------ |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY`                    | `containers` | A real Turnstile site key instead of the public placeholder              |
+| `NEXT_PUBLIC_SENTRY_DSN`                            | `build`      | Web browser Sentry DSN, baked into the client bundle                     |
+| `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT` | `build`      | Upload the front source maps to Sentry; without them nothing is uploaded |
+
+`TURNSTILE_SECRET_KEY`, `SENTRY_DSN`, `API_SENTRY_DSN` and the `BIGQUERY_*` settings are runtime
+settings of a deployment, never needed by the pipeline: the tests use fakes and the load overlay
+runs the API with Turnstile off.
 
 ## Demo users
 

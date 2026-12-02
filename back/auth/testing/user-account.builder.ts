@@ -1,4 +1,4 @@
-import type { UserAccount } from '../domain/user-account.type.ts';
+import type { UserAccount } from '../domain/account/user-account.type.ts';
 
 export const buildUserAccount = (overrides: Partial<UserAccount> = {}): UserAccount => ({
   id: '1',

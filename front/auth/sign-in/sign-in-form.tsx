@@ -7,7 +7,7 @@ import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
 import { CAPTCHA_FIELD } from './sign-in.schema';
-import { SignInErrorMessage } from './sign-in-error-message';
+import { SignInErrorMessage } from './sign-in-error/sign-in-error-message';
 import { INITIAL_SIGN_IN_STATE, isFieldError, type SignInState } from './sign-in-state';
 
 const ERROR_ID = 'sign-in-error';

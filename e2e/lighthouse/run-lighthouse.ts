@@ -3,7 +3,7 @@ import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { chromium } from '@playwright/test';
-import { prepareDatabase } from '../stack/prepare-database.ts';
+import { prepareDatabase } from '../stack/database/prepare-database.ts';
 import { stackServers } from '../stack/stack-servers.ts';
 import { readStackSettings } from '../stack/stack-settings.ts';
 import { startStack } from '../stack/start-stack.ts';

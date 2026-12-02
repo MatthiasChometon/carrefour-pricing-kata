@@ -1,14 +1,14 @@
-import type { CalendarDay } from '../domain/calendar-day.ts';
+import type { CalendarDay } from '../domain/calendar/calendar-day.ts';
 import type { DailyRuleActivity } from '../domain/daily-rule-activity.type.ts';
-import type { DailyStatsSnapshot } from '../domain/daily-stats-snapshot.type.ts';
-import type { EffectivenessQuery } from '../domain/effectiveness-query.type.ts';
-import type { EffectivenessSort, SortOrder } from '../domain/effectiveness-sort.ts';
-import type { Ranking } from '../domain/ranking.type.ts';
-import type { RankingQuery } from '../domain/ranking-query.type.ts';
-import type { ReportPeriod } from '../domain/report-period.type.ts';
+import type { DailyStatsSnapshot } from '../domain/daily-stats/daily-stats-snapshot.type.ts';
+import type { EffectivenessQuery } from '../domain/effectiveness/effectiveness-query.type.ts';
+import type { EffectivenessSort, SortOrder } from '../domain/effectiveness/effectiveness-sort.ts';
+import type { Ranking } from '../domain/ranking/ranking.type.ts';
+import type { RankingQuery } from '../domain/ranking/ranking-query.type.ts';
+import type { ReportPeriod } from '../domain/period/report-period.type.ts';
 import { RuleReportReader } from '../domain/rule-report-reader.ts';
-import type { RuleEffectiveness } from '../domain/rule-effectiveness.type.ts';
-import type { UpliftFigures } from '../domain/uplift-figures.type.ts';
+import type { RuleEffectiveness } from '../domain/effectiveness/rule-effectiveness.type.ts';
+import type { UpliftFigures } from '../domain/uplift/uplift-figures.type.ts';
 
 const METRIC_OF: Record<EffectivenessSort, (rule: RuleEffectiveness) => number | null> = {
   revenue: (rule) => rule.revenueCents,

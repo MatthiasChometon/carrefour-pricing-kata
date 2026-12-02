@@ -12,16 +12,16 @@ import { FormField } from '@/shared/ui/form-field';
 import { Input } from '@/shared/ui/input';
 import { NativeSelect } from '@/shared/ui/native-select';
 import { BasketLines, type BasketLine } from './basket-lines';
-import { QuoteResult } from './quote-result';
-import { QuoteResultSkeleton } from './quote-result-skeleton';
-import { SimulationAlert } from './simulation-alert';
+import { QuoteResult } from './result/quote-result';
+import { QuoteResultSkeleton } from './result/quote-result-skeleton';
+import { SimulationAlert } from './simulation/simulation-alert';
 import {
   DEFAULT_SEGMENT,
   readSimulationForm,
   validateSimulation,
   type SimulationFieldErrors,
-} from './simulation-form';
-import { INITIAL_SIMULATION_STATE, type SimulationState } from './simulation-state';
+} from './simulation/simulation-form';
+import { INITIAL_SIMULATION_STATE, type SimulationState } from './simulation/simulation-state';
 
 const QUANTITY_ERROR_ID = 'basket-quantity-error';
 const FORM_ID = 'simulator-form';

@@ -12,9 +12,9 @@
   "scripts": {
     "build": "nest build",
     "start": "node --import ./dist/instrument.js dist/main.js",
-    "openapi:generate": "nest build && node dist/scripts/generate-openapi.js",
-    "report:export": "nest build && node dist/scripts/export-reports.js",
-    "report:export:run": "node dist/scripts/export-reports.js",
+    "openapi:generate": "nest build && node dist/generate-openapi.js",
+    "report:export": "nest build && node dist/report/cli/export-reports.js",
+    "report:export:run": "node dist/report/cli/export-reports.js",
     "dev": "nest start --watch",
     "typecheck": "tsc --noEmit",
     "lint": "eslint --flag unstable_native_nodejs_ts_config .",

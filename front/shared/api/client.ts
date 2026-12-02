@@ -1,6 +1,6 @@
 import 'server-only';
 import createClient, { type Client } from 'openapi-fetch';
-import { serverEnv } from '@/shared/env/server-env';
+import { serverEnv } from '@/shared/env/server-env/server-env';
 import type { paths } from './schema';
 
 export type ApiClient = Client<paths>;

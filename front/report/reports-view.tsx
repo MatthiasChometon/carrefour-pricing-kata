@@ -1,14 +1,14 @@
 import { useTranslations } from 'next-intl';
 import type { CustomerSegment } from '@/catalog/catalog.type';
-import { EffectivenessSection } from './effectiveness-section';
-import type { RefreshOutcome } from './refresh-outcome';
+import { EffectivenessSection } from './effectiveness/effectiveness-section';
+import type { RefreshOutcome } from './refresh/refresh-outcome';
 import type { ReportDashboard } from './report-dashboard.type';
-import { ReportFilters } from './report-filters';
-import { ReportFreshness } from './report-freshness';
-import { reportQuery, type ReportParams } from './report-params';
-import { RuleFocusSection } from './rule-focus-section';
-import { TopFlopSection } from './top-flop-section';
-import { useReportFormat } from './use-report-format';
+import { ReportFilters } from './filters/report-filters';
+import { ReportFreshness } from './refresh/report-freshness';
+import { reportQuery, type ReportParams } from './filters/report-params';
+import { RuleFocusSection } from './rule-focus/rule-focus-section';
+import { TopFlopSection } from './top-flop/top-flop-section';
+import { useReportFormat } from './format/use-report-format';
 
 type Props = {
   dashboard: ReportDashboard;

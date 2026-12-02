@@ -10,15 +10,15 @@ import { Checkbox } from '@/shared/ui/checkbox';
 import { FormField } from '@/shared/ui/form-field';
 import { Input } from '@/shared/ui/input';
 import { Textarea } from '@/shared/ui/textarea';
-import { DiscountFields } from './discount-fields';
-import { FrozenFields } from './frozen-fields';
-import { validateRuleForm, type RuleFieldErrors } from './rule-form.schema';
-import { INITIAL_RULE_FORM_STATE, type RuleFormState } from './rule-form-state';
-import { readRuleForm, type RuleFormValues } from './rule-form-values';
+import { DiscountFields } from './fields/discount-fields';
+import { FrozenFields } from './fields/frozen-fields';
+import { validateRuleForm, type RuleFieldErrors } from './values/rule-form.schema';
+import { INITIAL_RULE_FORM_STATE, type RuleFormState } from './saving/rule-form-state';
+import { readRuleForm, type RuleFormValues } from './values/rule-form-values';
 import { RuleFormAlert } from './rule-form-alert';
-import { TargetFields } from './target-fields';
-import { TimeWindowsField } from './time-windows-field';
-import { useRuleFieldErrors } from './use-rule-field-errors';
+import { TargetFields } from './fields/target-fields';
+import { TimeWindowsField } from './fields/time-windows-field';
+import { useRuleFieldErrors } from './fields/use-rule-field-errors';
 
 /** A new rule, or an existing one at the version and status it was read with. */
 export type RuleFormMode =

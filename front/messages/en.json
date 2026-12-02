@@ -241,6 +241,7 @@
       "validUntilHint": "Excluded. Leave empty for a rule without end.",
       "windows": "Time windows",
       "windowsHint": "None: the rule applies at any time of its validity.",
+      "windowsHintSome": "The rule applies only inside these windows, every week.",
       "addWindow": "Add a time window",
       "removeWindow": "Remove time window {index}",
       "window": "Time window {index}",

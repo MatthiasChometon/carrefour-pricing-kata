@@ -1,4 +1,4 @@
-import { loadEnvFileIfPresent } from '../config/load-env-file.ts';
+import { loadEnvFileIfPresent } from '../config/loading/load-env-file.ts';
 
 export const readDatabaseUrl = (envFilePath: string): string => {
   loadEnvFileIfPresent(envFilePath);

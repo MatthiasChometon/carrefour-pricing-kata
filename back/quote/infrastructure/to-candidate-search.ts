@@ -1,6 +1,6 @@
-import type { CandidateRule } from '../domain/candidate-rule.type.ts';
-import type { CandidateSearch } from '../domain/candidate-search.type.ts';
-import type { QuotableProduct } from '../domain/quotable-product.type.ts';
+import type { CandidateRule } from '../domain/candidates/candidate-rule.type.ts';
+import type { CandidateSearch } from '../domain/candidates/candidate-search.type.ts';
+import type { QuotableProduct } from '../domain/candidates/quotable-product.type.ts';
 import type { CandidateRow } from './candidate-row.type.ts';
 import { requiredColumn } from './required-column.ts';
 import { toQuoteDiscount } from './to-quote-discount.ts';

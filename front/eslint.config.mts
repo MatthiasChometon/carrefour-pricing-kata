@@ -56,7 +56,7 @@ export default defineConfig(
         {
           patterns: [
             {
-              group: ['@/shared/api/client*', '@/shared/env/server-env*', 'openapi-fetch'],
+              group: ['@/shared/api/client*', '@/shared/env/server-env/**', 'openapi-fetch'],
               message: 'Components never call the API directly: go through a Server Action.',
             },
           ],

@@ -1,5 +1,5 @@
 import { sweepK6Rules } from '../flows/sweep-k6-rules.ts';
-import { signIn, trySignIn } from './sign-in.ts';
+import { signIn, trySignIn } from './session/sign-in.ts';
 
 /** What setup() hands to every virtual user: the token and when it was issued (epoch ms). */
 export type Session = { readonly token: string; readonly signedInAt: number };

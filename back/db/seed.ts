@@ -1,4 +1,4 @@
-import { runSqlFiles } from '../shared/infrastructure/database/run-sql-files.ts';
+import { runSqlFiles } from '../shared/infrastructure/database/migrations/run-sql-files.ts';
 import { seedDirectory } from './paths.ts';
 import { withPool } from './with-pool.ts';
 

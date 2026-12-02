@@ -20,9 +20,8 @@ import { toIdList } from './to-id-list.ts';
 
 export class ProductSearchQueryDto {
   @ApiPropertyOptional({
-    description: 'A part of the label (case-insensitive) or the start of the EAN.',
+    description: 'A part of the label (case-insensitive) or the start of the EAN, e.g. `coffee`.',
     maxLength: MAX_SEARCH_LENGTH,
-    example: 'coffee',
   })
   @IsOptional()
   @IsString()
@@ -31,8 +30,7 @@ export class ProductSearchQueryDto {
 
   @ApiPropertyOptional({
     type: String,
-    description: `Comma-separated product ids to keep, at most ${String(MAX_PRODUCT_IDS)}.`,
-    example: '12,7',
+    description: `Comma-separated product ids to keep, at most ${String(MAX_PRODUCT_IDS)}, e.g. \`12,7\`.`,
   })
   @IsOptional()
   @Transform(({ value }) => toIdList(value))
@@ -46,7 +44,6 @@ export class ProductSearchQueryDto {
     minimum: 1,
     maximum: MAX_PRODUCT_LIMIT,
     default: DEFAULT_PRODUCT_LIMIT,
-    example: 20,
   })
   @IsOptional()
   @Type(() => Number)

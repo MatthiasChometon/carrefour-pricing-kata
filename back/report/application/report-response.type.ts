@@ -1,8 +1,8 @@
-import type { EffectivenessPage } from '../domain/effectiveness-page.type.ts';
-import type { ExportSummary } from '../domain/export-summary.type.ts';
-import type { RuleDailyStats } from '../domain/rule-daily-stats.type.ts';
-import type { RuleUplift } from '../domain/rule-uplift.type.ts';
-import type { TopRules } from '../domain/top-rules.type.ts';
+import type { EffectivenessPage } from '../domain/effectiveness/effectiveness-page.type.ts';
+import type { ExportSummary } from '../domain/export/export-summary.type.ts';
+import type { RuleDailyStats } from '../domain/daily-stats/rule-daily-stats.type.ts';
+import type { RuleUplift } from '../domain/uplift/rule-uplift.type.ts';
+import type { TopRules } from '../domain/ranking/top-rules.type.ts';
 
 /** Instants travel as ISO 8601 strings in UTC. */
 export type PeriodResponse = { from: string; to: string };

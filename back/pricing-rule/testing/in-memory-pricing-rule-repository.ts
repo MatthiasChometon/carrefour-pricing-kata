@@ -1,9 +1,9 @@
-import type { PricingRuleDefinition } from '../domain/pricing-rule-definition.type.ts';
-import type { PricingRulePage } from '../domain/pricing-rule-page.type.ts';
-import type { PricingRuleQuery } from '../domain/pricing-rule-query.type.ts';
+import type { PricingRuleDefinition } from '../domain/rule/pricing-rule-definition.type.ts';
+import type { PricingRulePage } from '../domain/listing/pricing-rule-page.type.ts';
+import type { PricingRuleQuery } from '../domain/listing/pricing-rule-query.type.ts';
 import { PricingRuleRepository } from '../domain/pricing-rule-repository.ts';
-import type { PricingRule } from '../domain/pricing-rule.type.ts';
-import type { StatusChange } from '../domain/status-change.type.ts';
+import type { PricingRule } from '../domain/rule/pricing-rule.type.ts';
+import type { StatusChange } from '../domain/status/status-change.type.ts';
 import { TEST_NOW } from './test-clock.ts';
 
 /**

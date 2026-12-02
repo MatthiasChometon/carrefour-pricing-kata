@@ -1,4 +1,4 @@
-import type { PricingRuleQuery } from '../domain/pricing-rule-query.type.ts';
+import type { PricingRuleQuery } from '../domain/listing/pricing-rule-query.type.ts';
 import type { ListPricingRulesQueryDto } from './dto/list-pricing-rules-query.dto.ts';
 import { DEFAULT_PAGE_SIZE } from './dto/pagination.constants.ts';
 

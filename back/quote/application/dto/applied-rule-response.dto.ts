@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import type { QuoteDiscountKind } from '../../domain/quote-discount.type.ts';
+import type { QuoteDiscountKind } from '../../domain/line-pricing/quote-discount.type.ts';
 
 const KINDS: QuoteDiscountKind[] = ['percentage', 'fixed_amount', 'buy_x_get_y'];
 

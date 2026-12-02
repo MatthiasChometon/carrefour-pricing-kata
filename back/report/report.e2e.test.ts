@@ -4,19 +4,12 @@ import request from 'supertest';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { seedDirectory } from '../db/paths.ts';
 import { toSeedInstant } from '../db/testing/to-seed-instant.ts';
-import { TokenIssuer } from '../auth/domain/token-issuer.ts';
-import type { Role } from '../shared/domain/role.ts';
-import { runSqlFiles } from '../shared/infrastructure/database/run-sql-files.ts';
-import {
-  insertCategory,
-  insertProduct,
-  validEan,
-} from '../shared/infrastructure/testing/catalog.builder.ts';
-import { createTestApp } from '../shared/infrastructure/testing/create-test-app.ts';
-import {
-  buildPricingRule,
-  insertPricingRule,
-} from '../shared/infrastructure/testing/pricing-rule.builder.ts';
+import { issueTestToken } from '../auth/testing/public.ts';
+import type { Role } from '../auth/public.ts';
+import { runSqlFiles } from '../shared/infrastructure/database/migrations/run-sql-files.ts';
+import { insertCategory, insertProduct, validEan } from '../catalog/testing/public.ts';
+import { createTestApp } from '../testing/create-test-app.ts';
+import { buildPricingRule, insertPricingRule } from '../pricing-rule/testing/public.ts';
 import { problemOf } from '../shared/infrastructure/testing/response-body.ts';
 import { clearTestData, createTestPool } from '../shared/infrastructure/testing/test-pool.ts';
 import type {
@@ -42,16 +35,15 @@ const REPORT_BUDGET_MS = Number(process.env['REPORT_BUDGET_MS'] ?? 200);
 type Query = Record<string, string | number>;
 
 const issueTokens = async (app: NestExpressApplication): Promise<Map<Role, string>> => {
-  const issuer = app.get(TokenIssuer);
   return new Map<Role, string>([
-    ['pricing_manager', (await issuer.issue({ id: '7', role: 'pricing_manager' })).token],
-    ['data_analyst', (await issuer.issue({ id: '8', role: 'data_analyst' })).token],
+    ['pricing_manager', await issueTestToken(app, { id: '7', role: 'pricing_manager' })],
+    ['data_analyst', await issueTestToken(app, { id: '8', role: 'data_analyst' })],
   ]);
 };
 
 /** Another pricing manager, behind the same IP as the first one. */
 const issueOtherManagerToken = async (app: NestExpressApplication): Promise<string> =>
-  (await app.get(TokenIssuer).issue({ id: '9', role: 'pricing_manager' })).token;
+  await issueTestToken(app, { id: '9', role: 'pricing_manager' });
 
 describe('/reports', () => {
   let app: NestExpressApplication;

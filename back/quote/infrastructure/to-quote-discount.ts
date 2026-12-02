@@ -1,4 +1,4 @@
-import type { QuoteDiscount } from '../domain/quote-discount.type.ts';
+import type { QuoteDiscount } from '../domain/line-pricing/quote-discount.type.ts';
 import type { CandidateRow } from './candidate-row.type.ts';
 import { requiredColumn } from './required-column.ts';
 

@@ -5,8 +5,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { routerMock } from '@/shared/testing/navigation-mock';
 import { renderWithIntl } from '@/shared/testing/render-with-intl';
 import { RuleForm, type RuleFormMode } from './rule-form';
-import type { RuleFormState } from './rule-form-state';
-import { EMPTY_RULE_FORM, type RuleFormValues } from './rule-form-values';
+import type { RuleFormState } from './saving/rule-form-state';
+import { EMPTY_RULE_FORM, type RuleFormValues } from './values/rule-form-values';
 
 vi.mock(
   '@/i18n/navigation',
@@ -131,6 +131,24 @@ describe('RuleForm', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Reload the rule' }));
     expect(routerMock.refresh).toHaveBeenCalled();
+  });
+
+  it('says the rule applies at any time only while it has no time window', async () => {
+    renderForm(vi.fn<Action>());
+    const windows = screen.getByRole('group', { name: 'Time windows' });
+    expect(windows).toHaveAccessibleDescription(
+      'None: the rule applies at any time of its validity.',
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Add a time window' }));
+
+    expect(windows).toHaveAccessibleDescription(
+      'The rule applies only inside these windows, every week.',
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Remove time window 1' }));
+    expect(windows).toHaveAccessibleDescription(
+      'None: the rule applies at any time of its validity.',
+    );
   });
 
   it('only offers the fields an active rule can still change', () => {

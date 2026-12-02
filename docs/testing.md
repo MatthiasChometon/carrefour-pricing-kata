@@ -4,17 +4,17 @@ How OnePrice is tested, from the fastest checks to the slowest, and how to run e
 
 ## The pyramid
 
-| Level                    | Tool                                    | Where                                    | Runs against                                       |
-| ------------------------ | --------------------------------------- | ---------------------------------------- | -------------------------------------------------- |
-| Back unit                | Vitest                                  | `back/**/*.test.ts`                      | Domain and use cases, in memory                    |
-| Back integration         | Vitest                                  | `back/**/*.int.test.ts`                  | SQL repositories on the `oneprice_test` database   |
-| Back HTTP end-to-end     | Vitest + Supertest                      | `back/**/*.e2e.test.ts`                  | The real Nest wiring (`configureApp`) and database |
-| Front unit and component | Vitest + Testing Library                | `front/**/*.test.ts(x)`                  | Components, Server Actions, proxy rules            |
-| Browser end-to-end       | Playwright                              | `e2e/specs/*.e2e.test.ts`                | Production front + built API + seeded database     |
-| Accessibility            | axe-core in Playwright                  | every spec's last page + `accessibility` | WCAG 2.0 / 2.1 / 2.2, levels A and AA              |
-| Visual regression        | Playwright screenshots                  | `e2e/specs/visual.e2e.test.ts`           | Linux baselines in the pinned Playwright image     |
-| Web performance          | Lighthouse CI + Playwright Event Timing | `e2e/lighthouse/`, `interaction-latency` | Production build                                   |
-| Load                     | k6 (lot L10)                            | `devops/load/`                           | The API, with p95 budgets                          |
+| Level                    | Tool                                    | Where                                         | Runs against                                       |
+| ------------------------ | --------------------------------------- | --------------------------------------------- | -------------------------------------------------- |
+| Back unit                | Vitest                                  | `back/**/*.test.ts`                           | Domain and use cases, in memory                    |
+| Back integration         | Vitest                                  | `back/**/*.int.test.ts`                       | SQL repositories on the `oneprice_test` database   |
+| Back HTTP end-to-end     | Vitest + Supertest                      | `back/**/*.e2e.test.ts`                       | The real Nest wiring (`configureApp`) and database |
+| Front unit and component | Vitest + Testing Library                | `front/**/*.test.ts(x)`                       | Components, Server Actions, proxy rules            |
+| Browser end-to-end       | Playwright                              | `e2e/specs/*.e2e.test.ts`                     | Production front + built API + seeded database     |
+| Accessibility            | axe-core in Playwright                  | every spec's last page + `accessibility`      | WCAG 2.0 / 2.1 / 2.2, levels A and AA              |
+| Visual regression        | Playwright screenshots                  | `e2e/specs/non-functional/visual.e2e.test.ts` | Linux baselines in the pinned Playwright image     |
+| Web performance          | Lighthouse CI + Playwright Event Timing | `e2e/lighthouse/`, `interaction-latency`      | Production build                                   |
+| Load                     | k6 (lot L10)                            | `devops/load/`                                | The API, with p95 budgets                          |
 
 Most of the confidence comes from the back's use-case and HTTP tests (business rules, SQL, security). The browser suite checks what only a browser sees: navigation, sessions, headers, accessibility, rendering and speed. The package layout is explained in [ADR 0020](adr/0020-end-to-end-package.md).
 
@@ -103,3 +103,5 @@ Desktop holds every budget. The mobile warnings are TBT on every page and LCP on
 
 - `quality`: format, lint, typecheck (all packages, `e2e` included), unit tests, back HTTP end-to-end, build, OpenAPI drift, bundle secret check, audit.
 - `e2e`: in the pinned Playwright container with a Postgres service, `pnpm e2e:build`, `pnpm e2e`, the visual specs, then `pnpm lighthouse`; `front/.next/cache` is cached between runs. Reports are uploaded as the `e2e-reports` artifact.
+
+`.gitlab-ci.yml` runs the same checks on GitLab, split into one job per check; see the README section "GitLab CI".

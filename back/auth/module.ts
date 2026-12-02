@@ -3,19 +3,19 @@ import { APP_GUARD, Reflector } from '@nestjs/core';
 import pg from 'pg';
 import { AppConfig } from '../shared/infrastructure/config/app-config.ts';
 import { AuthController } from './application/controller.ts';
-import { JwtGuard } from './application/jwt.guard.ts';
-import { RolesGuard } from './application/roles.guard.ts';
-import { CaptchaVerifier } from './domain/captcha-verifier.ts';
+import { JwtGuard } from './application/bearer/jwt.guard.ts';
+import { RolesGuard } from './application/roles/roles.guard.ts';
+import { CaptchaVerifier } from './domain/captcha/captcha-verifier.ts';
 import { IssueAccessToken } from './domain/issue-access-token.use-case.ts';
-import { PasswordHasher } from './domain/password-hasher.ts';
-import { TokenIssuer } from './domain/token-issuer.ts';
-import { TokenVerifier } from './domain/token-verifier.ts';
-import { UserAccountRepository } from './domain/user-account-repository.ts';
-import { createCaptchaVerifier } from './infrastructure/create-captcha-verifier.ts';
-import { JoseTokenIssuer } from './infrastructure/jose-token-issuer.ts';
-import { JoseTokenVerifier } from './infrastructure/jose-token-verifier.ts';
+import { PasswordHasher } from './domain/account/password-hasher.ts';
+import { TokenIssuer } from './domain/token/token-issuer.ts';
+import { TokenVerifier } from './domain/token/token-verifier.ts';
+import { UserAccountRepository } from './domain/account/user-account-repository.ts';
+import { createCaptchaVerifier } from './infrastructure/captcha/create-captcha-verifier.ts';
+import { JoseTokenIssuer } from './infrastructure/jwt/jose-token-issuer.ts';
+import { JoseTokenVerifier } from './infrastructure/jwt/jose-token-verifier.ts';
 import { PgUserAccountRepository } from './infrastructure/pg-user-account-repository.ts';
-import { ScryptPasswordHasher } from './infrastructure/scrypt-password-hasher.ts';
+import { ScryptPasswordHasher } from './infrastructure/password/scrypt-password-hasher.ts';
 
 /**
  * Wires the decorator-free domain with factories. JwtGuard then RolesGuard run globally, after the

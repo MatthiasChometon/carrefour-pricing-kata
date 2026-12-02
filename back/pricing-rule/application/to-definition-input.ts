@@ -1,5 +1,5 @@
-import type { PricingRuleDefinitionInput } from '../domain/pricing-rule-definition.type.ts';
-import type { CreatePricingRuleDto } from './dto/create-pricing-rule.dto.ts';
+import type { PricingRuleDefinitionInput } from '../domain/rule/pricing-rule-definition.type.ts';
+import type { CreatePricingRuleDto } from './dto/create/create-pricing-rule.dto.ts';
 import { toDiscount } from './to-discount.ts';
 
 export const toDefinitionInput = (dto: CreatePricingRuleDto): PricingRuleDefinitionInput => ({

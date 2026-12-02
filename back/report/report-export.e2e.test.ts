@@ -2,18 +2,11 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import type { Pool } from 'pg';
 import request from 'supertest';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { TokenIssuer } from '../auth/domain/token-issuer.ts';
-import type { Role } from '../shared/domain/role.ts';
-import {
-  insertCategory,
-  insertProduct,
-  validEan,
-} from '../shared/infrastructure/testing/catalog.builder.ts';
-import { createTestApp } from '../shared/infrastructure/testing/create-test-app.ts';
-import {
-  buildPricingRule,
-  insertPricingRule,
-} from '../shared/infrastructure/testing/pricing-rule.builder.ts';
+import { issueTestToken } from '../auth/testing/public.ts';
+import type { Role } from '../auth/public.ts';
+import { insertCategory, insertProduct, validEan } from '../catalog/testing/public.ts';
+import { createTestApp } from '../testing/create-test-app.ts';
+import { buildPricingRule, insertPricingRule } from '../pricing-rule/testing/public.ts';
 import { problemOf } from '../shared/infrastructure/testing/response-body.ts';
 import { clearTestData, createTestPool } from '../shared/infrastructure/testing/test-pool.ts';
 import type { ExportSummaryResponse } from './application/report-response.type.ts';
@@ -48,10 +41,9 @@ describe('POST /reports/exports', () => {
         ? {}
         : { override: (builder) => builder.overrideProvider(ReportExporter).useValue(exporter) },
     );
-    const issuer = app.get(TokenIssuer);
     tokens = new Map<Role, string>([
-      ['pricing_manager', (await issuer.issue({ id: '7', role: 'pricing_manager' })).token],
-      ['data_analyst', (await issuer.issue({ id: '8', role: 'data_analyst' })).token],
+      ['pricing_manager', await issueTestToken(app, { id: '7', role: 'pricing_manager' })],
+      ['data_analyst', await issueTestToken(app, { id: '8', role: 'data_analyst' })],
     ]);
     // The daily statistics close every day before the refresh.
     await request(server())

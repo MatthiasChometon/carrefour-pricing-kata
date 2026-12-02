@@ -1,7 +1,7 @@
-import type { Discount } from '../domain/discount.type.ts';
-import type { CreateBuyXGetYRuleDto } from './dto/create-buy-x-get-y-rule.dto.ts';
-import type { CreateFixedAmountRuleDto } from './dto/create-fixed-amount-rule.dto.ts';
-import type { CreatePercentageRuleDto } from './dto/create-percentage-rule.dto.ts';
+import type { Discount } from '../domain/discount/discount.type.ts';
+import type { CreateBuyXGetYRuleDto } from './dto/create/create-buy-x-get-y-rule.dto.ts';
+import type { CreateFixedAmountRuleDto } from './dto/create/create-fixed-amount-rule.dto.ts';
+import type { CreatePercentageRuleDto } from './dto/create/create-percentage-rule.dto.ts';
 
 /** The discount fields of any create or update variant that names a `kind`. */
 type DiscountFields =

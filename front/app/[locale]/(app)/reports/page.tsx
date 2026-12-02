@@ -1,11 +1,11 @@
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
-import { getSession } from '@/auth/session';
+import { getSession } from '@/auth/session/session';
 import { loadSegments } from '@/catalog/catalog-data';
-import { canRefreshReports } from '@/report/can-refresh-reports';
-import { refreshReports } from '@/report/refresh-reports.action';
+import { canRefreshReports } from '@/report/refresh/can-refresh-reports';
+import { refreshReports } from '@/report/refresh/refresh-reports.action';
 import { loadReportDashboard } from '@/report/report-data';
-import { parseReportParams } from '@/report/report-params';
+import { parseReportParams } from '@/report/filters/report-params';
 import { ReportsView } from '@/report/reports-view';
 import { toParisDay } from '@/shared/format/paris-time';
 

@@ -1,8 +1,8 @@
 import * as Sentry from '@sentry/nestjs';
 import { join } from 'node:path';
-import { loadConfig } from './shared/infrastructure/config/load-config.ts';
-import { loadEnvFileIfPresent } from './shared/infrastructure/config/load-env-file.ts';
-import { buildSentryOptions } from './shared/infrastructure/observability/sentry-options.ts';
+import { loadConfig } from './shared/infrastructure/config/loading/load-config.ts';
+import { loadEnvFileIfPresent } from './shared/infrastructure/config/loading/load-env-file.ts';
+import { buildSentryOptions } from './shared/infrastructure/observability/sentry/sentry-options.ts';
 
 /**
  * Starts Sentry before the app is loaded. ESM links every static import before running any code,

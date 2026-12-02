@@ -1,18 +1,18 @@
 import type { Pool, PoolClient } from 'pg';
 import { inAuditedTransaction } from '../../shared/infrastructure/database/in-audited-transaction.ts';
-import type { PricingRuleDefinition } from '../domain/pricing-rule-definition.type.ts';
-import type { PricingRulePage } from '../domain/pricing-rule-page.type.ts';
-import type { PricingRuleQuery } from '../domain/pricing-rule-query.type.ts';
+import type { PricingRuleDefinition } from '../domain/rule/pricing-rule-definition.type.ts';
+import type { PricingRulePage } from '../domain/listing/pricing-rule-page.type.ts';
+import type { PricingRuleQuery } from '../domain/listing/pricing-rule-query.type.ts';
 import { PricingRuleRepository } from '../domain/pricing-rule-repository.ts';
-import type { PricingRule } from '../domain/pricing-rule.type.ts';
-import type { StatusChange } from '../domain/status-change.type.ts';
-import type { TimeWindow } from '../domain/time-window.type.ts';
+import type { PricingRule } from '../domain/rule/pricing-rule.type.ts';
+import type { StatusChange } from '../domain/status/status-change.type.ts';
+import type { TimeWindow } from '../domain/scope/time-window.type.ts';
 import { toListFilters } from './list-filters.ts';
 import { SORT_COLUMNS, SORT_DIRECTIONS } from './pricing-rule-sort-columns.constants.ts';
-import { PRICING_RULE_COLUMNS } from './pricing-rule-columns.constants.ts';
-import type { PricingRuleRow } from './pricing-rule-row.type.ts';
-import { DEFINITION_COLUMNS, toDefinitionValues } from './to-definition-values.ts';
-import { toPricingRule } from './to-pricing-rule.ts';
+import { PRICING_RULE_COLUMNS } from './row-mapping/pricing-rule-columns.constants.ts';
+import type { PricingRuleRow } from './row-mapping/pricing-rule-row.type.ts';
+import { DEFINITION_COLUMNS, toDefinitionValues } from './row-mapping/to-definition-values.ts';
+import { toPricingRule } from './row-mapping/to-pricing-rule.ts';
 
 type Queryable = Pool | PoolClient;
 

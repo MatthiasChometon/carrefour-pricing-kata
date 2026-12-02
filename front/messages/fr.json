@@ -241,6 +241,7 @@
       "validUntilHint": "Exclue. Laissez vide pour une règle sans fin.",
       "windows": "Créneaux horaires",
       "windowsHint": "Aucun : la règle s’applique à tout moment de sa validité.",
+      "windowsHintSome": "La règle ne s’applique que pendant ces créneaux, chaque semaine.",
       "addWindow": "Ajouter un créneau",
       "removeWindow": "Retirer le créneau {index}",
       "window": "Créneau {index}",

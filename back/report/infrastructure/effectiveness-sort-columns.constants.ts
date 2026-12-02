@@ -1,4 +1,4 @@
-import type { EffectivenessSort, SortOrder } from '../domain/effectiveness-sort.ts';
+import type { EffectivenessSort, SortOrder } from '../domain/effectiveness/effectiveness-sort.ts';
 
 /** The only SQL ever spliced into the ORDER BY: fixed strings, picked by a validated key. */
 export const SORT_COLUMNS: Readonly<Record<EffectivenessSort, string>> = {

@@ -1,16 +1,16 @@
 import type { Type } from '@nestjs/common';
 import { getSchemaPath } from '@nestjs/swagger';
 import type { DiscriminatedSchema } from './discriminated-schema.type.ts';
-import { BuyXGetYRuleResponseDto } from '../dto/buy-x-get-y-rule-response.dto.ts';
-import { CreateBuyXGetYRuleDto } from '../dto/create-buy-x-get-y-rule.dto.ts';
-import { CreateFixedAmountRuleDto } from '../dto/create-fixed-amount-rule.dto.ts';
-import { CreatePercentageRuleDto } from '../dto/create-percentage-rule.dto.ts';
-import { FixedAmountRuleResponseDto } from '../dto/fixed-amount-rule-response.dto.ts';
-import { PercentageRuleResponseDto } from '../dto/percentage-rule-response.dto.ts';
-import { UpdateBuyXGetYRuleDto } from '../dto/update-buy-x-get-y-rule.dto.ts';
-import { UpdateFixedAmountRuleDto } from '../dto/update-fixed-amount-rule.dto.ts';
-import { UpdatePercentageRuleDto } from '../dto/update-percentage-rule.dto.ts';
-import { UpdatePricingRuleBaseDto } from '../dto/update-pricing-rule-base.dto.ts';
+import { BuyXGetYRuleResponseDto } from '../dto/response/buy-x-get-y-rule-response.dto.ts';
+import { CreateBuyXGetYRuleDto } from '../dto/create/create-buy-x-get-y-rule.dto.ts';
+import { CreateFixedAmountRuleDto } from '../dto/create/create-fixed-amount-rule.dto.ts';
+import { CreatePercentageRuleDto } from '../dto/create/create-percentage-rule.dto.ts';
+import { FixedAmountRuleResponseDto } from '../dto/response/fixed-amount-rule-response.dto.ts';
+import { PercentageRuleResponseDto } from '../dto/response/percentage-rule-response.dto.ts';
+import { UpdateBuyXGetYRuleDto } from '../dto/update/update-buy-x-get-y-rule.dto.ts';
+import { UpdateFixedAmountRuleDto } from '../dto/update/update-fixed-amount-rule.dto.ts';
+import { UpdatePercentageRuleDto } from '../dto/update/update-percentage-rule.dto.ts';
+import { UpdatePricingRuleBaseDto } from '../dto/update/update-pricing-rule-base.dto.ts';
 
 type KindVariants = { percentage: Type; fixed_amount: Type; buy_x_get_y: Type };
 
