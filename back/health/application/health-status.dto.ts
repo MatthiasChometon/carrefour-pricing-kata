@@ -1,7 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
-import type { HealthStatus } from './health-status.type.ts';
+import { HEALTHY, type HealthStatus } from '../domain/health-status.type.ts';
 
 export class HealthStatusDto implements HealthStatus {
-  @ApiProperty({ enum: ['ok'] })
-  readonly status!: 'ok';
+  @ApiProperty({ enum: [HEALTHY] })
+  readonly status!: typeof HEALTHY;
 }
