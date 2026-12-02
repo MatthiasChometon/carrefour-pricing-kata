@@ -3036,10 +3036,10 @@
           "status": {
             "type": "string",
             "enum": [
-              "draft",
               "active",
               "archived"
             ],
+            "description": "A draft never applied to a sale, so it is never reported.",
             "example": "active"
           },
           "segmentCode": {
@@ -3080,7 +3080,7 @@
           },
           "eligibleSales": {
             "type": "number",
-            "description": "Receipts of the period made while the rule was valid, to its segment when it has one.",
+            "description": "Receipts of the period made while the rule was valid, to its segment when it has one and inside one of its time windows (Europe/Paris) when it has some.",
             "example": 9647
           },
           "usageRate": {

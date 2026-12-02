@@ -1,4 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
+import { PRICING_RULE_KINDS } from '../../../pricing-rule/domain/pricing-rule-kind.ts';
+import { PRICING_RULE_STATUSES } from '../../../pricing-rule/domain/pricing-rule-status.ts';
 
 /** What one rule did over the period; money in integer cents. */
 export class RuleEffectivenessDto {
@@ -8,10 +10,14 @@ export class RuleEffectivenessDto {
   @ApiProperty({ example: 'Café : -10 % pour tous' })
   readonly name!: string;
 
-  @ApiProperty({ enum: ['percentage', 'fixed_amount', 'buy_x_get_y'], example: 'percentage' })
+  @ApiProperty({ enum: PRICING_RULE_KINDS, example: 'percentage' })
   readonly kind!: string;
 
-  @ApiProperty({ enum: ['draft', 'active', 'archived'], example: 'active' })
+  @ApiProperty({
+    enum: PRICING_RULE_STATUSES.filter((status) => status !== 'draft'),
+    description: 'A draft never applied to a sale, so it is never reported.',
+    example: 'active',
+  })
   readonly status!: string;
 
   @ApiProperty({ type: String, nullable: true, example: null })
@@ -47,7 +53,8 @@ export class RuleEffectivenessDto {
 
   @ApiProperty({
     description:
-      'Receipts of the period made while the rule was valid, to its segment when it has one.',
+      'Receipts of the period made while the rule was valid, to its segment when it has one ' +
+      'and inside one of its time windows (Europe/Paris) when it has some.',
     example: 9647,
   })
   readonly eligibleSales!: number;
