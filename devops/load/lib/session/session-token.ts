@@ -1,4 +1,4 @@
-import type { Session } from './lifecycle.ts';
+import type { Session } from '../lifecycle.ts';
 import { trySignIn } from './sign-in.ts';
 
 const MINUTE_MS = 60_000;

@@ -1,7 +1,7 @@
 import { check, fail } from 'k6';
 
-import { post, type Response } from './api-client.ts';
-import { CAPTCHA_TOKEN, MANAGER_EMAIL, MANAGER_PASSWORD } from './settings.ts';
+import { post, type Response } from '../api-client.ts';
+import { CAPTCHA_TOKEN, MANAGER_EMAIL, MANAGER_PASSWORD } from '../settings.ts';
 
 const TOO_MANY_REQUESTS = 429;
 
