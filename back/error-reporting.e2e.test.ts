@@ -1,11 +1,11 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { issueTestToken } from './auth/testing/public.ts';
 import {
+  issueTestToken,
   TEST_CAPTCHA_TOKEN,
   UNAVAILABLE_CAPTCHA_TOKEN,
-} from './auth/testing/captcha/fake-captcha-verifier.ts';
+} from './auth/testing/public.ts';
 import { ErrorReporter } from './shared/application/ports/error-reporting/error-reporter.ts';
 import { ProbeModule } from './testing/probe/probe.module.ts';
 import { RecordingErrorReporter } from './shared/testing/recording-error-reporter.ts';
