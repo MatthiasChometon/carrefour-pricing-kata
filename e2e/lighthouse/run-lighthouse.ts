@@ -8,7 +8,7 @@ import { stackServers } from '../stack/stack-servers.ts';
 import { readStackSettings } from '../stack/stack-settings.ts';
 import { startStack } from '../stack/start-stack.ts';
 import { lhciConfig, type FormFactor, type LhciConfigInput } from './lhci-config.ts';
-import { signedInCookieHeader } from './session-cookie.ts';
+import { storedSessionCookieHeader } from './stored-session.ts';
 
 const PACKAGE_DIRECTORY = join(import.meta.dirname, '..');
 const WORK_DIRECTORY = join(PACKAGE_DIRECTORY, '.lighthouseci');
@@ -71,6 +71,7 @@ const audit = (formFactor: FormFactor, audiences: Audience[]): void => {
 /** Lighthouse CI on the production build: desktop gates the budgets, mobile only warns. */
 const main = async (): Promise<void> => {
   const settings = readStackSettings();
+  const sessionCookie = storedSessionCookieHeader();
   await prepareDatabase(settings.databaseUrl);
   const stack = await startStack(stackServers(settings));
   try {
@@ -86,7 +87,7 @@ const main = async (): Promise<void> => {
           `${settings.frontOrigin}/en/simulator`,
           `${settings.frontOrigin}/en/reports?from=2026-11-01&to=2026-11-30`,
         ],
-        extraHeaders: { Cookie: await signedInCookieHeader(settings.frontOrigin) },
+        extraHeaders: { Cookie: sessionCookie },
       },
     ];
     audit('mobile', audiences);

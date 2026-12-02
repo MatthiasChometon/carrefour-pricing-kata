@@ -79,7 +79,7 @@ The container reaches the dev Postgres through `host.docker.internal:5440`. To r
 
 ```bash
 pnpm e2e:build
-pnpm lighthouse     # sign-in as a visitor; home, rules, a rule, simulator and reports signed in; reports in e2e/lighthouse-reports/<form factor>/
+pnpm lighthouse     # after `pnpm e2e`: sign-in as a visitor; home, rules, a rule, simulator and reports with its saved session; reports in e2e/lighthouse-reports/<form factor>/
 ```
 
 Lighthouse uses Playwright's Chromium and runs every page twice: the **desktop preset gates** the budgets (errors), the default **mobile emulation** (slow 4G, 4× CPU slowdown) reports the same budgets as **warnings**, since on a shared runner the CPU slowdown multiplies the machine's own noise. Each form factor collects the visitor and signed-in pages (`--additive`), then asserts once over all of them.
