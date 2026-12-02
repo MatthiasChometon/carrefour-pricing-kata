@@ -80,6 +80,8 @@ Good Price team, head-office tool “OnePrice”: a **pricing manager** sets up 
   - [x] When LS merges (API checks `captchaToken`): the front's `CAPTCHA_ENABLED` flag is removed, the token is always sent.
 - [x] L8 — Front screens: rules list/form/archive, simulator, dashboard, four states, a11y.
 - [ ] L9 — Front tests: components, Playwright E2E, visual, axe, Lighthouse.
-- [ ] L10 — k6 + budgets, full docker compose, final security pass.
+- [x] L10 — k6 + budgets, full docker compose, final security pass.
+  - [ ] Separate database roles (API read/write, analyst read-only): left open, see `docs/security.md`.
+  - [ ] Faster uplift report (the bottleneck at ~80 journeys/s, `docs/performance.md`).
 - [ ] L11 — README, acceptance criteria linked to tests, `docs/`, debrief notes; one full run of every long test.
 - [ ] L12 — BigQuery bonus if time allows _(done: ADR 0019)_; final push to GitLab.

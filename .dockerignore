@@ -1,0 +1,17 @@
+# Build context = the repository root. Keep it small and never send a secret to the daemon.
+**/node_modules
+**/dist
+**/.next
+**/coverage
+**/*.tsbuildinfo
+**/.env
+**/.env.*
+!**/.env.example
+.git
+.github
+.vscode
+docs
+devops/load
+**/test-results
+**/playwright-report
+*.md

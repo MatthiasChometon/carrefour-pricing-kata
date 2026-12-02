@@ -1,0 +1,46 @@
+# Load-test overlay of docker-compose.yml, used by the `pnpm load:*` scripts:
+#   docker compose -f docker-compose.yml -f devops/load/compose.load.yml run --rm k6 run ...
+#
+# The API runs with RATE_LIMIT_PROFILE=load-test so that the global limit of 100 requests per minute
+# and per IP (ADR 0011) does not turn the run into a measure of the throttler: every k6 request
+# comes from one container IP. The API only accepts this profile when NODE_ENV=test, hence
+# NODE_ENV=test here (it only changes that check and the Swagger default, kept off below).
+# The login and report-refresh limits stay on; k6 signs in once, in setup(), and long runs sign in
+# again every 10 minutes. JWT_TTL is raised to one hour so a slow iteration never holds an expired
+# token; the re-sign-in keeps long runs correct whatever the TTL.
+# Turnstile is off (TURNSTILE_ENABLED=false, also only accepted outside production): k6 sends a
+# placeholder captchaToken, and sign-in measures the API rather than a round trip to Cloudflare.
+# Relative paths resolve from the repository root (the directory of the first compose file).
+services:
+  api:
+    environment:
+      NODE_ENV: test
+      RATE_LIMIT_PROFILE: load-test
+      JWT_TTL: '3600'
+      TURNSTILE_ENABLED: 'false'
+      SWAGGER_ENABLED: 'false'
+
+  k6:
+    # grafana/k6 v2.4.0, pinned by digest.
+    image: grafana/k6@sha256:3d8e5c7f1d53ec59408c2ffbd9943602a0985ffcbd4a2430ec00f3ffca89796e
+    profiles: [load]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    tmpfs:
+      - /tmp:size=16m
+    environment:
+      BASE_URL: http://api:4010
+      K6_NO_USAGE_REPORT: 'true'
+      TIME_SCALE: ${TIME_SCALE:-1}
+      RATE_SCALE: ${RATE_SCALE:-1}
+    volumes:
+      - ./devops/load:/scripts:ro
+      - ./devops/load/results:/results
+    working_dir: /scripts
+    depends_on:
+      api: { condition: service_healthy }
+    networks: [edge]
+    deploy:
+      resources:
+        limits: { cpus: '2', memory: 512m }

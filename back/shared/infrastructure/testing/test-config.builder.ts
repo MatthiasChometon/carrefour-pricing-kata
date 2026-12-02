@@ -17,6 +17,7 @@ export const buildTestConfig = (overrides: Partial<AppConfigValues> = {}): AppCo
     corsOrigins: [TEST_CORS_ORIGIN],
     logLevel: 'silent',
     swaggerEnabled: true,
+    rateLimitPerMinute: 100,
     bigQueryExport: null,
     /** Off: createTestApp swaps the verifier for a fake anyway, so no test reaches Cloudflare. */
     captcha: { enabled: false },

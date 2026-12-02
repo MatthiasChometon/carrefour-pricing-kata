@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { z } from 'zod';
 import { parseCidr } from '../../application/http/client-ip/parse-cidr.ts';
 import { LOG_LEVELS } from './log-level.type.ts';
+import { RATE_LIMIT_PROFILES } from './rate-limit-profile.constants.ts';
 import { TURNSTILE_TEST_SECRET_KEYS } from './turnstile-test-secret-keys.constants.ts';
 
 const JWT_SECRET_MIN_LENGTH = 32;
@@ -75,6 +76,8 @@ export const environmentSchema = z
     LOG_LEVEL: z.enum(LOG_LEVELS).default('info'),
     /** Defaults to on outside production, off in production. */
     SWAGGER_ENABLED: booleanFlag.optional(),
+    /** `load-test` lifts the global rate limit for k6 runs; only allowed when NODE_ENV=test. */
+    RATE_LIMIT_PROFILE: z.enum(RATE_LIMIT_PROFILES).default('standard'),
     /** The report export to BigQuery is enabled by setting both the project and the dataset. */
     BIGQUERY_PROJECT_ID: z
       .string()
@@ -117,6 +120,10 @@ export const environmentSchema = z
       emptyAsUnset,
       z.coerce.number().min(0).max(1).default(DEFAULT_TRACES_SAMPLE_RATE),
     ),
+  })
+  .refine((env) => env.RATE_LIMIT_PROFILE === 'standard' || env.NODE_ENV === 'test', {
+    path: ['RATE_LIMIT_PROFILE'],
+    error: 'must be standard unless NODE_ENV=test: the rate limit is only lifted for load runs',
   })
   .refine((env) => env.TRUSTED_PROXY_RANGES.length === 0 || env.TRUST_PROXY === 0, {
     path: ['TRUSTED_PROXY_RANGES'],

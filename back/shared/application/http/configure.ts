@@ -17,6 +17,7 @@ import {
   CORS_MAX_AGE_SECONDS,
   JSON_BODY_LIMIT,
 } from './security/http-security.constants.ts';
+import { noStore } from './security/no-store.middleware.ts';
 import { createValidationPipe } from './validation/validation.pipe.ts';
 
 /**
@@ -37,6 +38,7 @@ export const configureApp = (
   app.set('trust proxy', isTrustedProxy ?? options.trustProxy);
   app.use(clientIpMiddleware({ isCloudflarePeer, isTrustedProxy }));
   app.use(helmet());
+  app.use(noStore);
   app.enableCors({
     origin: [...options.corsOrigins],
     allowedHeaders: CORS_ALLOWED_HEADERS,

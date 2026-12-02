@@ -2,6 +2,7 @@ import { AppConfig } from './app-config.ts';
 import { CLOUDFLARE_IP_RANGES } from './cloudflare-ip-ranges.constants.ts';
 import { environmentSchema } from './environment.schema.ts';
 import { InvalidConfigError } from './invalid-config.error.ts';
+import { RATE_LIMIT_PER_MINUTE_BY_PROFILE } from './rate-limit-profile.constants.ts';
 
 export const loadConfig = (environment: NodeJS.ProcessEnv): AppConfig => {
   const parsed = environmentSchema.safeParse(environment);
@@ -27,6 +28,7 @@ export const loadConfig = (environment: NodeJS.ProcessEnv): AppConfig => {
     corsOrigins: env.CORS_ORIGINS,
     logLevel: env.LOG_LEVEL,
     swaggerEnabled: env.SWAGGER_ENABLED ?? env.NODE_ENV !== 'production',
+    rateLimitPerMinute: RATE_LIMIT_PER_MINUTE_BY_PROFILE[env.RATE_LIMIT_PROFILE],
     bigQueryExport:
       env.BIGQUERY_PROJECT_ID === undefined || env.BIGQUERY_DATASET === undefined
         ? null

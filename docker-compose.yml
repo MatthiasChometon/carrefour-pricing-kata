@@ -1,8 +1,38 @@
 name: oneprice
 
+# Local development: `docker compose up -d --wait postgres` (pnpm db:up) starts the database alone,
+# on 127.0.0.1:5440, and nothing else is needed.
+# Full stack: `docker compose up -d --build --wait` (migrate + api + web); add `--profile seed` once
+# to load the demo data set. Settings come from an untracked root .env (see .env.example).
+# Every port is published on 127.0.0.1 only; the database is reachable from the API on an internal
+# network.
+
+x-hardened: &hardened
+  read_only: true
+  tmpfs:
+    - /tmp:size=16m
+  cap_drop: [ALL]
+  security_opt: ['no-new-privileges:true']
+  logging:
+    driver: local
+    options: { max-size: 10m, max-file: '3' }
+
+# Image tags are fixed (`oneprice-api:local`, `oneprice-web:local`) and shared by every compose
+# project on the host: a second stack started with another project name (-p) reuses and rebuilds
+# the same tags. They are never pushed anywhere.
+x-api-image: &api-image
+  image: oneprice-api:local
+  build:
+    context: .
+    dockerfile: back/Dockerfile
+
+x-database-url: &database-url
+  DATABASE_URL: postgres://${POSTGRES_USER:-oneprice}:${POSTGRES_PASSWORD:-oneprice}@postgres:5432/${POSTGRES_DB:-oneprice}
+
 services:
   postgres:
-    image: postgres:17-alpine
+    # PostgreSQL 17.10 on Alpine, pinned by digest.
+    image: postgres:17-alpine@sha256:742f40ea20b9ff2ff31db5458d127452988a2164df9e17441e191f3b72252193
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-oneprice}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-oneprice}
@@ -17,6 +47,116 @@ services:
       interval: 2s
       timeout: 3s
       retries: 30
+    # `default` only carries the 127.0.0.1 port for host tools (psql, pnpm db:migrate, tests).
+    networks: [default, data]
+    restart: unless-stopped
+    security_opt: ['no-new-privileges:true']
+    deploy:
+      resources:
+        limits: { cpus: '2', memory: 1g }
+
+  migrate:
+    <<: [*hardened, *api-image]
+    command: ['node', 'dist/db/migrate.js']
+    healthcheck: { disable: true }
+    environment:
+      <<: *database-url
+    depends_on:
+      postgres: { condition: service_healthy }
+    networks: [data]
+    restart: 'no'
+    deploy:
+      resources:
+        limits: { cpus: '1', memory: 256m }
+
+  # Demo data (≈ 200,000 sale lines, demo accounts): wipes the business tables first, so it only
+  # runs when asked for with `--profile seed`.
+  seed:
+    <<: [*hardened, *api-image]
+    profiles: [seed]
+    command: ['node', 'dist/db/seed.js']
+    healthcheck: { disable: true }
+    environment:
+      <<: *database-url
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    networks: [data]
+    restart: 'no'
+    deploy:
+      resources:
+        limits: { cpus: '1', memory: 256m }
+
+  api:
+    <<: [*hardened, *api-image]
+    environment:
+      <<: *database-url
+      NODE_ENV: production
+      PORT: 4010
+      # Empty by default: the API refuses to start until .env provides a secret.
+      JWT_SECRET: ${JWT_SECRET:-}
+      JWT_TTL: ${JWT_TTL:-900}
+      CORS_ORIGINS: http://localhost:${WEB_PORT:-3000}
+      # The host can reach the API directly on 127.0.0.1, so X-Forwarded-For is not trusted.
+      TRUST_PROXY: 0
+      SWAGGER_ENABLED: ${SWAGGER_ENABLED:-false}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      # Only devops/load/compose.load.yml switches it to `load-test` (with NODE_ENV=test).
+      RATE_LIMIT_PROFILE: standard
+      # Turnstile on POST /auth/token (ADR 0015). NODE_ENV=production refuses TURNSTILE_ENABLED=false
+      # and Cloudflare's test secrets, so the API refuses to start until .env provides the real secret
+      # paired with NEXT_PUBLIC_TURNSTILE_SITE_KEY. The load overlay turns the check off instead.
+      TURNSTILE_ENABLED: 'true'
+      TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:-}
+      TURNSTILE_EXPECTED_HOSTNAMES: ${TURNSTILE_EXPECTED_HOSTNAMES:-}
+      # Optional: the API's own Sentry project, apart from the web's SENTRY_DSN.
+      SENTRY_DSN: ${API_SENTRY_DSN:-}
+    ports:
+      - '${BIND_ADDRESS:-127.0.0.1}:${API_PORT:-4010}:4010'
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      seed: { condition: service_completed_successfully, required: false }
+    networks: [data, edge]
+    restart: unless-stopped
+    stop_grace_period: 15s
+    deploy:
+      resources:
+        limits: { cpus: '2', memory: 512m }
+
+  web:
+    <<: *hardened
+    image: oneprice-web:local
+    build:
+      context: .
+      dockerfile: front/Dockerfile
+      args:
+        # Public values, inlined in the client bundle at build time.
+        NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${NEXT_PUBLIC_TURNSTILE_SITE_KEY:-}
+        NEXT_PUBLIC_SENTRY_DSN: ${NEXT_PUBLIC_SENTRY_DSN:-}
+    tmpfs:
+      - /tmp:size=16m
+      - /app/front/.next/cache:size=64m,uid=1000,gid=1000
+    environment:
+      API_BASE_URL: http://api:4010
+      JWT_SECRET: ${JWT_SECRET:-}
+      TRUSTED_PROXY_HOPS: 0
+      NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${NEXT_PUBLIC_TURNSTILE_SITE_KEY:-}
+      NEXT_PUBLIC_SENTRY_DSN: ${NEXT_PUBLIC_SENTRY_DSN:-}
+      SENTRY_DSN: ${SENTRY_DSN:-}
+    ports:
+      - '${BIND_ADDRESS:-127.0.0.1}:${WEB_PORT:-3000}:3000'
+    depends_on:
+      api: { condition: service_healthy }
+    networks: [edge]
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits: { cpus: '1', memory: 512m }
+
+networks:
+  # Database traffic only: no route outside the host.
+  data:
+    internal: true
+  edge: {}
 
 volumes:
   postgres-data:
