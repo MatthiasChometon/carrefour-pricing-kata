@@ -13,6 +13,23 @@ reporting, built for the _Carrefour BackEnd JavaScript SQL Kata_.
 
 ## Quick start
 
+The whole app (database with demo data, API, web) in one command, with Docker only: no `.env`, no
+Cloudflare account.
+
+```sh
+docker compose -f docker-compose.yml -f docker-compose.demo.yml --profile seed up -d --build --wait
+# or: pnpm demo:up   ·   stop with: pnpm demo:down
+```
+
+Then open <http://localhost:3000> and sign in with a [demo user](#demo-users). The demo overlay
+([`docker-compose.demo.yml`](docker-compose.demo.yml)) runs the API with `NODE_ENV=test` and
+`TURNSTILE_ENABLED=false`, and builds the web image with Cloudflare's always-pass test site key and
+`NEXT_PUBLIC_ALLOW_TURNSTILE_TEST_KEYS=true`, the only switch that lets a production build accept a
+test key. It also uses a public demo signing key. Never deploy it: the production-like stack is
+[Full stack in containers](#full-stack-in-containers), with real Turnstile keys.
+
+### Development
+
 ```sh
 cp .env.example .env            # Docker Compose (PostgreSQL)
 cp back/.env.example back/.env  # API settings, JWT_SECRET left empty on purpose
@@ -180,6 +197,9 @@ Set in `back/.env` ([ADR 0015](docs/adr/0015-sentry-turnstile-cloudflare.md)); `
 | `SENTRY_TRACES_SAMPLE_RATE`             | `0.1`                                | Share of requests traced, 0 to 1                                                                                |
 
 ## Full stack in containers
+
+The production-like stack: same images and checks as a deployment, real Turnstile keys required.
+Without a Cloudflare account, use the [demo overlay](#quick-start) instead.
 
 `docker-compose.yml` runs PostgreSQL, a one-shot migration, an optional demo seed, the API and the
 web app ([ADR 0018](docs/adr/0018-container-images-and-load-test-profile.md)). Every port is

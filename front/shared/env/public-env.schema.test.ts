@@ -40,6 +40,29 @@ describe('parsePublicEnv', () => {
     },
   );
 
+  it('accepts the always-pass test key in a production build made for the local demo', () => {
+    expect(
+      parsePublicEnv({
+        NODE_ENV: 'production',
+        NEXT_PUBLIC_TURNSTILE_SITE_KEY: TURNSTILE_ALWAYS_PASSES_SITE_KEY,
+        NEXT_PUBLIC_ALLOW_TURNSTILE_TEST_KEYS: 'true',
+      }),
+    ).toEqual({ NEXT_PUBLIC_TURNSTILE_SITE_KEY: TURNSTILE_ALWAYS_PASSES_SITE_KEY });
+  });
+
+  it.each(['false', '1', 'TRUE', ''])(
+    'still refuses a test key in production when the demo switch is %o',
+    (allow) => {
+      expect(() =>
+        parsePublicEnv({
+          NODE_ENV: 'production',
+          NEXT_PUBLIC_TURNSTILE_SITE_KEY: TURNSTILE_ALWAYS_PASSES_SITE_KEY,
+          NEXT_PUBLIC_ALLOW_TURNSTILE_TEST_KEYS: allow,
+        }),
+      ).toThrow(/NEXT_PUBLIC_TURNSTILE_SITE_KEY/);
+    },
+  );
+
   it('accepts a test key while `next build` runs', () => {
     expect(
       parsePublicEnv({ NODE_ENV: 'production', NEXT_PHASE: 'phase-production-build' }),

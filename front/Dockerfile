@@ -20,7 +20,9 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
 COPY front/ front/
 ARG NEXT_PUBLIC_TURNSTILE_SITE_KEY=""
 ARG NEXT_PUBLIC_SENTRY_DSN=""
-ENV NEXT_PUBLIC_TURNSTILE_SITE_KEY=${NEXT_PUBLIC_TURNSTILE_SITE_KEY} \
+# `true` only for the local demo image (docker-compose.demo.yml): accepts Cloudflare's test keys.
+ARG NEXT_PUBLIC_ALLOW_TURNSTILE_TEST_KEYS=""
+ENV NEXT_PUBLIC_TURNSTILE_SITE_KEY=${NEXT_PUBLIC_TURNSTILE_SITE_KEY}     NEXT_PUBLIC_ALLOW_TURNSTILE_TEST_KEYS=${NEXT_PUBLIC_ALLOW_TURNSTILE_TEST_KEYS} \
     NEXT_PUBLIC_SENTRY_DSN=${NEXT_PUBLIC_SENTRY_DSN} \
     NEXT_STANDALONE=true
 RUN pnpm --filter @oneprice/front build
