@@ -11,7 +11,12 @@
   "[yaml]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
   "[markdown]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
   "eslint.useFlatConfig": true,
-  "eslint.workingDirectories": [{ "pattern": "./back" }],
+  "eslint.workingDirectories": [
+    { "pattern": "./back" },
+    { "pattern": "./front" },
+    { "pattern": "./e2e" },
+    { "pattern": "./devops/load" }
+  ],
   "eslint.validate": ["typescript", "typescriptreact", "json", "jsonc"],
   "prettier.requireConfig": true,
   "files.eol": "\n"
