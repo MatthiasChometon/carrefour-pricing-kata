@@ -29,6 +29,6 @@ MSYS_NO_PATHCONV=1 docker run --rm --init --ipc=host \
   --env CI=1 \
   --env E2E_DATABASE_URL="${DATABASE_URL}" \
   "${IMAGE}" \
-  bash -c 'corepack enable && pnpm install --frozen-lockfile && pnpm e2e:build \
+  bash -c 'npm install --global --silent pnpm@11.9.0 && pnpm install --frozen-lockfile && pnpm e2e:build \
     && pnpm --filter @oneprice/e2e exec playwright test --project=chromium --project=visual "$@"' \
   bash "$@"
