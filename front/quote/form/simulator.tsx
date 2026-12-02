@@ -4,7 +4,7 @@ import { useFormatter, useTranslations } from 'next-intl';
 import type { CustomerSegment } from '@/shared/catalog/catalog.type';
 import { centsToEuros, EUROS_FORMAT } from '@/shared/format/money';
 import { Button } from '@/shared/ui/button';
-import { EmptyState } from '@/shared/ui/empty-state';
+import { EmptyState } from '@/shared/ui/state/empty-state';
 import { QuoteResult } from '../result/quote-result';
 import { QuoteResultSkeleton } from '../result/quote-result-skeleton';
 import { BasketFieldset } from './basket/basket-fieldset';

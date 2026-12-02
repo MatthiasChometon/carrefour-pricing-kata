@@ -8,7 +8,7 @@ import { RuleForm } from '@/pricing-rule/form/rule-form';
 import { RuleFormLayout } from '@/pricing-rule/form/rule-form-layout';
 import { EMPTY_RULE_FORM } from '@/pricing-rule/form/values/empty-rule-form';
 import { saveRule } from '@/pricing-rule/form/saving/save-rule.action';
-import { ErrorState } from '@/shared/ui/error-state';
+import { ErrorState } from '@/shared/ui/state/error-state';
 
 export const generateMetadata = async (): Promise<Metadata> => ({
   title: (await getTranslations('Rules.form'))('createTitle'),

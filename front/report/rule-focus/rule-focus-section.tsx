@@ -1,5 +1,5 @@
 import { useTranslations } from 'next-intl';
-import { ErrorState } from '@/shared/ui/error-state';
+import { ErrorState } from '@/shared/ui/state/error-state';
 import type { RuleFocus } from '../report-dashboard.type';
 import { RuleTrend } from './rule-trend';
 import { RuleUpliftSummary } from './rule-uplift-summary';

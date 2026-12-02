@@ -1,6 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 import { Skeleton } from '@/shared/ui/skeleton';
-import { PageMain } from '@/shared/ui/page-main';
+import { PageMain } from '@/shared/ui/page/page-main';
 
 /** Placeholder with the page's footprint, so nothing jumps when the content arrives. */
 const Loading = async (): Promise<React.JSX.Element> => {

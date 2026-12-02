@@ -1,7 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 import { Link } from '@/shared/i18n/navigation';
 import { Button } from '@/shared/ui/button';
-import { PageMain } from '@/shared/ui/page-main';
+import { PageMain } from '@/shared/ui/page/page-main';
 
 const NotFound = async (): Promise<React.JSX.Element> => {
   const t = await getTranslations('Errors');

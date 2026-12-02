@@ -9,7 +9,7 @@ import { reportQuery, type ReportParams } from './filters/report-params';
 import { RuleFocusSection } from './rule-focus/rule-focus-section';
 import { TopFlopSection } from './top-flop/top-flop-section';
 import { useReportFormat } from './format/use-report-format';
-import { PageMain } from '@/shared/ui/page-main';
+import { PageMain } from '@/shared/ui/page/page-main';
 
 type Props = {
   dashboard: ReportDashboard;

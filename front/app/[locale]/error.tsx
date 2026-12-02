@@ -4,7 +4,7 @@ import * as Sentry from '@sentry/nextjs';
 import { useTranslations } from 'next-intl';
 import { useEffect } from 'react';
 import { Button } from '@/shared/ui/button';
-import { PageMain } from '@/shared/ui/page-main';
+import { PageMain } from '@/shared/ui/page/page-main';
 
 /** A page that failed to render: a way to retry and a reference for support, never the stack. */
 const ErrorBoundary = ({

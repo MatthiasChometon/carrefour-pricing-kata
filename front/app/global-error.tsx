@@ -4,7 +4,7 @@ import * as Sentry from '@sentry/nextjs';
 import { useEffect } from 'react';
 import './globals.css';
 import { GLOBAL_ERROR_MESSAGES } from '@/shared/i18n/messages/global-error-messages';
-import { PageMain } from '@/shared/ui/page-main';
+import { PageMain } from '@/shared/ui/page/page-main';
 
 const { en, fr } = GLOBAL_ERROR_MESSAGES;
 

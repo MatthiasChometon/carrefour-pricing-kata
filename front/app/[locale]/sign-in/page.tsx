@@ -6,7 +6,7 @@ import { signIn } from '@/auth/sign-in/request/sign-in.action';
 import { SignInForm } from '@/auth/sign-in/sign-in-form';
 import { publicEnv } from '@/shared/env/public-env/public-env';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card';
-import { PageMain } from '@/shared/ui/page-main';
+import { PageMain } from '@/shared/ui/page/page-main';
 
 export const generateMetadata = async (): Promise<Metadata> => {
   const t = await getTranslations('SignIn');

@@ -12,7 +12,7 @@ import {
   TableRow,
 } from '@/shared/ui/table';
 import { FocusRuleLink } from './focus-rule-link';
-import { NoValue } from '@/shared/ui/no-value';
+import { NoValue } from '@/shared/ui/state/no-value';
 import type { ReportParams } from '../filters/report-params';
 import { ReportSortHeader } from './report-sort-header';
 import type { RuleEffectiveness } from '../report.type';

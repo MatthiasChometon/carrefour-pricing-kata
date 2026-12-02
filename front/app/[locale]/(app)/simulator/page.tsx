@@ -4,8 +4,8 @@ import { loadSegments } from '@/shared/catalog/catalog-data';
 import { simulateQuote } from '@/quote/form/submission/simulate-quote.action';
 import { Simulator } from '@/quote/form/simulator';
 import { toParisWallTime } from '@/shared/format/paris-time';
-import { ErrorState } from '@/shared/ui/error-state';
-import { PageMain } from '@/shared/ui/page-main';
+import { ErrorState } from '@/shared/ui/state/error-state';
+import { PageMain } from '@/shared/ui/page/page-main';
 
 export const generateMetadata = async (): Promise<Metadata> => ({
   title: (await getTranslations('Simulator'))('title'),

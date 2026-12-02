@@ -4,7 +4,7 @@ import { getSession } from '@/shared/session/session';
 import { RoleBadge } from '@/shell/role-badge';
 import { SectionLinks } from '@/shell/navigation/section-links';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card';
-import { PageMain } from '@/shared/ui/page-main';
+import { PageMain } from '@/shared/ui/page/page-main';
 
 /** Who is signed in, read from the session cookies on the server. */
 const HomePage = async ({ params }: PageProps<'/[locale]'>): Promise<React.JSX.Element> => {

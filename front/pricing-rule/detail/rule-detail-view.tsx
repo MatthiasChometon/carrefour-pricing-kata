@@ -9,7 +9,7 @@ import { RuleTargetText } from '../display/rule-target-text';
 import { TimeWindowsTable } from '../display/time-windows-table';
 import type { PricingRule } from '../data/pricing-rule.type';
 import { RuleStatusPanel } from '../status/rule-status-panel';
-import { PageMain } from '@/shared/ui/page-main';
+import { PageMain } from '@/shared/ui/page/page-main';
 
 const DATE_TIME = { dateStyle: 'full', timeStyle: 'short' } as const;
 

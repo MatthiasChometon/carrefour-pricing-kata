@@ -1,6 +1,6 @@
 import { useTranslations } from 'next-intl';
 import { Skeleton } from '@/shared/ui/skeleton';
-import { PageMain } from '@/shared/ui/page-main';
+import { PageMain } from '@/shared/ui/page/page-main';
 
 /** The dashboard while it loads, block for block at the size of what replaces it. */
 export const ReportsSkeleton = (): React.JSX.Element => {

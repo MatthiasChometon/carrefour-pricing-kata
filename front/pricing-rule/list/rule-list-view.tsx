@@ -3,15 +3,15 @@ import { useTranslations } from 'next-intl';
 import { Link } from '@/shared/i18n/navigation';
 import type { ApiResult } from '@/shared/api/api-result';
 import { buttonVariants } from '@/shared/ui/button';
-import { EmptyState } from '@/shared/ui/empty-state';
-import { ErrorState } from '@/shared/ui/error-state';
+import { EmptyState } from '@/shared/ui/state/empty-state';
+import { ErrorState } from '@/shared/ui/state/error-state';
 import { Pagination } from '@/shared/ui/pagination';
 import type { RuleCatalog } from '../display/rule-catalog.type';
 import type { PricingRulePage } from '../data/pricing-rule.type';
 import { RuleFilters } from './rule-filters';
 import { ruleListQuery, type RuleListParams } from './rule-list-params';
 import { RuleTable } from './rule-table';
-import { PageMain } from '@/shared/ui/page-main';
+import { PageMain } from '@/shared/ui/page/page-main';
 
 type Props = {
   result: ApiResult<PricingRulePage>;

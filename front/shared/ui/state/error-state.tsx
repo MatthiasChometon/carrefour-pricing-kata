@@ -3,7 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { useTransition } from 'react';
 import { useRouter } from '@/shared/i18n/navigation';
-import { Button } from './button';
+import { Button } from '../button';
 
 /**
  * A block whose data could not be loaded: what failed, a support reference, and a retry that
