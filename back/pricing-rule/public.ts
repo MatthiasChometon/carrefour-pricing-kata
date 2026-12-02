@@ -2,6 +2,6 @@
  * The public entry point of the pricing-rule slice: the only file another slice may import from it
  * (enforced by ESLint).
  */
-export { PRICING_RULE_KINDS, type PricingRuleKind } from './domain/rule/pricing-rule-kind.ts';
+export { PRICING_RULE_KINDS, type PricingRuleKind } from './domain/discount/pricing-rule-kind.ts';
 export { PRICING_RULE_STATUSES } from './domain/status/pricing-rule-status.ts';
 export { ruleInForceAt } from './infrastructure/rule-in-force-at.ts';

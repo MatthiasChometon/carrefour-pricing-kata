@@ -1,186 +1,89 @@
 import { describe, expect, it } from 'vitest';
-import { buildDefinitionInput, buildPricingRule } from '../../testing/pricing-rule.builder.ts';
+import {
+  buildDefinitionInput,
+  buildPricingRule,
+  buildSnapshot,
+} from '../../testing/pricing-rule.builder.ts';
 import { TEST_NOW } from '../../testing/test-clock.ts';
-import { ArchivedRuleImmutableError } from '../status/archived-rule-immutable.error.ts';
-import { InvalidPricingRuleError } from './invalid-pricing-rule.error.ts';
-import type { PricingRuleDefinitionInput } from './pricing-rule-definition.type.ts';
+import { PricingRuleExpiredError } from '../editing/pricing-rule-expired.error.ts';
 import { PricingRuleFrozenError } from '../editing/pricing-rule-frozen.error.ts';
 import type { PricingRulePatch } from '../editing/pricing-rule-patch.type.ts';
-import type { PricingRuleViolation } from './pricing-rule-violation.constants.ts';
-import { definePricingRule, patchPricingRule } from './pricing-rule.ts';
 import { StaleVersionError } from '../editing/stale-version.error.ts';
-import type { TimeWindow } from '../scope/time-window.type.ts';
+import { PricingRuleNotDeletableError } from '../pricing-rule-not-deletable.error.ts';
+import { ArchivedRuleImmutableError } from '../status/archived-rule-immutable.error.ts';
+import { InvalidStatusTransitionError } from '../status/invalid-status-transition.error.ts';
+import { PricingRule } from './pricing-rule.ts';
+import type { PricingRuleSnapshot } from './pricing-rule-snapshot.type.ts';
+import { InvalidPricingRuleError } from './violations/invalid-pricing-rule.error.ts';
 
-const violationOf = (input: PricingRuleDefinitionInput): PricingRuleViolation | undefined => {
-  try {
-    definePricingRule(input);
-    return undefined;
-  } catch (error) {
-    if (error instanceof InvalidPricingRuleError) {
-      return error.code;
-    }
-    throw error;
-  }
+/** Applies the patch at TEST_NOW and returns what the repository would store. */
+const patched = (rule: PricingRule, patch: PricingRulePatch): PricingRuleSnapshot => {
+  rule.patch(patch, TEST_NOW);
+  return rule.toSnapshot();
 };
 
-const slot = (isoWeekday: number, startsAt: string, endsAt: string): TimeWindow => ({
-  isoWeekday,
-  startsAt,
-  endsAt,
-});
+describe('PricingRule.create', () => {
+  it('starts a draft at version 1, with the business defaults for what was left out', () => {
+    const { priority, stackable, windows, ...input } = buildDefinitionInput();
 
-describe('definePricingRule', () => {
-  it('keeps a valid definition, trimming the texts and resolving the target', () => {
-    const definition = definePricingRule(
-      buildDefinitionInput({ name: '  Coffee -10 %  ', description: '  Loyalty week ' }),
-    );
+    const rule = PricingRule.create(7, input, TEST_NOW);
 
-    expect(definition).toMatchObject({
-      name: 'Coffee -10 %',
-      description: 'Loyalty week',
-      target: { type: 'product', productId: 1 },
+    expect(rule.toSnapshot()).toMatchObject({
+      id: 7,
+      status: 'draft',
+      version: 1,
+      priority: 0,
+      stackable: false,
+      windows: [],
+      createdAt: TEST_NOW,
+      updatedAt: TEST_NOW,
     });
+    expect([priority, stackable, windows]).toEqual([10, false, []]);
   });
 
-  it('treats a blank description as no description', () => {
-    const definition = definePricingRule(buildDefinitionInput({ description: '   ' }));
+  it('records that it was created, with its kind', () => {
+    const rule = PricingRule.create(7, buildDefinitionInput(), TEST_NOW);
 
-    expect(definition.description).toBeUndefined();
-  });
+    const events = rule.pullEvents();
 
-  it('sorts the time windows by weekday then start', () => {
-    const definition = definePricingRule(
-      buildDefinitionInput({
-        windows: [slot(6, '17:00', '19:00'), slot(1, '17:00', '19:00'), slot(1, '08:00', '10:00')],
-      }),
-    );
-
-    expect(definition.windows).toEqual([
-      slot(1, '08:00', '10:00'),
-      slot(1, '17:00', '19:00'),
-      slot(6, '17:00', '19:00'),
+    expect(events).toEqual([
+      { type: 'PricingRuleCreated', ruleId: 7, occurredAt: TEST_NOW, kind: 'percentage' },
     ]);
   });
 
-  it.each<[string, Partial<PricingRuleDefinitionInput>]>([
-    ['a 100 % discount', { discount: { kind: 'percentage', percentageOff: 100 } }],
-    ['a 0.01 % discount', { discount: { kind: 'percentage', percentageOff: 0.01 } }],
-    ['a percentage with 2 decimals', { discount: { kind: 'percentage', percentageOff: 0.29 } }],
-    ['a 1 cent discount', { discount: { kind: 'fixed_amount', amountOffCents: 1 } }],
-    ['a buy 1 get 1', { discount: { kind: 'buy_x_get_y', buyQuantity: 1, getQuantity: 1 } }],
-    ['a category target', { target: { productId: undefined, categoryId: 3 } }],
-    ['an open-ended period', { validUntil: undefined }],
-    ['the lowest priority', { priority: 0 }],
-    ['the highest priority', { priority: 1000 }],
-    ['a whole day window', { windows: [slot(7, '00:00', '24:00')] }],
-    ['back-to-back windows', { windows: [slot(5, '17:00', '19:00'), slot(5, '19:00', '21:00')] }],
-    ['one slot on two days', { windows: [slot(1, '17:00', '19:00'), slot(2, '17:00', '19:00')] }],
-    ['a 120 character name', { name: 'é'.repeat(120) }],
-  ])('accepts %s', (_case, overrides) => {
-    expect(violationOf(buildDefinitionInput(overrides))).toBeUndefined();
-  });
+  it('refuses a definition that breaks a rule, recording nothing', () => {
+    const attempt = (): PricingRule =>
+      PricingRule.create(7, buildDefinitionInput({ priority: 5000 }), TEST_NOW);
 
-  it.each<[string, Partial<PricingRuleDefinitionInput>, PricingRuleViolation]>([
-    ['a blank name', { name: '  ' }, 'name_blank'],
-    ['a 121 character name', { name: 'é'.repeat(121) }, 'name_too_long'],
-    ['a 1001 character description', { description: 'x'.repeat(1001) }, 'description_too_long'],
-    [
-      'a 0 % discount',
-      { discount: { kind: 'percentage', percentageOff: 0 } },
-      'percentage_out_of_range',
-    ],
-    [
-      'a negative percentage',
-      { discount: { kind: 'percentage', percentageOff: -5 } },
-      'percentage_out_of_range',
-    ],
-    [
-      'a 100.01 % discount',
-      { discount: { kind: 'percentage', percentageOff: 100.01 } },
-      'percentage_out_of_range',
-    ],
-    [
-      'a percentage with 3 decimals',
-      { discount: { kind: 'percentage', percentageOff: 12.345 } },
-      'percentage_too_precise',
-    ],
-    [
-      'a 0 cent discount',
-      { discount: { kind: 'fixed_amount', amountOffCents: 0 } },
-      'amount_not_positive',
-    ],
-    [
-      'a fraction of a cent',
-      { discount: { kind: 'fixed_amount', amountOffCents: 1.5 } },
-      'amount_not_positive',
-    ],
-    [
-      'buy 0',
-      { discount: { kind: 'buy_x_get_y', buyQuantity: 0, getQuantity: 1 } },
-      'quantity_below_one',
-    ],
-    [
-      'get 0',
-      { discount: { kind: 'buy_x_get_y', buyQuantity: 2, getQuantity: 0 } },
-      'quantity_below_one',
-    ],
-    [
-      'a fractional quantity',
-      { discount: { kind: 'buy_x_get_y', buyQuantity: 1.5, getQuantity: 1 } },
-      'quantity_below_one',
-    ],
-    ['a product and a category', { target: { productId: 1, categoryId: 3 } }, 'single_target'],
-    ['no target', { target: { productId: undefined, categoryId: undefined } }, 'single_target'],
-    [
-      'an end before the start',
-      { validFrom: new Date('2026-10-02T00:00:00Z'), validUntil: new Date('2026-10-01T00:00:00Z') },
-      'period_reversed',
-    ],
-    [
-      'an empty period',
-      { validFrom: new Date('2026-10-01T00:00:00Z'), validUntil: new Date('2026-10-01T00:00:00Z') },
-      'period_reversed',
-    ],
-    ['a negative priority', { priority: -1 }, 'priority_out_of_range'],
-    ['a priority above 1000', { priority: 1001 }, 'priority_out_of_range'],
-    ['a fractional priority', { priority: 1.5 }, 'priority_out_of_range'],
-    ['weekday 0', { windows: [slot(0, '10:00', '11:00')] }, 'window_weekday_invalid'],
-    ['weekday 8', { windows: [slot(8, '10:00', '11:00')] }, 'window_weekday_invalid'],
-    ['a malformed time', { windows: [slot(1, '9:00', '11:00')] }, 'window_time_invalid'],
-    ['a time past midnight', { windows: [slot(1, '23:00', '24:30')] }, 'window_time_invalid'],
-    ['a window ending when it starts', { windows: [slot(1, '10:00', '10:00')] }, 'window_reversed'],
-    ['a window crossing midnight', { windows: [slot(1, '22:00', '02:00')] }, 'window_reversed'],
-    [
-      'overlapping windows',
-      { windows: [slot(3, '17:00', '19:00'), slot(3, '18:30', '20:00')] },
-      'windows_overlap',
-    ],
-    [
-      'a window inside another',
-      { windows: [slot(3, '08:00', '20:00'), slot(3, '12:00', '13:00')] },
-      'windows_overlap',
-    ],
-    [
-      'the same window twice',
-      { windows: [slot(3, '08:00', '09:00'), slot(3, '08:00', '09:00')] },
-      'windows_overlap',
-    ],
-  ])('rejects %s', (_case, overrides, violation) => {
-    expect(violationOf(buildDefinitionInput(overrides))).toBe(violation);
+    expect(attempt).toThrow(new InvalidPricingRuleError('priority_out_of_range'));
   });
 });
 
-describe('patchPricingRule', () => {
+describe('PricingRule.reconstitute', () => {
+  it('gives back the stored state unchanged through toSnapshot', () => {
+    const stored = buildSnapshot({
+      status: 'active',
+      version: 4,
+      activatedAt: new Date('2026-10-01T08:00:00Z'),
+      discount: { kind: 'buy_x_get_y', buyQuantity: 2, getQuantity: 1 },
+      target: { type: 'category', categoryId: 3 },
+      windows: [{ isoWeekday: 6, startsAt: '18:00', endsAt: '20:00' }],
+    });
+
+    const rule = PricingRule.reconstitute(stored);
+
+    expect(rule.toSnapshot()).toEqual(stored);
+    expect(rule.pullEvents()).toEqual([]);
+  });
+});
+
+describe('PricingRule.patch', () => {
   it('changes the given fields and keeps the others', () => {
     const rule = buildPricingRule({ segmentCode: 'loyalty', priority: 10 });
 
-    const definition = patchPricingRule(
-      rule,
-      { version: 1, name: 'Coffee -15 %', priority: 50 },
-      TEST_NOW,
-    );
+    const snapshot = patched(rule, { version: 1, name: 'Coffee -15 %', priority: 50 });
 
-    expect(definition).toMatchObject({
+    expect(snapshot).toMatchObject({
       name: 'Coffee -15 %',
       priority: 50,
       segmentCode: 'loyalty',
@@ -190,46 +93,34 @@ describe('patchPricingRule', () => {
   it('clears a nullable field given as undefined', () => {
     const rule = buildPricingRule({ segmentCode: 'loyalty', validUntil: new Date('2026-12-01') });
 
-    const definition = patchPricingRule(
-      rule,
-      {
-        version: 1,
-        segmentCode: undefined,
-        validUntil: undefined,
-      },
-      TEST_NOW,
-    );
+    const snapshot = patched(rule, {
+      version: 1,
+      segmentCode: undefined,
+      validUntil: undefined,
+    });
 
-    expect(definition.segmentCode).toBeUndefined();
-    expect(definition.validUntil).toBeUndefined();
+    expect(snapshot.segmentCode).toBeUndefined();
+    expect(snapshot.validUntil).toBeUndefined();
   });
 
   it('replaces the discount and the target as a whole', () => {
     const rule = buildPricingRule();
 
-    const definition = patchPricingRule(
-      rule,
-      {
-        version: 1,
-        discount: { kind: 'buy_x_get_y', buyQuantity: 2, getQuantity: 1 },
-        target: { productId: undefined, categoryId: 4 },
-      },
-      TEST_NOW,
-    );
+    const snapshot = patched(rule, {
+      version: 1,
+      discount: { kind: 'buy_x_get_y', buyQuantity: 2, getQuantity: 1 },
+      target: { productId: undefined, categoryId: 4 },
+    });
 
-    expect(definition.discount).toEqual({ kind: 'buy_x_get_y', buyQuantity: 2, getQuantity: 1 });
-    expect(definition.target).toEqual({ type: 'category', categoryId: 4 });
+    expect(snapshot.discount).toEqual({ kind: 'buy_x_get_y', buyQuantity: 2, getQuantity: 1 });
+    expect(snapshot.target).toEqual({ type: 'category', categoryId: 4 });
   });
 
-  it('checks the merged definition like a new one', () => {
+  it('checks the merged snapshot like a new one', () => {
     const rule = buildPricingRule({ validFrom: new Date('2026-10-01T00:00:00Z') });
 
     const patch = (): unknown =>
-      patchPricingRule(
-        rule,
-        { version: 1, validUntil: new Date('2026-09-01T00:00:00Z') },
-        TEST_NOW,
-      );
+      patched(rule, { version: 1, validUntil: new Date('2026-09-01T00:00:00Z') });
 
     expect(patch).toThrow(new InvalidPricingRuleError('period_reversed'));
   });
@@ -237,19 +128,15 @@ describe('patchPricingRule', () => {
   it('lets an active rule change its name, description, priority and end of validity', () => {
     const rule = buildPricingRule({ status: 'active', version: 3 });
 
-    const definition = patchPricingRule(
-      rule,
-      {
-        version: 3,
-        name: 'Coffee -10 % (extended)',
-        description: 'Until Christmas',
-        priority: 70,
-        validUntil: new Date('2026-12-25T23:00:00Z'),
-      },
-      TEST_NOW,
-    );
+    const snapshot = patched(rule, {
+      version: 3,
+      name: 'Coffee -10 % (extended)',
+      description: 'Until Christmas',
+      priority: 70,
+      validUntil: new Date('2026-12-25T23:00:00Z'),
+    });
 
-    expect(definition).toMatchObject({
+    expect(snapshot).toMatchObject({
       name: 'Coffee -10 % (extended)',
       description: 'Until Christmas',
       priority: 70,
@@ -267,7 +154,7 @@ describe('patchPricingRule', () => {
   ])('freezes the %s of an active rule', (field, changes) => {
     const rule = buildPricingRule({ status: 'active', version: 3 });
 
-    const patch = (): unknown => patchPricingRule(rule, { version: 3, ...changes }, TEST_NOW);
+    const patch = (): unknown => patched(rule, { version: 3, ...changes });
 
     expect(patch).toThrow(PricingRuleFrozenError);
     expect(patch).toThrow(field);
@@ -284,28 +171,24 @@ describe('patchPricingRule', () => {
       ],
     });
 
-    const definition = patchPricingRule(
-      rule,
-      {
-        version: 3,
-        name: 'Coffee -10 % (renamed)',
-        description: undefined,
-        discount: { kind: 'percentage', percentageOff: 10 },
-        target: { productId: 1, categoryId: undefined },
-        segmentCode: undefined,
-        validFrom: new Date('2026-09-30T22:00:00Z'),
-        validUntil: new Date('2026-10-15T09:00:00Z'),
-        priority: 10,
-        stackable: false,
-        windows: [
-          { isoWeekday: 6, startsAt: '18:00', endsAt: '20:00' },
-          { isoWeekday: 1, startsAt: '08:00', endsAt: '10:00' },
-        ],
-      },
-      TEST_NOW,
-    );
+    const snapshot = patched(rule, {
+      version: 3,
+      name: 'Coffee -10 % (renamed)',
+      description: undefined,
+      discount: { kind: 'percentage', percentageOff: 10 },
+      target: { productId: 1, categoryId: undefined },
+      segmentCode: undefined,
+      validFrom: new Date('2026-09-30T22:00:00Z'),
+      validUntil: new Date('2026-10-15T09:00:00Z'),
+      priority: 10,
+      stackable: false,
+      windows: [
+        { isoWeekday: 6, startsAt: '18:00', endsAt: '20:00' },
+        { isoWeekday: 1, startsAt: '08:00', endsAt: '10:00' },
+      ],
+    });
 
-    expect(definition.name).toBe('Coffee -10 % (renamed)');
+    expect(snapshot.name).toBe('Coffee -10 % (renamed)');
   });
 
   it.each<[string, Omit<PricingRulePatch, 'version'>]>([
@@ -321,20 +204,14 @@ describe('patchPricingRule', () => {
       windows: [{ isoWeekday: 1, startsAt: '08:00', endsAt: '10:00' }],
     });
 
-    expect(() => patchPricingRule(rule, { version: 3, ...changes }, TEST_NOW)).toThrow(
-      PricingRuleFrozenError,
-    );
+    expect(() => patched(rule, { version: 3, ...changes })).toThrow(PricingRuleFrozenError);
   });
 
   it('refuses to end an active rule in the past', () => {
     const rule = buildPricingRule({ status: 'active', version: 3 });
 
     const patch = (): unknown =>
-      patchPricingRule(
-        rule,
-        { version: 3, validUntil: new Date('2026-10-15T09:00:00Z') },
-        TEST_NOW,
-      );
+      patched(rule, { version: 3, validUntil: new Date('2026-10-15T09:00:00Z') });
 
     expect(patch).toThrow(new InvalidPricingRuleError('validity_end_past'));
   });
@@ -342,18 +219,14 @@ describe('patchPricingRule', () => {
   it('lets a draft change everything, even end in the past', () => {
     const rule = buildPricingRule();
 
-    const definition = patchPricingRule(
-      rule,
-      {
-        version: 1,
-        stackable: true,
-        windows: [{ isoWeekday: 6, startsAt: '18:00', endsAt: '20:00' }],
-        validUntil: new Date('2026-10-02T00:00:00Z'),
-      },
-      TEST_NOW,
-    );
+    const snapshot = patched(rule, {
+      version: 1,
+      stackable: true,
+      windows: [{ isoWeekday: 6, startsAt: '18:00', endsAt: '20:00' }],
+      validUntil: new Date('2026-10-02T00:00:00Z'),
+    });
 
-    expect(definition).toMatchObject({
+    expect(snapshot).toMatchObject({
       stackable: true,
       validUntil: new Date('2026-10-02T00:00:00Z'),
     });
@@ -362,7 +235,7 @@ describe('patchPricingRule', () => {
   it('refuses to change an archived rule', () => {
     const rule = buildPricingRule({ status: 'archived', version: 2 });
 
-    expect(() => patchPricingRule(rule, { version: 2, name: 'Revived' }, TEST_NOW)).toThrow(
+    expect(() => patched(rule, { version: 2, name: 'Revived' })).toThrow(
       ArchivedRuleImmutableError,
     );
   });
@@ -370,8 +243,133 @@ describe('patchPricingRule', () => {
   it('refuses a patch based on another version', () => {
     const rule = buildPricingRule({ version: 4 });
 
-    expect(() => patchPricingRule(rule, { version: 3, name: 'Late' }, TEST_NOW)).toThrow(
-      StaleVersionError,
-    );
+    expect(() => patched(rule, { version: 3, name: 'Late' })).toThrow(StaleVersionError);
+  });
+});
+
+describe('PricingRule events on patch', () => {
+  it('records the fields that really changed', () => {
+    const rule = buildPricingRule({ id: 2 });
+
+    rule.patch({ version: 1, name: 'Coffee -10 %', priority: 50, stackable: true }, TEST_NOW);
+
+    expect(rule.pullEvents()).toEqual([
+      {
+        type: 'PricingRuleUpdated',
+        ruleId: 2,
+        occurredAt: TEST_NOW,
+        changedFields: ['priority', 'stackable'],
+      },
+    ]);
+  });
+
+  it('hands each event out once', () => {
+    const rule = buildPricingRule();
+    rule.patch({ version: 1, priority: 50 }, TEST_NOW);
+    rule.pullEvents();
+
+    const again = rule.pullEvents();
+
+    expect(again).toEqual([]);
+  });
+});
+
+describe('PricingRule.activate', () => {
+  it('turns a draft active, stamping the instant, and records it', () => {
+    const rule = buildPricingRule({ id: 3 });
+
+    rule.activate(1, TEST_NOW);
+
+    expect(rule.toSnapshot()).toMatchObject({
+      status: 'active',
+      activatedAt: TEST_NOW,
+      updatedAt: TEST_NOW,
+      version: 1,
+    });
+    expect(rule.pullEvents()).toEqual([
+      { type: 'PricingRuleActivated', ruleId: 3, occurredAt: TEST_NOW },
+    ]);
+  });
+
+  it.each(['active', 'archived'] as const)('refuses to activate an %s rule', (status) => {
+    const rule = buildPricingRule({ id: 3, status });
+
+    expect(() => {
+      rule.activate(1, TEST_NOW);
+    }).toThrow(new InvalidStatusTransitionError(3, status, 'active'));
+  });
+
+  it('checks the lifecycle before the version', () => {
+    const rule = buildPricingRule({ id: 3, status: 'archived', version: 5 });
+
+    expect(() => {
+      rule.activate(1, TEST_NOW);
+    }).toThrow(InvalidStatusTransitionError);
+  });
+
+  it('refuses a version the client did not read', () => {
+    const rule = buildPricingRule({ version: 3 });
+
+    expect(() => {
+      rule.activate(2, TEST_NOW);
+    }).toThrow(StaleVersionError);
+  });
+
+  it('refuses to start a rule whose validity already ended', () => {
+    const rule = buildPricingRule({ validUntil: new Date('2026-10-15T09:59:59Z') });
+
+    expect(() => {
+      rule.activate(1, TEST_NOW);
+    }).toThrow(PricingRuleExpiredError);
+    expect(rule.pullEvents()).toEqual([]);
+  });
+});
+
+describe('PricingRule.archive', () => {
+  it.each(['draft', 'active'] as const)('archives a %s rule and records it', (status) => {
+    const rule = buildPricingRule({ id: 4, status });
+
+    rule.archive(1, TEST_NOW);
+
+    expect(rule.toSnapshot()).toMatchObject({ status: 'archived', archivedAt: TEST_NOW });
+    expect(rule.pullEvents()).toEqual([
+      { type: 'PricingRuleArchived', ruleId: 4, occurredAt: TEST_NOW },
+    ]);
+  });
+
+  it('still archives a rule whose validity already ended', () => {
+    const rule = buildPricingRule({ validUntil: new Date('2026-10-01T00:00:00Z') });
+
+    rule.archive(1, TEST_NOW);
+
+    expect(rule.status).toBe('archived');
+  });
+
+  it('never leaves archived', () => {
+    const rule = buildPricingRule({ id: 4, status: 'archived' });
+
+    expect(() => {
+      rule.archive(1, TEST_NOW);
+    }).toThrow(new InvalidStatusTransitionError(4, 'archived', 'archived'));
+  });
+});
+
+describe('PricingRule.delete', () => {
+  it('lets a draft go and records it', () => {
+    const rule = buildPricingRule({ id: 5 });
+
+    rule.delete(TEST_NOW);
+
+    expect(rule.pullEvents()).toEqual([
+      { type: 'PricingRuleDeleted', ruleId: 5, occurredAt: TEST_NOW },
+    ]);
+  });
+
+  it.each(['active', 'archived'] as const)('refuses to delete an %s rule', (status) => {
+    const rule = buildPricingRule({ status });
+
+    expect(() => {
+      rule.delete(TEST_NOW);
+    }).toThrow(PricingRuleNotDeletableError);
   });
 });

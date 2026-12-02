@@ -1,4 +1,4 @@
-import type { PricingRule } from '../rule/pricing-rule.type.ts';
+import type { PricingRule } from '../rule/pricing-rule.ts';
 
 /** One page of rules, ordered by priority (highest first) then id. */
 export type PricingRulePage = {

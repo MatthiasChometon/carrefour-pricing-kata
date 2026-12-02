@@ -1,4 +1,4 @@
-import type { PricingRuleKind } from '../rule/pricing-rule-kind.ts';
+import type { PricingRuleKind } from '../discount/pricing-rule-kind.ts';
 import type { PricingRuleSort, SortOrder } from './pricing-rule-sort.ts';
 import type { PricingRuleStatus } from '../status/pricing-rule-status.ts';
 
