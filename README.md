@@ -296,4 +296,4 @@ runs the API with Turnstile off.
 
 Get a token with `POST /auth/token` (`{ "email", "password", "captchaToken" }`; with the Turnstile
 test secret of `back/.env.example` any non-empty `captchaToken` passes), then send
-`Authorization: Bearer <accessToken>`. Another hash for the seed: `pnpm --filter @oneprice/back db:hash-password <password>`.
+`Authorization: Bearer <accessToken>`. Another hash for the seed: `pnpm --filter @oneprice/back auth:hash-password <password>`.
