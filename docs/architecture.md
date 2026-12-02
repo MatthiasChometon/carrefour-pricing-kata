@@ -495,7 +495,7 @@ flowchart TB
 
 - Tests describe behaviour (Arrange / Act / Assert), never implementation details.
 - Builders, fixtures and harnesses live in a `testing/` folder of each slice — never next to production code.
-- File suffixes pick the runner: `*.test.ts` are unit tests (`pnpm test`, no database); `*.int.test.ts` are integration tests of an adapter against PostgreSQL without HTTP (repositories, migrations, constraints, triggers) and `*.e2e.test.ts` go through the HTTP app. Both of the latter run with `pnpm --filter @oneprice/back test:e2e` (`vitest.config.e2e.mts`) on the dedicated test database, one file at a time.
+- File suffixes pick the runner: `*.test.ts` are unit tests (`pnpm test`, no database); `*.int.test.ts` are integration tests of an adapter against PostgreSQL without HTTP (repositories, migrations, constraints, triggers) and `*.e2e.test.ts` go through the HTTP app. Both of the latter run with `pnpm --filter @oneprice/back test:e2e` (`vitest.config.e2e.mts`) on the dedicated test database (`oneprice_test`, or `TEST_DATABASE_NAME` so that two checkouts can run side by side), one file at a time.
 - Each acceptance criterion of [`docs/acceptance-criteria.md`](acceptance-criteria.md) links to the test that proves it.
 
 ## 10. Quality requirements

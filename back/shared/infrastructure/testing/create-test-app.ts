@@ -16,7 +16,7 @@ type TestAppOptions = {
   config?: Partial<AppConfigValues>;
 };
 
-/** The real AppModule and the real HTTP edge (configureApp), against oneprice_test. */
+/** The real AppModule and the real HTTP edge (configureApp), against the test database (oneprice_test by default). */
 export const createTestApp = async ({
   imports = [],
   override = (builder) => builder,
