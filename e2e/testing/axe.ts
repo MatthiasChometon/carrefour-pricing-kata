@@ -6,14 +6,24 @@ export const WCAG_22_AA_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wca
 
 type Violation = { id: string; impact: string | null | undefined; nodes: string[] };
 
+export type AxeScanOptions = {
+  /** axe rule ids left out of this scan; each caller says why next to the call. */
+  disableRules?: string[];
+};
+
 /**
- * Scans the page as it is now (or only the `scope` selector) with axe-core and fails on any WCAG
- * 2.2 AA violation, listing the rule, the elements and why, so the report says what to fix.
+ * Scans the whole page as it is now with axe-core and fails on any WCAG 2.2 AA violation, listing
+ * the rule, the elements and why, so the report says what to fix.
  */
-export const expectNoAxeViolations = async (page: Page, scope?: string): Promise<void> => {
+export const expectNoAxeViolations = async (
+  page: Page,
+  { disableRules = [] }: AxeScanOptions = {},
+): Promise<void> => {
   await test.step(`axe scan of ${new URL(page.url()).pathname}`, async () => {
-    const builder = new AxeBuilder({ page }).withTags(WCAG_22_AA_TAGS);
-    const results = await (scope === undefined ? builder : builder.include(scope)).analyze();
+    const results = await new AxeBuilder({ page })
+      .withTags(WCAG_22_AA_TAGS)
+      .disableRules(disableRules)
+      .analyze();
     const violations: Violation[] = results.violations.map((violation) => ({
       id: violation.id,
       impact: violation.impact,

@@ -43,9 +43,10 @@ for (const colorScheme of COLOUR_SCHEMES) {
         await appShell.themeToggle.click();
         await expect(page.getByRole('menu')).toBeVisible();
 
-        // Radix hides the rest of the page from assistive technologies while the menu traps the
-        // focus: the scan covers what is reachable then, the menu itself.
-        await expectNoAxeViolations(page, '[role="menu"]');
+        // Radix's hideOthers() sets aria-hidden on everything outside the open menu, focusable
+        // links and buttons included, while the menu traps the focus: they cannot be reached until
+        // it closes, so aria-hidden-focus is a false positive here. Every other rule still applies.
+        await expectNoAxeViolations(page, { disableRules: ['aria-hidden-focus'] });
       });
     });
   });
