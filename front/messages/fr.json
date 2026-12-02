@@ -290,7 +290,14 @@
         "notFound": "Cette règle n’existe plus.",
         "rejected": "La règle a été refusée : {detail}",
         "unavailable": "L’API de prix est indisponible. Votre saisie est conservée : réessayez dans un instant."
-      }
+      },
+      "editShortTitle": "Modifier une règle de prix",
+      "backToRule": "Retour à la règle",
+      "editDraftDescription": "Un brouillon peut encore tout changer ; il ne s’applique qu’une fois activé.",
+      "editActiveDescription": "Cette règle est active : seuls son nom, sa description, sa fin et sa priorité peuvent encore changer.",
+      "archivedTitle": "Une règle archivée ne peut plus changer",
+      "archivedDescription": "L’archivage est définitif. Créez une nouvelle règle pour appliquer de nouveau cette remise.",
+      "catalogErrorTitle": "Les produits, catégories et segments de clientèle n’ont pas pu être chargés"
     }
   }
 }

@@ -290,7 +290,14 @@
         "notFound": "This rule no longer exists.",
         "rejected": "The rule was refused: {detail}",
         "unavailable": "The pricing API is unavailable. Your entries are kept: try again in a moment."
-      }
+      },
+      "editShortTitle": "Edit a pricing rule",
+      "backToRule": "Back to the rule",
+      "editDraftDescription": "A draft can still change in every way; it applies only once activated.",
+      "editActiveDescription": "This rule is active: only its name, description, end and priority can still change.",
+      "archivedTitle": "An archived rule cannot change",
+      "archivedDescription": "Archiving is final. Create a new rule to apply this discount again.",
+      "catalogErrorTitle": "The products, categories and customer segments could not be loaded"
     }
   }
 }
