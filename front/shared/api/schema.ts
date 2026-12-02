@@ -1472,7 +1472,7 @@ export interface operations {
                     "application/json": components["schemas"]["ProblemDetailsDto"];
                 };
             };
-            /** @description A value breaks a business rule, or the target or segment does not exist. */
+            /** @description A value breaks a business rule, or the target or segment does not exist (unknown_product, unknown_category, unknown_segment). */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -1701,7 +1701,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetailsDto"];
                 };
             };
-            /** @description A value breaks a business rule, or the target or segment does not exist. */
+            /** @description A value breaks a business rule, or the target or segment does not exist (unknown_product, unknown_category, unknown_segment). */
             422: {
                 headers: {
                     [name: string]: unknown;

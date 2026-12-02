@@ -83,7 +83,9 @@ export class PricingRuleController {
   })
   @ApiProblemResponses({
     400: 'Malformed body, unknown field or field of another kind.',
-    422: 'A value breaks a business rule, or the target or segment does not exist.',
+    422:
+      'A value breaks a business rule, or the target or segment does not exist ' +
+      '(unknown_product, unknown_category, unknown_segment).',
     429: 'Too many requests.',
   })
   async create(
@@ -123,7 +125,9 @@ export class PricingRuleController {
     400: 'Malformed body, missing version, unknown field or field of another kind.',
     404: 'No such rule.',
     409: 'The rule is archived, or changed since `version` was read.',
-    422: 'A value breaks a business rule, or the target or segment does not exist.',
+    422:
+      'A value breaks a business rule, or the target or segment does not exist ' +
+      '(unknown_product, unknown_category, unknown_segment).',
     429: 'Too many requests.',
   })
   async update(

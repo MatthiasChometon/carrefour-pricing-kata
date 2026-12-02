@@ -748,23 +748,32 @@ describe('/pricing-rules', () => {
       expect(problemOf(response).code).toBe(code);
     });
 
-    it.each<[string, RuleBody, string]>([
-      ['product', { productId: 999 }, 'The targeted product does not exist.'],
+    it.each<[string, RuleBody, string, string]>([
+      ['product', { productId: 999 }, 'unknown_product', 'The targeted product does not exist.'],
       [
         'category',
         { productId: undefined, categoryId: 999 },
+        'unknown_category',
         'The targeted category does not exist.',
       ],
-      ['segment', { segmentCode: 'vip' }, 'The customer segment does not exist.'],
-    ])('answers 422 with a readable detail for an unknown %s', async (_case, overrides, detail) => {
-      const response = await request(server())
-        .post('/pricing-rules')
-        .set('Authorization', as('pricing_manager'))
-        .send(percentageRule(overrides));
+      [
+        'segment',
+        { segmentCode: 'vip' },
+        'unknown_segment',
+        'The customer segment does not exist.',
+      ],
+    ])(
+      'answers 422 with a stable code and a readable detail for an unknown %s',
+      async (_case, overrides, code, detail) => {
+        const response = await request(server())
+          .post('/pricing-rules')
+          .set('Authorization', as('pricing_manager'))
+          .send(percentageRule(overrides));
 
-      expect(response.status).toBe(422);
-      expect(problemOf(response).detail).toBe(detail);
-    });
+        expect(response.status).toBe(422);
+        expect(problemOf(response)).toMatchObject({ code, detail });
+      },
+    );
 
     it('rejects a patch that breaks a rule once merged', async () => {
       const created = await create(percentageRule({ validUntil: '2026-11-01T00:00:00Z' }));
