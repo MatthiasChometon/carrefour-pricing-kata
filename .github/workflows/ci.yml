@@ -57,3 +57,35 @@ jobs:
       - name: Front client bundle holds no server-only setting
         run: "! grep -rl 'server-only-canary' front/.next/static"
       - run: pnpm audit --prod
+
+  containers:
+    # Builds both images (never pushed), starts the full compose stack with the demo data and the
+    # load-test overlay, then runs the k6 smoke: every endpoint must answer within its budget.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - name: Write the stack settings
+        run: |
+          {
+            echo "JWT_SECRET=$(openssl rand -base64 48 | tr -d '\n')"
+            # Public placeholder: the web image only needs a non-test key to start.
+            echo "NEXT_PUBLIC_TURNSTILE_SITE_KEY=0x4AAAAAAAciplaceholder"
+          } > .env
+      - name: Build the images and start the stack
+        run: pnpm load:up
+      - name: Image sizes
+        run: docker image ls --format '{{.Repository}}:{{.Tag}} {{.Size}}' | grep oneprice
+      - name: Web answers
+        run: curl --fail --silent --show-error --output /dev/null http://127.0.0.1:3000/en/sign-in
+      - name: k6 smoke
+        run: |
+          mkdir -p devops/load/results && chmod 777 devops/load/results
+          pnpm load:smoke
+      - name: Stack logs
+        if: failure()
+        run: docker compose logs --no-color --tail 200
+      - name: Stop the stack
+        if: always()
+        run: docker compose -f docker-compose.yml -f devops/load/compose.load.yml down -v
