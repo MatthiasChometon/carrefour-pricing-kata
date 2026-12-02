@@ -1,4 +1,4 @@
-import { ErrorReporter } from '../../application/http/error-reporting/error-reporter.ts';
+import { ErrorReporter } from '../../application/ports/error-reporting/error-reporter.ts';
 
 /** SENTRY_DSN unset (local runs, tests): unexpected errors are only logged. */
 export class NoopErrorReporter extends ErrorReporter {

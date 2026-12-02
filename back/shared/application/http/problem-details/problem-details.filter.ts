@@ -2,7 +2,7 @@ import { type ArgumentsHost, Catch, type ExceptionFilter, Logger } from '@nestjs
 import type { Request, Response } from 'express';
 import { STATUS_CODES } from 'node:http';
 import { DomainError } from '../../../domain/domain-error.ts';
-import type { ErrorReporter } from '../error-reporting/error-reporter.ts';
+import type { ErrorReporter } from '../../ports/error-reporting/error-reporter.ts';
 import { shouldReport } from '../error-reporting/should-report.ts';
 import { readRequestId } from '../request-id/read-request-id.ts';
 import type { ProblemDetails } from './problem-document/problem-details.type.ts';
