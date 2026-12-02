@@ -70,6 +70,7 @@ export class ReportController {
   })
   @ApiProblemResponses({
     400: `${PERIOD_PROBLEMS} Or an unknown kind, sort or order, or a page out of range.`,
+    422: 'Unknown segment (unknown_segment), like POST /quotes.',
     429: 'Too many requests.',
   })
   async ruleEffectiveness(

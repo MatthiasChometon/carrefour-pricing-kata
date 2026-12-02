@@ -83,6 +83,13 @@ export class PgRuleReportReader extends RuleReportReader {
     };
   }
 
+  async segmentExists(segmentCode: string): Promise<boolean> {
+    const { rowCount } = await this.pool.query('select from customer_segment where code = $1', [
+      segmentCode,
+    ]);
+    return rowCount === 1;
+  }
+
   async ruleExists(ruleId: number): Promise<boolean> {
     const { rowCount } = await this.pool.query('select from pricing_rule where id = $1', [ruleId]);
     return rowCount === 1;

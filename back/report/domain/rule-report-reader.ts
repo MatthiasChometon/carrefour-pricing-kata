@@ -17,6 +17,8 @@ export abstract class RuleReportReader {
   /** Both ends of the ranking from one measure of the period, so they always agree. */
   abstract ranking(query: RankingQuery): Promise<Ranking>;
 
+  abstract segmentExists(segmentCode: string): Promise<boolean>;
+
   abstract ruleExists(ruleId: number): Promise<boolean>;
 
   /** One entry per day of [from, to), zeros on the days the rule discounted nothing. */

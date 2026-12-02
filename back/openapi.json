@@ -1241,6 +1241,16 @@
               }
             }
           },
+          "422": {
+            "description": "Unknown segment (unknown_segment), like POST /quotes.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
           "429": {
             "description": "Too many requests.",
             "content": {

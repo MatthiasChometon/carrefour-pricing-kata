@@ -36,6 +36,7 @@ export class InMemoryRuleReportReader extends RuleReportReader {
       upliftRate: null,
     },
     private readonly refreshedAt = new Date('2026-12-01T03:00:00Z'),
+    private readonly segments: readonly string[] = ['standard', 'loyalty'],
   ) {
     super();
   }
@@ -58,6 +59,10 @@ export class InMemoryRuleReportReader extends RuleReportReader {
     const ranked = (order: SortOrder): RuleEffectiveness[] =>
       [...this.rules].sort(compareOn(query.metric, order)).slice(0, query.limit);
     return Promise.resolve({ top: ranked('desc'), flop: ranked('asc') });
+  }
+
+  segmentExists(segmentCode: string): Promise<boolean> {
+    return Promise.resolve(this.segments.includes(segmentCode));
   }
 
   ruleExists(ruleId: number): Promise<boolean> {
