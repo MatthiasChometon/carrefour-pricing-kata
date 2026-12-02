@@ -401,7 +401,9 @@ describe('/pricing-rules', () => {
       expect(problemOf(response)).toMatchObject({ code: 'stale_version', status: 409 });
     });
 
-    it('lets exactly one of two concurrent patches of the same version win', async () => {
+    // Which check stops the loser (the read in the use case or the version guard in the UPDATE)
+    // depends on timing; the guard itself is proven by the repository integration test.
+    it('never lets two simultaneous patches of the same version both succeed', async () => {
       const created = await create();
       const patch = (name: string): request.Test =>
         request(server())
@@ -414,6 +416,7 @@ describe('/pricing-rules', () => {
       );
 
       expect(statuses.sort()).toEqual([200, 409]);
+      expect(await currentVersion(created.id)).toBe(2);
     });
   });
 
