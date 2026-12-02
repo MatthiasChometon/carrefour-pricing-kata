@@ -1,3 +1,5 @@
+import { readClientIp } from '../../shared/application/http/client-ip/client-ip.store.ts';
+
 const UNKNOWN = 'unknown';
 
 const normaliseEmail = (body: unknown): string => {
@@ -13,4 +15,4 @@ const normaliseEmail = (body: unknown): string => {
  * locks every colleague out, while spraying e-mails from one IP hits the `login-ip` throttler.
  */
 export const trackLoginAttempt = (request: Record<string, unknown>): string =>
-  `${typeof request['ip'] === 'string' ? request['ip'] : UNKNOWN}|${normaliseEmail(request['body'])}`;
+  `${readClientIp(request)}|${normaliseEmail(request['body'])}`;
