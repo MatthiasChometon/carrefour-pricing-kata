@@ -7,6 +7,10 @@ export const TURNSTILE_LOGIN_ACTION = 'login';
 export const TURNSTILE_HOSTNAME_MISMATCH = 'hostname-mismatch';
 export const TURNSTILE_ACTION_MISMATCH = 'action-mismatch';
 
+/** A real secret's success with no `action`: the widget lacks one, a deployment mistake. */
+export const TURNSTILE_MISSING_ACTION =
+  'siteverify success without an action: set the widget action';
+
 /** Past this, the login answers 503 rather than hang on Cloudflare. */
 export const TURNSTILE_TIMEOUT_MS = 3_000;
 

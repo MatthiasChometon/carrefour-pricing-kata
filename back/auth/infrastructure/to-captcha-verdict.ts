@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { CaptchaVerdict } from '../domain/captcha-verdict.type.ts';
 import { readSuccessMismatches } from './read-success-mismatches.ts';
-import { TURNSTILE_SERVER_ERROR_CODES } from './turnstile.constants.ts';
+import { TURNSTILE_MISSING_ACTION, TURNSTILE_SERVER_ERROR_CODES } from './turnstile.constants.ts';
 
 const siteverifyResponseSchema = z.object({
   success: z.boolean(),
@@ -11,7 +11,11 @@ const siteverifyResponseSchema = z.object({
   metadata: z.object({ result_with_testing_key: z.boolean().optional() }).optional(),
 });
 
-/** Reads a siteverify JSON body; anything unexpected is a failure of the check, never a pass. */
+/**
+ * Reads a siteverify JSON body; anything unexpected is a failure of the check, never a pass. A
+ * success without `action` from a real secret means the widget is set up without one: a
+ * misconfiguration (503), not the visitor's fault.
+ */
 export const toCaptchaVerdict = (
   body: unknown,
   expectedHostnames: readonly string[],
@@ -22,8 +26,12 @@ export const toCaptchaVerdict = (
   }
   const { success, 'error-codes': errorCodes, hostname, action, metadata } = parsed.data;
   if (success) {
+    const fromTestingKey = metadata?.result_with_testing_key === true;
+    if (action === undefined && !fromTestingKey) {
+      return { outcome: 'unavailable', reason: TURNSTILE_MISSING_ACTION };
+    }
     const mismatches = readSuccessMismatches(
-      { hostname, action, fromTestingKey: metadata?.result_with_testing_key === true },
+      { hostname, action, fromTestingKey },
       expectedHostnames,
     );
     return mismatches.length === 0

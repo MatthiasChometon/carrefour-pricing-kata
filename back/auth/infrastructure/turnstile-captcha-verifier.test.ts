@@ -97,17 +97,23 @@ describe('TurnstileCaptchaVerifier', () => {
     expect(await verifierWith(fetch).verify(challenge)).toEqual({ outcome: 'passed' });
   });
 
-  it.each([{ action: 'signup' }, { action: undefined }])(
-    'rejects a token from another widget (action $action)',
-    async ({ action }) => {
-      const { fetch } = fakeFetch(() => solved({ action }));
+  it('rejects a token from another widget', async () => {
+    const { fetch } = fakeFetch(() => solved({ action: 'signup' }));
 
-      expect(await verifierWith(fetch).verify(challenge)).toEqual({
-        outcome: 'rejected',
-        reasons: ['action-mismatch'],
-      });
-    },
-  );
+    expect(await verifierWith(fetch).verify(challenge)).toEqual({
+      outcome: 'rejected',
+      reasons: ['action-mismatch'],
+    });
+  });
+
+  it('is unavailable, not rejected, when a real secret answers without an action', async () => {
+    const { fetch } = fakeFetch(() => solved({ action: undefined }));
+
+    expect(await verifierWith(fetch).verify(challenge)).toEqual({
+      outcome: 'unavailable',
+      reason: 'siteverify success without an action: set the widget action',
+    });
+  });
 
   it("does not expect an action from Cloudflare's test secrets, which send none", async () => {
     const { fetch } = fakeFetch(() =>
