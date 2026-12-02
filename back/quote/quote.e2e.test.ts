@@ -381,6 +381,15 @@ describe('/quotes', () => {
       });
     });
 
+    it('answers 422 unknown_segment before unknown_products when both are wrong', async () => {
+      const response = await post({
+        lines: [{ productId: 999_999, quantity: 1 }],
+        segmentCode: 'vip',
+      }).expect(422);
+
+      expect(problemOf(response)).toMatchObject({ status: 422, code: 'unknown_segment' });
+    });
+
     it('answers 422 unknown_segment', async () => {
       const coffee = await product(drinks, 1, 400);
 

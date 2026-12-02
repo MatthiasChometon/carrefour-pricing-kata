@@ -220,7 +220,8 @@ describe('PgCandidateRuleFinder', () => {
     const windowedRule = async (
       ...windows: { isoWeekday: number; startsAt: string; endsAt: string }[]
     ): Promise<number> => {
-      const rule = await activeRule();
+      // Valid since before March 2026, so the spring-forward cases are inside the period too.
+      const rule = await activeRule({ valid_from: '2026-01-01T00:00:00Z' });
       for (const window of windows) {
         await insertTimeWindow(pool, rule, window);
       }
@@ -257,7 +258,11 @@ describe('PgCandidateRuleFinder', () => {
       { case: 'Fri 21:59:59 Paris, before the start', at: '2026-11-13T20:59:59Z', inForce: false },
       { case: 'Fri 22:00 Paris, start included', at: '2026-11-13T21:00:00Z', inForce: true },
       { case: 'Fri 23:59:59 Paris, before 24:00', at: '2026-11-13T22:59:59Z', inForce: true },
-      { case: 'Sat 00:00 Paris, 24:00 excluded', at: '2026-11-13T23:00:00Z', inForce: false },
+      {
+        case: 'Sat 00:00 Paris, already the next weekday',
+        at: '2026-11-13T23:00:00Z',
+        inForce: false,
+      },
       {
         case: 'Sat 00:30 Paris though still Friday in UTC',
         at: '2026-11-13T23:30:00Z',
@@ -268,6 +273,71 @@ describe('PgCandidateRuleFinder', () => {
 
       expect(await candidateIds({ at: new Date(at) })).toEqual(inForce ? [rule] : []);
     });
+
+    it.each([
+      { case: 'Fri 20:59:59 Paris, before the end', at: '2026-11-13T19:59:59Z', inForce: true },
+      {
+        case: 'Fri 21:00 Paris, same weekday, end excluded',
+        at: '2026-11-13T20:00:00Z',
+        inForce: false,
+      },
+    ])('18:00-21:00 on Friday, its exclusive end — $case', async ({ at, inForce }) => {
+      const rule = await windowedRule({ isoWeekday: 5, startsAt: '18:00', endsAt: '21:00' });
+
+      expect(await candidateIds({ at: new Date(at) })).toEqual(inForce ? [rule] : []);
+    });
+
+    it.each([
+      // Sunday 29 March 2026, last Sunday of March: clocks jump from 02:00 to 03:00 (UTC+1 to +2).
+      { case: 'Sun 01:59:59 Paris, winter time', at: '2026-03-29T00:59:59Z', inForce: false },
+      {
+        case: 'Sun 03:00 Paris, summer time, right after the jump',
+        at: '2026-03-29T01:00:00Z',
+        inForce: true,
+      },
+      { case: 'Sun 03:59:59 Paris, summer time', at: '2026-03-29T01:59:59Z', inForce: true },
+      { case: 'Sun 04:00 Paris, end excluded', at: '2026-03-29T02:00:00Z', inForce: false },
+    ])(
+      '02:00-04:00 on Sunday, across the spring-forward change — $case',
+      async ({ at, inForce }) => {
+        const rule = await windowedRule({ isoWeekday: 7, startsAt: '02:00', endsAt: '04:00' });
+
+        expect(await candidateIds({ at: new Date(at) })).toEqual(inForce ? [rule] : []);
+      },
+    );
+
+    it.each([
+      {
+        case: 'Sat 17:30 Paris, winter time (16:30 UTC)',
+        at: '2026-03-28T16:30:00Z',
+        inForce: true,
+      },
+      {
+        case: 'Sun 16:30 Paris, summer time (14:30 UTC)',
+        at: '2026-03-29T14:30:00Z',
+        inForce: false,
+      },
+      {
+        case: 'Sun 17:30 Paris, summer time (15:30 UTC)',
+        at: '2026-03-29T15:30:00Z',
+        inForce: true,
+      },
+      {
+        case: 'Sun 19:00 Paris, summer time, end excluded',
+        at: '2026-03-29T17:00:00Z',
+        inForce: false,
+      },
+    ])(
+      '17:00-19:00 on weekends, across the spring-forward change — $case',
+      async ({ at, inForce }) => {
+        const rule = await windowedRule(
+          { isoWeekday: 6, startsAt: '17:00', endsAt: '19:00' },
+          { isoWeekday: 7, startsAt: '17:00', endsAt: '19:00' },
+        );
+
+        expect(await candidateIds({ at: new Date(at) })).toEqual(inForce ? [rule] : []);
+      },
+    );
 
     it('opens a Saturday 00:00 window while it is still Friday in UTC', async () => {
       const rule = await windowedRule({ isoWeekday: 6, startsAt: '00:00', endsAt: '02:00' });
