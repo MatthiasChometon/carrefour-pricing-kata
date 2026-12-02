@@ -25,8 +25,9 @@ let held: HeldToken | undefined;
 
 /**
  * The token for the current iteration: the one signed in by setup(), renewed by this virtual user
- * once it is about 10 minutes old. Runs of any length then stay valid whatever JWT_TTL is (as long
- * as it is above 13 minutes), and the short runs never sign in again.
+ * once it is about 10 minutes old, so the short runs never sign in again. With many virtual users
+ * the per-account sign-in limit spreads renewals over several minutes: long runs rely on the load
+ * overlay's JWT_TTL of one hour, not on renewal alone.
  */
 export const sessionToken = (session: Session): string => {
   held ??= { token: session.token, renewAt: renewalTime(session.signedInAt) };
