@@ -330,7 +330,7 @@ sequenceDiagram
     U->>R: dailyStats(id, from, to)
     R->>D: generate_series(days) ⟕ rule_daily_stats_mv<br/>× materialized_view_refresh
     D-->>R: one row per day (zeros included) + refreshed_at
-    A-->>An: 200 JSON {days, refreshedAt}, ETag W/"hash(refreshedAt, id, from, to)",<br/>Cache-Control private, max-age=60
+    A-->>An: 200 JSON {days, refreshedAt}, ETag W/"hash(refreshedAt, id, from, to)",<br/>Cache-Control private, no-cache, Vary Authorization
     end
 
     rect rgb(241, 245, 249)

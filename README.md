@@ -67,15 +67,19 @@ back from now by default and 366 days at most.
 | `GET /reports/rules/top?metric&limit&from&to`                                        | The `limit` (1–50, default 5) best and worst rules on a metric.                                                                                                                                          |
 | `GET /reports/rules/:id/daily?from&to`                                               | Daily trend by Europe/Paris day (`YYYY-MM-DD`, zeros included), from a materialized view, with `refreshedAt`.                                                                                            |
 | `GET /reports/rules/:id/uplift?from&to&referenceFrom&referenceTo`                    | Revenue of the products the rule targets against a reference period of the same length (the one just before by default). A correlation, not a causal effect.                                             |
-| `POST /reports/refresh`                                                              | Refreshes the materialized view concurrently (`pricing_manager`, `204`, 2 per minute). `pnpm db:seed` refreshes it too.                                                                                  |
+| `POST /reports/refresh`                                                              | Refreshes the materialized view concurrently (`pricing_manager`, `204`, 2 per minute per user). `pnpm db:seed` refreshes it too.                                                                         |
 
 - **A stacked line credits each of its rules** with its own discount: one row per applied rule
   ([ADR 0014](docs/adr/0014-one-row-per-applied-rule.md)).
-- **Caching**: the live reports answer `Cache-Control: private, no-cache` with a weak ETag (`304`
-  when nothing changed); the daily trend has an ETag derived from `refreshedAt` and the query,
-  and `max-age=60`.
+- **Caching**: every report answers `Cache-Control: private, no-cache` and `Vary: Authorization`,
+  with a weak ETag (`304` when nothing changed): of the body for the live reports, derived from
+  `refreshedAt` and the query for the daily trend.
+- **Eligibility**: a receipt is eligible to a rule when it was made while the rule was valid, to
+  its segment, and inside one of its Europe/Paris time windows; drafts are never reported. An
+  unknown `segmentCode` answers `422 unknown_segment`, like `POST /quotes`.
 - **Performance**: the effectiveness of a month on the seed (300,000 lines) answers in about
-  130 ms in SQL; an e2e test keeps the HTTP median under 200 ms. Plans, the index that was tried
+  130 ms in SQL, a week in about 30 ms; an e2e test keeps the HTTP median of a week under 200 ms
+  and of a month under 400 ms. Plans, the index that was tried
   and not kept, and the cost of the refresh are in [`docs/sql-optimisation.md`](docs/sql-optimisation.md).
 
 **Bonus features delivered so far:** conflict resolution between rules (priority, stackable
