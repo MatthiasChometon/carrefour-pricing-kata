@@ -1,0 +1,35 @@
+import { HttpException, HttpStatus } from '@nestjs/common';
+import { DomainError } from '../../../domain/domain-error.ts';
+import { DOMAIN_ERROR_STATUS } from './domain-error-status.constants.ts';
+import { INTERNAL_ERROR_DETAIL } from './internal-error.constants.ts';
+import { isBodyParserError, mapBodyParserError } from './map-body-parser-error.ts';
+import { mapHttpException } from './map-http-exception.ts';
+import { mapPostgresError } from './map-postgres-error.ts';
+import { isPostgresError } from './postgres-error.type.ts';
+import type { ProblemDraft } from './problem-details.type.ts';
+
+/** Single place where any thrown value becomes an HTTP problem. Unknown errors never leak. */
+export const toProblem = (exception: unknown): ProblemDraft => {
+  if (exception instanceof DomainError) {
+    return {
+      status: DOMAIN_ERROR_STATUS[exception.kind],
+      detail: exception.message,
+      code: exception.code,
+    };
+  }
+  if (exception instanceof HttpException) {
+    return mapHttpException(exception);
+  }
+  if (isPostgresError(exception)) {
+    return mapPostgresError(exception) ?? internalError();
+  }
+  if (isBodyParserError(exception)) {
+    return mapBodyParserError(exception);
+  }
+  return internalError();
+};
+
+const internalError = (): ProblemDraft => ({
+  status: HttpStatus.INTERNAL_SERVER_ERROR,
+  detail: INTERNAL_ERROR_DETAIL,
+});

@@ -113,4 +113,16 @@ describe('seed', () => {
 
     expect(await fingerprint()).toBe(firstRun);
   });
+
+  it('keeps exactly one demo account per role across re-seeds', async () => {
+    await runSqlFiles(pool, seedDirectory());
+
+    const { rows } = await pool.query<{ email: string; role: string }>(
+      'select email, role from app_user order by email',
+    );
+    expect(rows).toEqual([
+      { email: 'analyst@oneprice.example', role: 'data_analyst' },
+      { email: 'manager@oneprice.example', role: 'pricing_manager' },
+    ]);
+  });
 });

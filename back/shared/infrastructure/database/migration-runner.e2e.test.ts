@@ -59,13 +59,13 @@ describe('migration runner', () => {
   });
 
   it('rolls back a failing migration and leaves it pending', async () => {
-    await writeFile(join(directory, '0006_broken.sql'), 'create table ok (id int); select 1/0;');
+    await writeFile(join(directory, '9999_broken.sql'), 'create table ok (id int); select 1/0;');
 
     await expect(runMigrations(database.pool, directory)).rejects.toThrow('division by zero');
 
     const { rows } = await database.pool.query<{ version: string }>(
       'select version from schema_migrations where version = $1',
-      ['0006'],
+      ['9999'],
     );
     const table = await database.pool.query<{ found: string | null }>(
       "select to_regclass('public.ok') as found",

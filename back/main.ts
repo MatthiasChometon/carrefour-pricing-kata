@@ -1,15 +1,31 @@
 import 'reflect-metadata';
+import { join } from 'node:path';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule } from './app.module.ts';
 import { configureApp } from './shared/application/http/configure.ts';
-
-const DEFAULT_PORT = 4010;
+import { NEST_APPLICATION_OPTIONS } from './shared/application/http/security/http-security.constants.ts';
+import { InvalidConfigError } from './shared/infrastructure/config/invalid-config.error.ts';
+import { loadConfig } from './shared/infrastructure/config/load-config.ts';
+import { loadEnvFileIfPresent } from './shared/infrastructure/config/load-env-file.ts';
 
 const bootstrap = async (): Promise<void> => {
-  const app = await NestFactory.create<NestExpressApplication>(AppModule);
-  configureApp(app);
-  await app.listen(Number(process.env.PORT ?? DEFAULT_PORT));
+  loadEnvFileIfPresent(join(process.cwd(), '.env'));
+  const config = loadConfig(process.env);
+  const app = await NestFactory.create<NestExpressApplication>(
+    AppModule.register(config),
+    NEST_APPLICATION_OPTIONS,
+  );
+  configureApp(app, config.values);
+  await app.listen(config.values.port);
 };
 
-await bootstrap();
+try {
+  await bootstrap();
+} catch (error) {
+  if (!(error instanceof InvalidConfigError)) {
+    throw error;
+  }
+  console.error(error.message);
+  process.exitCode = 1;
+}

@@ -1,7 +1,44 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
+import { SwaggerModule } from '@nestjs/swagger';
+import express from 'express';
+import helmet from 'helmet';
+import { Logger } from 'nestjs-pino';
+import type { HttpOptions } from './http-options.type.ts';
+import { buildOpenApiDocument } from './openapi/build-openapi-document.ts';
+import { OPENAPI_DOCS_PATH } from './openapi/openapi.constants.ts';
+import { ProblemDetailsFilter } from './problem-details/problem-details.filter.ts';
+import {
+  CORS_ALLOWED_HEADERS,
+  CORS_EXPOSED_HEADERS,
+  CORS_MAX_AGE_SECONDS,
+  JSON_BODY_LIMIT,
+} from './security/http-security.constants.ts';
+import { createValidationPipe } from './validation/validation.pipe.ts';
 
-export const configureApp = (app: NestExpressApplication): NestExpressApplication => {
+/**
+ * The whole HTTP edge, shared by `main.ts` and the e2e tests so they exercise the same app. The
+ * app is created with `bodyParser: false`: the only parser is the JSON one below (no urlencoded).
+ */
+export const configureApp = (
+  app: NestExpressApplication,
+  options: HttpOptions,
+): NestExpressApplication => {
+  app.useLogger(app.get(Logger));
   app.disable('x-powered-by');
+  app.set('trust proxy', options.trustProxy);
+  app.use(helmet());
+  app.enableCors({
+    origin: [...options.corsOrigins],
+    allowedHeaders: CORS_ALLOWED_HEADERS,
+    exposedHeaders: CORS_EXPOSED_HEADERS,
+    maxAge: CORS_MAX_AGE_SECONDS,
+  });
+  app.use(express.json({ limit: JSON_BODY_LIMIT }));
+  app.useGlobalPipes(createValidationPipe());
+  app.useGlobalFilters(new ProblemDetailsFilter());
   app.enableShutdownHooks();
+  if (options.swaggerEnabled) {
+    SwaggerModule.setup(OPENAPI_DOCS_PATH, app, () => buildOpenApiDocument(app));
+  }
   return app;
 };

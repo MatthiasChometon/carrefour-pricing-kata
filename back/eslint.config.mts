@@ -5,15 +5,6 @@ import jsonc from 'eslint-plugin-jsonc';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
-const FRAMEWORKS = [
-  '@nestjs/*',
-  'express',
-  'pg',
-  'class-validator',
-  'class-transformer',
-  '@google-cloud/*',
-];
-
 export default defineConfig(
   { ignores: ['dist/**', 'coverage/**', 'node_modules/**'] },
   {
@@ -45,19 +36,22 @@ export default defineConfig(
     },
   },
   {
+    // Allow-list: the domain imports its own slice's domain, the shared domain and nothing else.
     files: ['**/domain/**/*.ts'],
+    ignores: ['**/*.test.ts'],
     rules: {
       'no-restricted-imports': [
         'error',
         {
           patterns: [
             {
-              group: ['**/application/**', '**/infrastructure/**'],
-              message: 'Clean Architecture: the domain depends on nothing outside itself.',
+              regex: '^(?![.]{1,2}/)',
+              message:
+                'Clean Architecture: the domain imports no package, only relative domain files.',
             },
             {
-              group: FRAMEWORKS,
-              message: 'Clean Architecture: the domain stays free of frameworks and drivers.',
+              regex: '^([.][.]/)+(?![.][.]/)(?!(shared/)?domain/)',
+              message: 'Clean Architecture: the domain only imports domain files.',
             },
           ],
         },
@@ -80,6 +74,16 @@ export default defineConfig(
         },
       ],
     },
+  },
+  {
+    // Nest types its application options bag as a class while its docs pass a plain object: the
+    // only places that create the app are allowed to do so.
+    files: [
+      'main.ts',
+      'scripts/generate-openapi.ts',
+      'shared/infrastructure/testing/create-test-app.ts',
+    ],
+    rules: { '@typescript-eslint/no-unsafe-class-instance-assignment': 'off' },
   },
   ...jsonc.configs['flat/recommended-with-json'],
   ...jsonc.configs['flat/prettier'],

@@ -87,7 +87,16 @@ erDiagram
     jsonb after
     timestamptz occurred_at
   }
+  app_user {
+    bigint id PK
+    text email UK "lower-case"
+    text password_hash "scrypt$N$r$p$salt$key"
+    app_user_role role "pricing_manager | data_analyst"
+    timestamptz created_at
+  }
 ```
+
+`app_user` stands alone: API accounts are not linked to business rows.
 
 ## Conventions
 
@@ -128,6 +137,8 @@ erDiagram
 | `sale_line_total_ck`                                                                          | The discount can never exceed the gross amount: a price is never negative.                                                                                                                             |
 | `line_total_cents` `generated always … stored`                                                | Computed once at write time, impossible to get out of sync, and directly summable by reports.                                                                                                          |
 | `audit_log_action_ck`                                                                         | Only the three DML verbs.                                                                                                                                                                              |
+| `app_user_email_uq`, `app_user_email_ck` (lower-case, 3..254 chars, contains `@`)             | One account per e-mail; lower-casing in the database makes the uniqueness case-insensitive without a functional index. A duplicate answers 409.                                                        |
+| `app_user_password_hash_ck` (`^scrypt$N$r$p$`)                                                | Only a self-describing scrypt hash can be stored: a clear-text password is refused by the database itself.                                                                                             |
 
 ## Indexes and the query each one serves
 
@@ -200,3 +211,6 @@ priorities, stackable, draft and archived rules), 40,000 receipts in 8 Lyon-area
   re-added around the 200,000-row insert (one validation pass instead of 600,000 trigger calls:
   21 s → 5 s). Statistics are refreshed with `analyze` at the end so the first `EXPLAIN ANALYZE`
   is meaningful.
+- `0007_app_users.sql` upserts two **demo-only** API accounts (see the README). `0001_clear`
+  leaves `app_user` alone and the upsert is keyed on the e-mail, so re-seeding never wipes nor
+  duplicates accounts (a test checks it).

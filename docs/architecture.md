@@ -412,7 +412,9 @@ flowchart LR
 
 - **Authentication**: `POST /auth/token` checks the password with scrypt + `timingSafeEqual` and the same message for "unknown user" and "wrong password" (no account enumeration). It returns a short-lived HS256 JWT; the app refuses to start if the secret is shorter than 32 characters.
 - **Authorisation**: a global guard — every route is private unless marked public; `@Roles()` restricts writes to `pricing_manager` and reports to `data_analyst` / `pricing_manager`.
-- **Hardening**: helmet headers, CORS allow-list, rate limiting (tighter on `/auth`), JSON body ≤ 128 KiB, `whitelist` + `forbidNonWhitelisted` validation, parameterised SQL only, structured logs (pino) without tokens or bodies.
+- **Rate limiting** ([ADR 0011](adr/0011-rate-limiting.md)): throttler guard before the JWT guard, 100 requests/min per IP and route, plus 20 logins/min per IP and 5 per IP + e-mail; in-memory per instance (Redis store to scale out); `TRUST_PROXY` hop count decides which `X-Forwarded-For` to believe.
+- **Swagger UI**: `SWAGGER_ENABLED`, on by default outside production and off in production; `back/openapi.json` stays the committed contract.
+- **Hardening**: helmet headers, CORS allow-list, JSON body ≤ 128 KiB, `whitelist` + `forbidNonWhitelisted` validation, parameterised SQL only, structured logs (pino) without tokens or bodies.
 - **Front**: the JWT lives in an httpOnly, `SameSite=Lax`, `Secure` cookie set by a Server Action; the browser never reads it; `proxy.ts` redirects unauthenticated users.
 
 ### Money and time
