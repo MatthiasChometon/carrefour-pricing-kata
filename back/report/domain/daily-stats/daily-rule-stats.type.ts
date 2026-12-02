@@ -1,4 +1,4 @@
-import type { CalendarDay } from './calendar-day.ts';
+import type { CalendarDay } from '../calendar/calendar-day.ts';
 
 /** What a rule did on one Paris day; zeros on a day it discounted nothing. */
 export type DailyRuleStats = {

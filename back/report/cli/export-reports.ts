@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from '../../app.module.ts';
 import { toExportSummaryResponse } from '../application/to-report-response.ts';
-import { ExportRuleDailyStats } from '../domain/export-rule-daily-stats.use-case.ts';
+import { ExportRuleDailyStats } from '../domain/export/export-rule-daily-stats.use-case.ts';
 import { DomainError } from '../../shared/domain/domain-error.ts';
 import { InvalidConfigError } from '../../shared/infrastructure/config/invalid-config.error.ts';
 import { loadConfig } from '../../shared/infrastructure/config/load-config.ts';

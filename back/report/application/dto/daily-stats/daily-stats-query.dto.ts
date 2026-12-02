@@ -1,6 +1,6 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { IsOptional } from 'class-validator';
-import { IsCalendarDay } from './is-calendar-day.decorator.ts';
+import { IsCalendarDay } from '../is-calendar-day.decorator.ts';
 
 /** Days of Europe/Paris, at most 366; by default the last 30 full days. */
 export class DailyStatsQueryDto {

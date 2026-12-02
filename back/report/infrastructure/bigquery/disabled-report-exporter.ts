@@ -1,4 +1,4 @@
-import { ReportExportDisabledError } from '../../domain/report-export-disabled.error.ts';
+import { ReportExportDisabledError } from '../../domain/export/report-export-disabled.error.ts';
 import { ReportExporter } from '../../domain/report-exporter.ts';
 
 /**

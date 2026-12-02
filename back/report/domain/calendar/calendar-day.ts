@@ -1,4 +1,4 @@
-import { MILLISECONDS_PER_DAY } from './report-period.constants.ts';
+import { MILLISECONDS_PER_DAY } from '../period/report-period.constants.ts';
 
 /** A calendar day in Europe/Paris, written `YYYY-MM-DD`. */
 export type CalendarDay = string;

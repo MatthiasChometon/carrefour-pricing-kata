@@ -1,4 +1,4 @@
-import type { CalendarDay } from './calendar-day.ts';
+import type { CalendarDay } from '../calendar/calendar-day.ts';
 
 /** What an export replaced at the destination. */
 export type ExportSummary = {

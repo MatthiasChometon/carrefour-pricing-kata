@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { InMemoryRuleReportReader } from '../testing/in-memory-rule-report-reader.ts';
-import { REPORT_NOW, reportClock } from '../testing/report-clock.ts';
-import { buildRuleEffectiveness } from '../testing/rule-effectiveness.builder.ts';
+import { InMemoryRuleReportReader } from '../../testing/in-memory-rule-report-reader.ts';
+import { REPORT_NOW, reportClock } from '../../testing/report-clock.ts';
+import { buildRuleEffectiveness } from '../../testing/rule-effectiveness.builder.ts';
 import { ReportRuleUplift } from './report-rule-uplift.use-case.ts';
-import { ReportedRuleNotFoundError } from './reported-rule-not-found.error.ts';
+import { ReportedRuleNotFoundError } from '../reported-rule-not-found.error.ts';
 
 const RULE = buildRuleEffectiveness({ ruleId: 7 });
 

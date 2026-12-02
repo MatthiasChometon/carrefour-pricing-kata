@@ -1,5 +1,5 @@
 import { InvalidReportPeriodError } from './invalid-report-period.error.ts';
-import { parisLengthOf, parisWallClockBefore } from './paris-wall-clock.ts';
+import { parisLengthOf, parisWallClockBefore } from '../calendar/paris-wall-clock.ts';
 import {
   DEFAULT_PERIOD_DAYS,
   MAX_PERIOD_DAYS,

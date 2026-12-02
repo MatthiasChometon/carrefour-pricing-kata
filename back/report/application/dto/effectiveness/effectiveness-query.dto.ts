@@ -1,15 +1,15 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsIn, IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
-import { PRICING_RULE_KINDS, type PricingRuleKind } from '../../../pricing-rule/public.ts';
+import { PRICING_RULE_KINDS, type PricingRuleKind } from '../../../../pricing-rule/public.ts';
 import {
   EFFECTIVENESS_SORTS,
   type EffectivenessSort,
   SORT_ORDERS,
   type SortOrder,
-} from '../../domain/effectiveness-sort.ts';
+} from '../../../domain/effectiveness/effectiveness-sort.ts';
 import { DEFAULT_REPORT_PAGE_SIZE, MAX_REPORT_PAGE_SIZE } from './report-pagination.constants.ts';
-import { ReportPeriodQueryDto } from './report-period-query.dto.ts';
+import { ReportPeriodQueryDto } from '../report-period-query.dto.ts';
 
 export class EffectivenessQueryDto extends ReportPeriodQueryDto {
   @ApiPropertyOptional({

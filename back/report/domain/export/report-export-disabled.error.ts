@@ -1,4 +1,4 @@
-import { DomainError } from '../../shared/domain/domain-error.ts';
+import { DomainError } from '../../../shared/domain/domain-error.ts';
 
 /** No export destination is configured (BIGQUERY_PROJECT_ID and BIGQUERY_DATASET unset). */
 export class ReportExportDisabledError extends DomainError {

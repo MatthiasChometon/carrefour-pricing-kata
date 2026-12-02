@@ -1,5 +1,5 @@
 import type { EffectivenessSort, SortOrder } from './effectiveness-sort.ts';
-import type { RequestedPeriod } from './requested-period.type.ts';
+import type { RequestedPeriod } from '../period/requested-period.type.ts';
 
 export type EffectivenessRequest = RequestedPeriod & {
   segmentCode?: string;

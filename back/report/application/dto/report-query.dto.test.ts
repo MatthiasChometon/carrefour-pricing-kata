@@ -1,10 +1,10 @@
 import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
 import { describe, expect, it } from 'vitest';
-import { EFFECTIVENESS_SORTS } from '../../domain/effectiveness-sort.ts';
-import { DailyStatsQueryDto } from './daily-stats-query.dto.ts';
-import { EffectivenessQueryDto } from './effectiveness-query.dto.ts';
-import { TopRulesQueryDto } from './top-rules-query.dto.ts';
+import { EFFECTIVENESS_SORTS } from '../../domain/effectiveness/effectiveness-sort.ts';
+import { DailyStatsQueryDto } from './daily-stats/daily-stats-query.dto.ts';
+import { EffectivenessQueryDto } from './effectiveness/effectiveness-query.dto.ts';
+import { TopRulesQueryDto } from './ranking/top-rules-query.dto.ts';
 
 const invalidFields = (dto: new () => object, query: Record<string, string>): string[] =>
   validateSync(plainToInstance(dto, query)).map((error) => error.property);

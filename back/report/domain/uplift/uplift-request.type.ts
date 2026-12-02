@@ -1,4 +1,4 @@
-import type { RequestedPeriod } from './requested-period.type.ts';
+import type { RequestedPeriod } from '../period/requested-period.type.ts';
 
 export type UpliftRequest = RequestedPeriod & {
   ruleId: number;

@@ -1,4 +1,4 @@
-import type { DailyRuleActivity } from '../../domain/daily-rule-activity.type.ts';
+import type { DailyRuleActivity } from '../../../domain/daily-rule-activity.type.ts';
 import type { BigQueryRow } from './bigquery-row.type.ts';
 
 export const toBigQueryRow = (row: DailyRuleActivity, exportedAt: Date): BigQueryRow => ({

@@ -1,5 +1,5 @@
 import type { EffectivenessSort, SortOrder } from './effectiveness-sort.ts';
-import type { ReportPeriod } from './report-period.type.ts';
+import type { ReportPeriod } from '../period/report-period.type.ts';
 
 /** Rules whose validity overlaps the period, measured on its receipts. */
 export type EffectivenessQuery = {

@@ -1,4 +1,4 @@
-import type { ReportPeriod } from './report-period.type.ts';
+import type { ReportPeriod } from '../period/report-period.type.ts';
 import type { RuleEffectiveness } from './rule-effectiveness.type.ts';
 
 export type EffectivenessPage = {

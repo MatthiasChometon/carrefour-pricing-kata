@@ -1,5 +1,5 @@
-import type { EffectivenessSort } from './effectiveness-sort.ts';
-import type { ReportPeriod } from './report-period.type.ts';
+import type { EffectivenessSort } from '../effectiveness/effectiveness-sort.ts';
+import type { ReportPeriod } from '../period/report-period.type.ts';
 
 /** The `limit` best and worst rules on `metric` over the period. */
 export type RankingQuery = {

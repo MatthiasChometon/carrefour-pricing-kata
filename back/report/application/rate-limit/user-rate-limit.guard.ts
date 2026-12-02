@@ -5,8 +5,8 @@ import {
   type ThrottlerStorage,
 } from '@nestjs/throttler';
 import type { Response } from 'express';
-import type { RequestWithSubject } from '../../shared/application/auth/request-with-subject.type.ts';
-import { subjectOf } from '../../shared/application/auth/subject-of.ts';
+import type { RequestWithSubject } from '../../../shared/application/auth/request-with-subject.type.ts';
+import { subjectOf } from '../../../shared/application/auth/subject-of.ts';
 import type { UserRateLimit } from './user-rate-limit.type.ts';
 
 /**

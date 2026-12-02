@@ -1,6 +1,6 @@
-import type { EffectivenessSort } from './effectiveness-sort.ts';
-import type { ReportPeriod } from './report-period.type.ts';
-import type { RuleEffectiveness } from './rule-effectiveness.type.ts';
+import type { EffectivenessSort } from '../effectiveness/effectiveness-sort.ts';
+import type { ReportPeriod } from '../period/report-period.type.ts';
+import type { RuleEffectiveness } from '../effectiveness/rule-effectiveness.type.ts';
 
 /** The best rules on a metric, and the worst (unused rules first, with their zeros). */
 export type TopRules = {

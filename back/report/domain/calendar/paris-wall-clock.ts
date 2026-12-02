@@ -1,4 +1,4 @@
-import type { ReportPeriod } from './report-period.type.ts';
+import type { ReportPeriod } from '../period/report-period.type.ts';
 
 const PARIS_CLOCK = new Intl.DateTimeFormat('en-US', {
   timeZone: 'Europe/Paris',

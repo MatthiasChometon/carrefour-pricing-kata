@@ -1,12 +1,12 @@
-import type { Clock } from '../../shared/domain/clock.type.ts';
-import { addDays, type CalendarDay, daysBetween } from './calendar-day.ts';
+import type { Clock } from '../../../shared/domain/clock.type.ts';
+import { addDays, type CalendarDay, daysBetween } from '../calendar/calendar-day.ts';
 import { ExportPeriodNotClosedError } from './export-period-not-closed.error.ts';
 import { MAX_EXPORT_DAYS } from './export-period.constants.ts';
 import type { ExportRequest } from './export-request.type.ts';
 import type { ExportSummary } from './export-summary.type.ts';
-import { InvalidReportPeriodError } from './invalid-report-period.error.ts';
-import type { ReportExporter } from './report-exporter.ts';
-import type { RuleReportReader } from './rule-report-reader.ts';
+import { InvalidReportPeriodError } from '../period/invalid-report-period.error.ts';
+import type { ReportExporter } from '../report-exporter.ts';
+import type { RuleReportReader } from '../rule-report-reader.ts';
 
 /**
  * Exports the daily statistics of whole Paris days. By default the last day the daily view holds

@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { ReportPeriodDto } from './report-period.dto.ts';
+import { ReportPeriodDto } from '../report-period.dto.ts';
 
 /** A correlation, not the causal effect of the rule: season and other rules move it too. */
 export class RuleUpliftDto {

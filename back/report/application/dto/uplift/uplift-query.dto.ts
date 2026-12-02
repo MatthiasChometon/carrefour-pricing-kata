@@ -1,7 +1,7 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { IsOptional } from 'class-validator';
-import { IsInstant } from '../../../shared/application/http/validation/is-instant.decorator.ts';
-import { ReportPeriodQueryDto } from './report-period-query.dto.ts';
+import { IsInstant } from '../../../../shared/application/http/validation/is-instant.decorator.ts';
+import { ReportPeriodQueryDto } from '../report-period-query.dto.ts';
 
 /**
  * The reference period: both bounds or neither, the same number of Paris days as the period, not

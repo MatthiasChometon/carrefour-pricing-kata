@@ -7,8 +7,8 @@ import {
   type PricingRuleRow,
 } from '../../pricing-rule/testing/public.ts';
 import { clearTestData, createTestPool } from '../../shared/infrastructure/testing/test-pool.ts';
-import type { EffectivenessQuery } from '../domain/effectiveness-query.type.ts';
-import type { RuleEffectiveness } from '../domain/rule-effectiveness.type.ts';
+import type { EffectivenessQuery } from '../domain/effectiveness/effectiveness-query.type.ts';
+import type { RuleEffectiveness } from '../domain/effectiveness/rule-effectiveness.type.ts';
 import { insertSaleWithLines } from '../testing/sales.builder.ts';
 import { PgRuleReportReader } from './pg-rule-report-reader.ts';
 

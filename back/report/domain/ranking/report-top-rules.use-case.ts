@@ -1,6 +1,6 @@
-import type { Clock } from '../../shared/domain/clock.type.ts';
-import { resolvePeriod } from './resolve-period.ts';
-import type { RuleReportReader } from './rule-report-reader.ts';
+import type { Clock } from '../../../shared/domain/clock.type.ts';
+import { resolvePeriod } from '../period/resolve-period.ts';
+import type { RuleReportReader } from '../rule-report-reader.ts';
 import type { TopRules } from './top-rules.type.ts';
 import type { TopRulesRequest } from './top-rules-request.type.ts';
 

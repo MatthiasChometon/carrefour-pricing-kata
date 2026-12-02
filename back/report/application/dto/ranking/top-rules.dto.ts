@@ -1,7 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { EFFECTIVENESS_SORTS } from '../../domain/effectiveness-sort.ts';
-import { ReportPeriodDto } from './report-period.dto.ts';
-import { RuleEffectivenessDto } from './rule-effectiveness.dto.ts';
+import { EFFECTIVENESS_SORTS } from '../../../domain/effectiveness/effectiveness-sort.ts';
+import { ReportPeriodDto } from '../report-period.dto.ts';
+import { RuleEffectivenessDto } from '../effectiveness/rule-effectiveness.dto.ts';
 
 export class TopRulesDto {
   @ApiProperty({ type: ReportPeriodDto })

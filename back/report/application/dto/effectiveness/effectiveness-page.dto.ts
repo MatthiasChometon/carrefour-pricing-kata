@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { ReportPeriodDto } from './report-period.dto.ts';
+import { ReportPeriodDto } from '../report-period.dto.ts';
 import { RuleEffectivenessDto } from './rule-effectiveness.dto.ts';
 
 export class EffectivenessPageDto {

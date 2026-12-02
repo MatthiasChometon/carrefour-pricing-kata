@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import type { RuleDailyStats } from '../domain/rule-daily-stats.type.ts';
+import type { RuleDailyStats } from '../../domain/daily-stats/rule-daily-stats.type.ts';
 
 /**
  * Weak validator of a daily report: the content only changes when the materialized view is

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { REPORT_NOW } from '../testing/report-clock.ts';
+import { REPORT_NOW } from '../../testing/report-clock.ts';
 import { InvalidReportPeriodError } from './invalid-report-period.error.ts';
 import { resolvePeriod } from './resolve-period.ts';
 
