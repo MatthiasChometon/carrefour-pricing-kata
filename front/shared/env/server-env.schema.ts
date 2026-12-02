@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { booleanFlag } from './boolean-flag';
 import { EnvError } from './env-error';
 import { isProductionRuntime } from './production-runtime';
 import { withoutEmptyValues } from './without-empty-values';
@@ -15,11 +14,6 @@ const serverEnvSchema = z.object({
    * before trusting its claims.
    */
   JWT_SECRET: z.string().min(32),
-  /**
-   * Refuses a sign-in without a Turnstile token before calling the API (which requires the token
-   * anyway). Off where the widget is not shown; required in production.
-   */
-  CAPTCHA_ENABLED: booleanFlag(false),
   /**
    * Reverse proxies in front of the BFF that append to X-Forwarded-For. 0: the client talks to
    * Next.js directly, so any X-Forwarded-For it sends is a lie and the socket address is used.
@@ -45,14 +39,6 @@ const productionIssues = (env: ParsedServerEnv): z.core.$ZodIssue[] => {
       path: ['API_BASE_URL'],
       message: 'Required in production',
       input: undefined,
-    });
-  }
-  if (!env.CAPTCHA_ENABLED) {
-    issues.push({
-      code: 'custom',
-      path: ['CAPTCHA_ENABLED'],
-      message: 'Must be true in production',
-      input: false,
     });
   }
   return issues;

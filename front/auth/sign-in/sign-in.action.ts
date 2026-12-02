@@ -5,7 +5,6 @@ import { redirect } from 'next/navigation';
 import { readClientIp } from '@/shared/api/client-ip';
 import { createApiClient } from '@/shared/api/client';
 import { toApiResult } from '@/shared/api/to-api-result';
-import { serverEnv } from '@/shared/env/server-env';
 import { safeNextPath } from '../safe-next-path';
 import { saveSession } from '../session';
 import { signInErrorFromProblem } from './sign-in-error-from-problem';
@@ -28,7 +27,7 @@ export const signIn = async (_previous: SignInState, form: FormData): Promise<Si
     return { status: 'error', error: 'invalidInput', email: emailOf(form) };
   }
   const input = parsed.data;
-  if (serverEnv().CAPTCHA_ENABLED && input.captchaToken === '') {
+  if (input.captchaToken === '') {
     return { status: 'error', error: 'captchaRequired', email: input.email };
   }
 

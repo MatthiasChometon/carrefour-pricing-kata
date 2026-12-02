@@ -56,7 +56,6 @@ pnpm --filter @oneprice/front dev       # http://localhost:3000, API expected on
 | -------------------------------- | ------ | ----------------------------- | ------------------------------------------------------- |
 | `JWT_SECRET`                     | server | required                      | The API's signing secret, to verify the session token   |
 | `API_BASE_URL`                   | server | `http://localhost:4010`       | Pricing API, server only; required in production        |
-| `CAPTCHA_ENABLED`                | server | `false`                       | Sends the Turnstile token as `captchaToken` (see below) |
 | `TRUSTED_PROXY_HOPS`             | server | `0`                           | Reverse proxies whose X-Forwarded-For entry is trusted  |
 | `SENTRY_DSN`                     | server | unset (Sentry off)            | Server-side error reporting                             |
 | `SENTRY_ENVIRONMENT`             | server | `NODE_ENV`                    | Sentry environment name                                 |
@@ -65,9 +64,9 @@ pnpm --filter @oneprice/front dev       # http://localhost:3000, API expected on
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | public | Cloudflare's always-pass test | Turnstile widget; a test key is refused in production   |
 | `NEXT_PUBLIC_SENTRY_DSN`         | public | unset (Sentry off)            | Browser error reporting, no replay and no personal data |
 
-`CAPTCHA_ENABLED` stays `false` until the API validates `captchaToken`: today it rejects unknown
-body fields with a `400`. The widget still runs; only the token is not forwarded. In production the
-server refuses to start unless it is `true`, `API_BASE_URL` is set and the site key is a real one.
+The BFF always forwards the Turnstile token as `captchaToken`, which the API verifies (see
+[ADR 0015](docs/adr/0015-sentry-turnstile-cloudflare.md)). In production the server refuses to start
+unless `API_BASE_URL` is set and the site key is a real one.
 
 ### Screens
 

@@ -7,7 +7,6 @@ const PRODUCTION = {
   NODE_ENV: 'production',
   API_BASE_URL: 'https://api.oneprice.example',
   JWT_SECRET: SECRET,
-  CAPTCHA_ENABLED: 'true',
 };
 
 const expectEnvError = (source: Record<string, string | undefined>, name: string): void => {
@@ -25,7 +24,6 @@ describe('parseServerEnv', () => {
       NODE_ENV: 'development',
       API_BASE_URL: 'http://localhost:4010',
       JWT_SECRET: SECRET,
-      CAPTCHA_ENABLED: false,
       TRUSTED_PROXY_HOPS: 0,
     });
   });
@@ -48,7 +46,6 @@ describe('parseServerEnv', () => {
       NODE_ENV: 'production',
       API_BASE_URL: 'https://api.oneprice.example',
       JWT_SECRET: SECRET,
-      CAPTCHA_ENABLED: true,
       TRUSTED_PROXY_HOPS: 2,
       SENTRY_DSN: 'https://key@o1.ingest.sentry.io/2',
       SENTRY_ENVIRONMENT: 'staging',
@@ -60,7 +57,6 @@ describe('parseServerEnv', () => {
     ['JWT_SECRET', 'too-short'],
     ['API_BASE_URL', 'not a url'],
     ['API_BASE_URL', 'ftp://api.oneprice.example'],
-    ['CAPTCHA_ENABLED', 'yes'],
     ['TRUSTED_PROXY_HOPS', '-1'],
     ['TRUSTED_PROXY_HOPS', 'one'],
     ['NODE_ENV', 'staging'],
@@ -75,12 +71,8 @@ describe('parseServerEnv', () => {
   });
 
   describe('in production', () => {
-    it.each([
-      ['API_BASE_URL', { API_BASE_URL: undefined }],
-      ['CAPTCHA_ENABLED', { CAPTCHA_ENABLED: 'false' }],
-      ['CAPTCHA_ENABLED', { CAPTCHA_ENABLED: undefined }],
-    ])('requires %s', (name, override) => {
-      expectEnvError({ ...PRODUCTION, ...override }, name);
+    it('requires API_BASE_URL', () => {
+      expectEnvError({ ...PRODUCTION, API_BASE_URL: undefined }, 'API_BASE_URL');
     });
 
     it('leaves the runtime rules to the server start while `next build` runs', () => {
@@ -90,7 +82,7 @@ describe('parseServerEnv', () => {
         JWT_SECRET: SECRET,
       });
 
-      expect(env.CAPTCHA_ENABLED).toBe(false);
+      expect(env.API_BASE_URL).toBe('http://localhost:4010');
     });
   });
 });
