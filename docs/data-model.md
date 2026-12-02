@@ -1,0 +1,202 @@
+# Data model
+
+PostgreSQL 17, plain SQL migrations in [`back/db/migrations`](../back/db/migrations), a deterministic
+seed in [`back/db/seed`](../back/db/seed). The database is the last line of defence: every business
+invariant that can be expressed declaratively is a **named** constraint, so the API can map a
+constraint name to a precise error message instead of guessing from a driver error.
+
+```mermaid
+erDiagram
+  customer_segment ||--o{ pricing_rule : "targets (null = everyone)"
+  customer_segment ||--o{ sale : "is the customer of"
+  category ||--o{ product : groups
+  category ||--o{ pricing_rule : "is targeted by"
+  product ||--o{ pricing_rule : "is targeted by"
+  pricing_rule ||--o{ pricing_rule_time_window : "is restricted to"
+  pricing_rule ||--o{ sale_line : "discounted"
+  sale ||--|{ sale_line : contains
+  product ||--o{ sale_line : "is sold in"
+
+  customer_segment {
+    text code PK "standard | loyalty | pass"
+    text label
+  }
+  category {
+    smallint id PK
+    text code UK
+    text label
+  }
+  product {
+    bigint id PK
+    char13 ean UK "valid EAN-13"
+    text label
+    smallint category_id FK
+    integer base_price_cents "> 0"
+    timestamptz created_at
+  }
+  pricing_rule {
+    bigint id PK
+    text name
+    text description
+    pricing_rule_kind kind "percentage | fixed_amount | buy_x_get_y"
+    numeric percentage_off "(0, 100]"
+    integer amount_off_cents "> 0"
+    smallint buy_quantity ">= 1"
+    smallint get_quantity ">= 1"
+    bigint product_id FK "exactly one target"
+    smallint category_id FK "exactly one target"
+    text segment_code FK
+    timestamptz valid_from
+    timestamptz valid_until "exclusive, null = open-ended"
+    smallint priority "0..1000"
+    boolean stackable
+    pricing_rule_status status "draft | active | archived"
+    integer version "optimistic locking"
+    timestamptz created_at
+    timestamptz updated_at "trigger"
+  }
+  pricing_rule_time_window {
+    bigint pricing_rule_id PK, FK
+    smallint iso_weekday PK "1 = Monday .. 7 = Sunday"
+    time starts_at PK "Europe/Paris wall clock"
+    time ends_at "> starts_at, 24:00 allowed"
+  }
+  sale {
+    bigint id PK
+    timestamptz sold_at
+    text segment_code FK
+    text store_code
+  }
+  sale_line {
+    bigint id PK
+    bigint sale_id FK
+    bigint product_id FK
+    integer quantity "> 0"
+    integer unit_base_price_cents "> 0"
+    integer discount_cents ">= 0"
+    bigint pricing_rule_id FK "null = no rule"
+    integer line_total_cents "generated, >= 0"
+  }
+  audit_log {
+    bigint id PK
+    text table_name
+    bigint row_id
+    text action "INSERT | UPDATE | DELETE"
+    text actor "oneprice.actor setting"
+    jsonb before
+    jsonb after
+    timestamptz occurred_at
+  }
+```
+
+## Conventions
+
+- **Money is an integer number of cents** (`integer`, up to 21 M€ per value). No floating point
+  ever touches an amount; percentages are `numeric(5,2)` and the result is rounded once, with
+  `round()` (half away from zero), when a discount is computed.
+- **Instants are `timestamptz`** (stored in UTC). The **business time zone is `Europe/Paris`**:
+  validity dates are entered as Paris midnights, and time windows are Paris **wall-clock** times
+  (`time` without zone) so that a 17:00–19:00 happy hour stays 17:00–19:00 across the
+  daylight-saving switch. The comparison is always
+  `extract(isodow from sold_at at time zone 'Europe/Paris')` and
+  `(sold_at at time zone 'Europe/Paris')::time`.
+- **Validity is half-open**: `valid_from <= instant < valid_until`; `valid_until` null means
+  open-ended. Half-open intervals chain without gaps or overlaps.
+- **Time windows**: no row means “always”; `ends_at` may be `24:00` (a valid PostgreSQL `time`)
+  so that a full day needs no midnight-crossing special case.
+- Identifiers are `generated always as identity` (SQL standard, no hand-written ids by accident);
+  `category` uses `smallint` because there will never be 32 k categories and the key is repeated
+  in every product and rule.
+- `null` only exists at the database boundary; the domain maps it to `undefined`.
+
+## Constraints and why they exist
+
+| Constraint                                                                                    | Why                                                                                                                                                                                                    |
+| --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `product_ean_ck` → `ean13_is_valid(ean)`                                                      | Rejects typos at the source. The function is `immutable strict parallel safe` SQL, so it can back a CHECK and be inlined.                                                                              |
+| `product_ean_uq`                                                                              | The EAN is the natural key scanned at the checkout.                                                                                                                                                    |
+| `product_base_price_ck`, `sale_line_unit_price_ck`                                            | A free product is a data error, not a promotion.                                                                                                                                                       |
+| `pricing_rule_single_target_ck` (`num_nonnulls(product_id, category_id) = 1`)                 | A rule targets one product **or** one category, never both, never nothing.                                                                                                                             |
+| `pricing_rule_percentage_columns_ck`, `…_fixed_amount_columns_ck`, `…_buy_x_get_y_columns_ck` | One table for the three kinds (simple CRUD, one query for candidates) while keeping it impossible to store a percentage on a fixed-amount rule: each kind requires its columns and forbids the others. |
+| `pricing_rule_percentage_range_ck` (`(0, 100]`)                                               | 0 % is a no-op, more than 100 % would pay the customer.                                                                                                                                                |
+| `pricing_rule_amount_positive_ck`, `…_buy_quantity_ck`, `…_get_quantity_ck`                   | Same reasoning for the other kinds.                                                                                                                                                                    |
+| `pricing_rule_period_ck` (`valid_until > valid_from`)                                         | An empty or reversed period is always a mistake.                                                                                                                                                       |
+| `pricing_rule_priority_ck` (`0..1000`)                                                        | Bounded scale shared by the UI and the conflict resolution.                                                                                                                                            |
+| `pricing_rule_name_ck`, `…_description_ck`, `product_label_ck`, …                             | Length limits mirrored by the API validation; the database still refuses a bypass.                                                                                                                     |
+| `pricing_rule_time_window_pk` (`rule, weekday, starts_at`)                                    | No duplicated window; it is also the index used to fetch a rule's windows.                                                                                                                             |
+| `pricing_rule_time_window_order_ck`                                                           | A window ends after it starts.                                                                                                                                                                         |
+| `sale_line_total_ck`                                                                          | The discount can never exceed the gross amount: a price is never negative.                                                                                                                             |
+| `line_total_cents` `generated always … stored`                                                | Computed once at write time, impossible to get out of sync, and directly summable by reports.                                                                                                          |
+| `audit_log_action_ck`                                                                         | Only the three DML verbs.                                                                                                                                                                              |
+
+## Indexes and the query each one serves
+
+| Index                                                                    | Query                                                                                                                         |
+| ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| `product_category_idx (category_id)`                                     | Products of a category; also the FK check when a category is deleted.                                                         |
+| `pricing_rule_active_product_idx (product_id) where status = 'active'`   | Price engine: active rules targeting the basket's products. Draft and archived rules never enter the index, so it stays tiny. |
+| `pricing_rule_active_category_idx (category_id) where status = 'active'` | Price engine: active rules targeting the basket's categories.                                                                 |
+| `pricing_rule_list_idx (status, priority desc, id)`                      | Paginated rule list filtered by status, ordered by priority then id (stable order, keyset-friendly).                          |
+| `sale_sold_at_idx (sold_at)`                                             | Reports over a period. A BRIN index would be smaller on append-only data; a B-tree is kept while the volume is ~40 k rows.    |
+| `sale_line_sale_idx (sale_id)`                                           | Lines of a receipt and the `sale ⋈ sale_line` join; FK check on receipt deletion.                                             |
+| `sale_line_product_idx (product_id)`                                     | Per-product revenue and units; FK check on product deletion.                                                                  |
+| `sale_line_rule_idx (pricing_rule_id) where pricing_rule_id is not null` | Per-rule effectiveness. About 75 % of lines have no rule and are left out of the index.                                       |
+| `audit_log_row_idx (table_name, row_id, occurred_at desc)`               | History of one row, newest first.                                                                                             |
+
+Deliberate gaps: `pricing_rule.product_id` / `category_id` only have **partial** indexes, so deleting
+a product scans `pricing_rule` for non-active rules — acceptable because the rule table holds
+hundreds of rows, not millions, and product deletions are rare. The `segment_code` foreign keys
+are not indexed: three reference segments are never deleted.
+
+## Triggers
+
+- `pricing_rule_audit_trg` (`after insert or update or delete`, PL/pgSQL `audit_row_change()`):
+  writes the before/after images as `jsonb`. The **actor** comes from
+  `current_setting('oneprice.actor', true)`, which the API sets with
+  `set_config('oneprice.actor', <user>, true)` inside the transaction: the value dies with the
+  transaction, so a pooled connection never leaks an actor to the next request. Writing the audit
+  in a trigger means no code path (API, psql, migration) can modify a rule without a trace.
+- `pricing_rule_touch_updated_at_trg` (`before update`): `updated_at` is always the time of the
+  last change, whoever made it. `version` is incremented by the API for optimistic locking.
+
+## Migrations: plain SQL files and a tiny runner
+
+The kata forbids an ORM; a migration library would add a DSL to learn and to defend for very
+little. The runner ([`migration-runner.ts`](../back/shared/infrastructure/database/migration-runner.ts),
+~70 lines) does exactly what matters:
+
+- files `NNNN_snake_case.sql`, applied in lexical order;
+- `schema_migrations(version, name, checksum, applied_at)`: an applied file whose **SHA-256**
+  changed stops the run with an explicit error — applied migrations are immutable, a fix is a new
+  migration;
+- **one transaction per file** (PostgreSQL has transactional DDL): a failing migration leaves
+  nothing behind and stays pending;
+- `pg_advisory_lock` around the run, so two instances starting together never migrate twice.
+
+Trade-offs accepted: no down migrations (roll forward instead, as in production), no
+`create index concurrently` (it cannot run inside a transaction; a dedicated non-transactional
+file convention would be added the day a big table needs it).
+
+Commands: `pnpm db:migrate`, `pnpm db:seed`, `pnpm db:reset` (drop schema, migrate, seed). They
+run with plain `node` (Node 24 type stripping) and read `DATABASE_URL` from `back/.env` when present.
+
+## Seed
+
+[`back/db/seed`](../back/db/seed) produces a realistic and **deterministic** data set in about
+6 seconds: 12 categories, 2,160 products (French labels, valid EAN-13 starting with 3, prices from
+0.69 € to 29.59 € growing with the pack size), 30 hand-written rules (loyalty −30 % on coffee,
+2-for-1 yogurts, −1 € on detergents, weekend and 17:00–19:00 happy-hour windows, overlapping
+priorities, stackable, draft and archived rules), 40,000 receipts in 8 Lyon-area stores between
+2026-09-01 and 2026-11-30, and about 200,000 lines.
+
+- `setseed()` and no `now()`: two runs produce byte-identical data (a test checks it). `random()`
+  is always drawn over an ordered subquery fenced with `offset 0`, so the values never depend on
+  the execution plan.
+- A line carries a rule only when an **active** rule matched it at checkout time — target,
+  segment, validity, Europe/Paris time window — choosing the highest priority, then the biggest
+  discount, then the lowest id. Discounts: percentage `round(qty × price × pct / 100)`, fixed
+  `least(amount × qty, qty × price)`, buy X get Y `floor(qty / (X + Y)) × Y × price`.
+- Bulk-load technique from the PostgreSQL manual: the `sale_line` foreign keys are dropped and
+  re-added around the 200,000-row insert (one validation pass instead of 600,000 trigger calls:
+  21 s → 5 s). Statistics are refreshed with `analyze` at the end so the first `EXPLAIN ANALYZE`
+  is meaningful.

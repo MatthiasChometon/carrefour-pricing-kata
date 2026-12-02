@@ -16,12 +16,17 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint --flag unstable_native_nodejs_ts_config .",
     "test": "vitest run",
+    "test:e2e": "vitest run --config vitest.config.e2e.mts",
+    "db:migrate": "node db/migrate.ts",
+    "db:seed": "node db/seed.ts",
+    "db:reset": "node db/reset.ts",
     "test:watch": "vitest"
   },
   "dependencies": {
     "@nestjs/common": "^12.6.3",
     "@nestjs/core": "^12.6.3",
     "@nestjs/platform-express": "^12.6.3",
+    "pg": "^8.23.1",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2"
   },
@@ -33,6 +38,7 @@
     "@swc/core": "^1.16.22",
     "@types/express": "^5.0.6",
     "@types/node": "^24.19.4",
+    "@types/pg": "^8.23.1",
     "@types/supertest": "^7.2.1",
     "eslint": "^10.16.0",
     "eslint-config-prettier": "^10.1.9",
