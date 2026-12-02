@@ -21,6 +21,10 @@ test('follows the system theme, then keeps the one chosen across pages', async (
   await appShell.themeToggle.click();
   await expect(page.getByRole('menuitemradio', { name: 'Light' })).toBeChecked();
   await page.keyboard.press('Escape');
+  // The closing menu keeps the rest of the page aria-hidden until it unmounts: the end-of-test
+  // accessibility scan must see the page as the user gets it back.
+  await expect(page.getByRole('menu')).toBeHidden();
+  await expect(appShell.main).toBeVisible();
 });
 
 test('applies the dark theme before the first paint, without a flash', async ({
