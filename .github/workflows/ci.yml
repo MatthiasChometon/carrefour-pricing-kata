@@ -57,3 +57,54 @@ jobs:
       - name: Front client bundle holds no server-only setting
         run: "! grep -rl 'server-only-canary' front/.next/static"
       - run: pnpm audit --prod
+
+  e2e:
+    # Same pinned image as `pnpm e2e:docker`: browsers, fonts and rendering match the visual
+    # baselines (keep the tag in step with @playwright/test in e2e/package.json).
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.1-noble
+      options: --ipc=host
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: oneprice
+          POSTGRES_PASSWORD: oneprice
+          POSTGRES_DB: oneprice
+        options: >-
+          --health-cmd "pg_isready -U oneprice -d oneprice"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
+    env:
+      E2E_DATABASE_URL: postgres://oneprice:oneprice@postgres:5432/oneprice_e2e
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm e2e:build
+      - run: pnpm e2e
+      - name: Visual regression (Linux baselines)
+        shell: bash
+        run: |
+          if [ -d e2e/specs/__screenshots__ ]; then
+            pnpm e2e:visual
+          else
+            echo "::warning::No visual baselines yet: run 'pnpm e2e:docker --update-snapshots' and commit them."
+          fi
+      - run: pnpm lighthouse
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: e2e-reports
+          path: |
+            e2e/playwright-report
+            e2e/test-results
+            e2e/lighthouse-reports
+          retention-days: 7
