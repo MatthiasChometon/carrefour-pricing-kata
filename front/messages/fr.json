@@ -1,0 +1,67 @@
+{
+  "Metadata": {
+    "title": "OnePrice",
+    "description": "Back-office des règles de prix de l’équipe Good Price"
+  },
+  "Shell": {
+    "appName": "OnePrice",
+    "skipToContent": "Aller au contenu principal",
+    "mainNavigation": "Navigation principale",
+    "nav": {
+      "rules": "Règles",
+      "simulator": "Simulateur",
+      "reports": "Rapports",
+      "comingSoon": "bientôt"
+    },
+    "theme": {
+      "toggle": "Changer le thème de couleurs",
+      "light": "Clair",
+      "dark": "Sombre",
+      "system": "Système"
+    },
+    "locale": {
+      "label": "Langue",
+      "en": "English",
+      "fr": "Français"
+    },
+    "role": {
+      "pricing_manager": "Responsable pricing",
+      "data_analyst": "Analyste de données"
+    },
+    "signOut": "Se déconnecter"
+  },
+  "Home": {
+    "title": "Bienvenue sur OnePrice",
+    "signedInAs": "Connecté en tant que {email}",
+    "role": "Rôle",
+    "sessionEnds": "Votre session se termine à {time}.",
+    "nextSteps": "Les règles, le simulateur de panier et les rapports arrivent dans les prochains lots."
+  },
+  "SignIn": {
+    "title": "Connexion",
+    "description": "Utilisez votre compte OnePrice.",
+    "email": "E-mail",
+    "password": "Mot de passe",
+    "captcha": "Vérification de sécurité",
+    "submit": "Se connecter",
+    "submitting": "Connexion…",
+    "sessionExpired": "Votre session est terminée. Veuillez vous reconnecter.",
+    "errors": {
+      "invalidCredentials": "E-mail ou mot de passe incorrect.",
+      "tooManyAttempts": "Trop de tentatives. Patientez une minute, puis réessayez.",
+      "invalidInput": "Vérifiez l’e-mail et le mot de passe.",
+      "captchaRequired": "Terminez la vérification de sécurité, puis réessayez.",
+      "unavailable": "La connexion est indisponible pour le moment. Réessayez dans un instant."
+    }
+  },
+  "Errors": {
+    "notFoundTitle": "Page introuvable",
+    "notFoundDescription": "Cette page n’existe pas ou a été déplacée.",
+    "backHome": "Retour à l’accueil",
+    "errorTitle": "Une erreur est survenue",
+    "errorDescription": "La page n’a pas pu s’afficher. Réessayez ; si le problème persiste, contactez le support.",
+    "reference": "Référence : {digest}",
+    "retry": "Réessayer",
+    "loading": "Chargement…"
+  }
+}
