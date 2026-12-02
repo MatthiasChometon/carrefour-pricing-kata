@@ -15,7 +15,6 @@ export type RuleFormState =
       values: RuleFormValues;
       fieldErrors: RuleFieldErrors;
       formError: RuleFormError;
-      detail?: string;
       reference?: string;
     };
 
