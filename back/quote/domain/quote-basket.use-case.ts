@@ -27,7 +27,7 @@ export class QuoteBasket {
     const search = await this.finder.find({ productIds, segmentCode, at });
     const products = knownProducts(search, segmentCode, productIds);
     const lines = request.lines.map(({ productId, quantity }) =>
-      priceLine(products.get(productId) as QuotableProduct, quantity),
+      priceLine(productOf(products, productId), quantity),
     );
     return { ...sumLines(lines), segmentCode, at };
   }
@@ -48,4 +48,16 @@ const knownProducts = (
     throw new UnknownProductsError(unknownIds);
   }
   return products;
+};
+
+/** A product `knownProducts` vouched for; a miss here is a bug, not a client error. */
+const productOf = (
+  products: ReadonlyMap<number, QuotableProduct>,
+  productId: number,
+): QuotableProduct => {
+  const product = products.get(productId);
+  if (product === undefined) {
+    throw new Error(`Product ${String(productId)} was checked as known but is missing.`);
+  }
+  return product;
 };
