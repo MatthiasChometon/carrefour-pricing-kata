@@ -3,6 +3,7 @@ import { NextIntlClientProvider } from 'next-intl';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { ThemeProvider } from 'next-themes';
 import { headers } from 'next/headers';
+import { SkipLink } from '@/shell/skip-link';
 import { Toaster } from '@/shared/ui/sonner';
 import '../globals.css';
 
@@ -29,6 +30,7 @@ const LocaleLayout = async ({ children }: LayoutProps<'/[locale]'>): Promise<Rea
           {...(nonce === undefined ? {} : { nonce })}
         >
           <NextIntlClientProvider>
+            <SkipLink />
             {children}
             <Toaster />
           </NextIntlClientProvider>

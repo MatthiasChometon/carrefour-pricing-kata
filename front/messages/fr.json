@@ -33,7 +33,7 @@
   "Home": {
     "title": "Bienvenue sur OnePrice",
     "signedInAs": "Connecté en tant que {email}",
-    "role": "Rôle : {role}",
+    "role": "Rôle",
     "sessionEnds": "Votre session se termine à {time}.",
     "nextSteps": "Les règles, le simulateur de panier et les rapports arrivent dans les prochains lots."
   },

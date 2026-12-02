@@ -33,7 +33,7 @@
   "Home": {
     "title": "Welcome to OnePrice",
     "signedInAs": "Signed in as {email}",
-    "role": "Role: {role}",
+    "role": "Role",
     "sessionEnds": "Your session ends at {time}.",
     "nextSteps": "Rules, the basket simulator and the reports arrive in the next lots."
   },
