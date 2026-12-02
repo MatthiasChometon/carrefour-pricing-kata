@@ -147,6 +147,13 @@ CAPTCHA token once its lot lands (see [`docs/security.md`](docs/security.md#left
 `pnpm db:up` still starts the database alone on port 5440 for local development. To run a second
 stack beside it, give it its own project name and ports, for instance
 `COMPOSE_PROJECT_NAME=oneprice-ci POSTGRES_PORT=5450 API_PORT=4050 WEB_PORT=3050 pnpm stack:seed`.
+The image tags (`oneprice-api:local`, `oneprice-web:local`) are fixed and shared by every project
+on the host: the second stack rebuilds and reuses the same tags.
+
+The development database container is hardened like the stack one (`no-new-privileges`, CPU and
+memory limits) and restarts with Docker (`restart: unless-stopped`). The first `pnpm db:up`
+after this change recreates the existing container once to apply those settings: it keeps the same
+named volume, so no data is lost.
 
 ## Load tests
 
@@ -167,7 +174,12 @@ pnpm load:down
 
 A failed budget fails the run (non-zero exit code). `TIME_SCALE=4 pnpm load:soak` divides every
 duration by four; `RATE_SCALE` multiplies the arrival rates. Summaries land in
-`devops/load/results/` (git-ignored).
+`devops/load/results/` (git-ignored). On Linux the k6 container runs as uid 12345: create that
+directory writable first (`mkdir -p devops/load/results && chmod 777 devops/load/results`, as CI
+does), or the summary export fails.
+
+Long runs stay signed in: each virtual user renews its token about 10 minutes after it was issued
+(spread over 3 minutes, a 429 keeps the old token), and the overlay sets `JWT_TTL=3600`.
 
 ## Demo users
 

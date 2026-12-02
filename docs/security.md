@@ -47,7 +47,7 @@ The JWT lives in the BFF's cookies only ([ADR 0008](adr/0008-jwt-roles-and-bff.m
 | Login per account         | client IP + e-mail   | 5/min                        | `auth-rate-limit.constants.ts`        |
 | Report refresh            | user (token subject) | 2/min                        | `RefreshRateLimitGuard`               |
 
-The `load-test` profile (L10, [ADR 0018](adr/0018-container-images-and-load-test-profile.md)) lifts only the global limit so that k6, whose traffic all comes from one container IP, measures the API and not the throttler. The configuration refuses it when `NODE_ENV=production`; the login and refresh limits never change.
+The `load-test` profile (L10, [ADR 0018](adr/0018-container-images-and-load-test-profile.md)) lifts only the global limit so that k6, whose traffic all comes from one container IP, measures the API and not the throttler. The configuration only accepts it when `NODE_ENV=test` (production, development and an unset value are refused); the login and refresh limits never change.
 
 ## Dependencies
 

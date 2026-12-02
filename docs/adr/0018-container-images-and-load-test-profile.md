@@ -29,18 +29,19 @@ Lot L10 ships the whole stack as containers and adds load tests. Three questions
   - The scripts are TypeScript, type-checked and linted as the `@oneprice/load` workspace package.
 - **A `load-test` rate-limit profile instead of disabling the throttler.**
   - The profile only raises the global limit, to one million per minute. The guard, its headers and the login and refresh limits all stay in place.
-  - The configuration refuses the profile when `NODE_ENV=production`, so the overlay sets `NODE_ENV=test`. In this API, `NODE_ENV` only drives that check and the Swagger default.
+  - The configuration accepts the profile **only when `NODE_ENV=test`** (an allow-list: production, development and an unset `NODE_ENV` are all refused), so the overlay sets `NODE_ENV=test`. In this API, `NODE_ENV` only drives that check and the Swagger default. The base compose file pins the API to `NODE_ENV=production` and `RATE_LIMIT_PROFILE=standard`; only the overlay changes them.
   - The `standard` profile is the default everywhere else.
+  - The overlay also raises `JWT_TTL` to one hour, and long runs sign in again every 10 minutes, so a soak never runs on an expired token.
 
 ## Consequences
 
 - One image to scan and version for the API, at the cost of shipping the seed script in the production image. The seed only runs under the `seed` profile, and it wipes the business tables, as the README warns.
 - Load results measure the API and the database through the real guards, minus the one limit that a single-IP generator would hit. The login throttler stays on, so k6 signs in once in `setup()` and shares the token.
-- A production deployment cannot enable the profile by mistake: the API fails at start-up instead.
+- A production or development deployment cannot enable the profile by mistake: the API fails at start-up instead. Only an environment explicitly marked `test` can lift the limit.
 - Compose is a development and CI tool here, not the production platform. A real deployment would add TLS in front, a registry, image scanning and orchestrated secrets.
 
 ## Alternatives considered
 
-- **Skip the throttler for k6 with a header or an IP allow-list.** Rejected: that is a bypass reachable at run time in production. The profile is decided at start-up and refused in production.
+- **Skip the throttler for k6 with a header or an IP allow-list.** Rejected: that is a bypass reachable at run time in production. The profile is decided at start-up and only accepted when `NODE_ENV=test`.
 - **Separate migrate and seed images.** Rejected: three builds and a risk of version skew between the schema and the code, for no isolation gain, since all of them use the same database role.
 - **Install k6 on the host or in CI with an action.** Rejected: the pinned image gives the same binary on every machine and runs on the compose network, next to the API.

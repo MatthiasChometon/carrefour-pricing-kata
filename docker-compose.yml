@@ -17,6 +17,9 @@ x-hardened: &hardened
     driver: local
     options: { max-size: 10m, max-file: '3' }
 
+# Image tags are fixed (`oneprice-api:local`, `oneprice-web:local`) and shared by every compose
+# project on the host: a second stack started with another project name (-p) reuses and rebuilds
+# the same tags. They are never pushed anywhere.
 x-api-image: &api-image
   image: oneprice-api:local
   build:

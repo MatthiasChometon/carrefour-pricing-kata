@@ -26,7 +26,7 @@ Each endpoint has its own threshold, so a slow route cannot hide behind fast one
 
 ## Scenarios
 
-Every scenario signs in once in `setup()` and shares the token. A sign-in per iteration would measure scrypt and hit the login throttler.
+Every scenario signs in once in `setup()` and shares the token. A sign-in per iteration would measure scrypt and hit the login throttler. On long runs each virtual user renews its token about 10 minutes after it was issued, at a random moment over 3 minutes so the renewals stay under the login limits; a throttled renewal (429) is not a failed request, keeps the old token and retries 30 s later. The load overlay also sets `JWT_TTL=3600`, so a 15-minute soak never needs a renewal; the renewal keeps longer runs valid whatever the TTL. The teardown signs in afresh and its requests are tagged `teardown`, outside every endpoint threshold.
 
 Each iteration then runs one **user journey**, drawn with these weights:
 
@@ -53,8 +53,8 @@ Each iteration then runs one **user journey**, drawn with these weights:
 The API allows 100 requests per minute per client IP and per route (ADR 0011). Every k6 request comes from the same container IP, so a real load test would mostly measure `429`s. The throttler is **not disabled**:
 
 - `devops/load/compose.load.yml` starts the API with `RATE_LIMIT_PROFILE=load-test`. That profile raises only the global limit, to 1,000,000 per minute (`X-RateLimit-Limit: 1000000`). The guard still runs on every request, so its cost is part of the measure.
-- The configuration **refuses `load-test` when `NODE_ENV=production`**. The overlay sets `NODE_ENV=test`, which in this API only drives that check and the Swagger default; Swagger stays off. A production deployment that sets the profile fails at start-up.
-- The login limits (20/min per IP, 5/min per account) and the report-refresh limit (2/min per user) do not change. That is why k6 signs in once and never refreshes the reports.
+- The configuration **accepts `load-test` only when `NODE_ENV=test`** (an allow-list: production, development and an unset `NODE_ENV` are refused). The overlay sets `NODE_ENV=test`, which in this API only drives that check and the Swagger default; Swagger stays off. Any other deployment that sets the profile fails at start-up.
+- The login limits (20/min per IP, 5/min per account) and the report-refresh limit (2/min per user) do not change. That is why k6 signs in once per run (plus one staggered renewal per virtual user every ~10 minutes) and never refreshes the reports.
 
 ## Results — 2026-12-02
 
