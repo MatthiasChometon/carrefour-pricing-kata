@@ -26,6 +26,6 @@ Steps:
 - [x] test harness: `clearTestData` from slice tables, sign-in helper everywhere
 - [x] auth: hash-password CLI, EmailAddress, IssuedToken, user row mapper, scrypt split
 - [x] catalog: WHERE builder, response mappers, row mappers, id limits
-- [x] health: CheckHealth use case
+- [x] health: CheckReadiness use case
 - [x] report: vocabulary, ports, watermark, defaults, codes and constants, exporter cleanups
 - [x] docs: ADR 0024, architecture, debrief, README
