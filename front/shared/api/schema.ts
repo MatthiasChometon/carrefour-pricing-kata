@@ -212,6 +212,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/reports/exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ReportController_export"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1006,6 +1022,49 @@ export interface components {
              * @example -0.125
              */
             upliftRate: number | null;
+        };
+        ExportRequestDto: {
+            /**
+             * Format: date
+             * @description First Paris day exported. Defaults to the day before `to`.
+             * @example 2026-11-01
+             */
+            from?: string;
+            /**
+             * Format: date
+             * @description First Paris day not exported. Defaults to the first day the daily statistics do not cover in full yet; a later day is refused.
+             * @example 2026-12-01
+             */
+            to?: string;
+        };
+        ExportSummaryDto: {
+            /**
+             * Format: date
+             * @description First Paris day exported.
+             * @example 2026-11-30
+             */
+            from: string;
+            /**
+             * Format: date
+             * @description First Paris day not exported.
+             * @example 2026-12-01
+             */
+            to: string;
+            /**
+             * @description Days replaced, empty ones included.
+             * @example 1
+             */
+            days: number;
+            /**
+             * @description Rows written: one per day, rule and segment.
+             * @example 42
+             */
+            rows: number;
+            /**
+             * @description Instant stamped on every exported row.
+             * @example 2026-12-01T05:00:00.000Z
+             */
+            exportedAt: string;
         };
     };
     responses: never;
@@ -2075,6 +2134,88 @@ export interface operations {
             };
             /** @description Two refreshes a minute at most, per user. */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
+    ReportController_export: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ExportRequestDto"];
+            };
+        };
+        responses: {
+            /** @description Each closed Paris day of the period replaces its partition of the BigQuery table whole (an empty day empties it): exporting the same days again changes nothing but `exported_at`. Synchronous, one load job per day. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportSummaryDto"];
+                };
+            };
+            /** @description Invalid date, `from` not before `to`, or more than 31 days. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description Missing or invalid token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /**
+             * @description Only a pricing manager exports.
+             *
+             *     Requires: pricing_manager.
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description A day the daily statistics do not cover in full yet (export_period_not_closed): refresh them or wait; `closedUntil` is the first day not exportable. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description Two exports a minute at most, per user. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description BigQuery is not configured on this server (report_export_disabled). */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
