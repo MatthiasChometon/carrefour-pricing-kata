@@ -19,6 +19,7 @@ import { insertSaleLineUsingRule } from './testing/sale-line.builder.ts';
 const PROBLEM_JSON = /^application\/problem\+json/;
 const MANAGER_ID = '7';
 const ANALYST_ID = '8';
+const OTHER_MANAGER_ID = '9';
 
 type RuleBody = Record<string, unknown>;
 type RuleView = { id: number; version: number; status: string } & Record<string, unknown>;
@@ -29,6 +30,7 @@ describe('/pricing-rules', () => {
   let productId: number;
   let categoryId: number;
   const tokens = new Map<Role, string>();
+  let otherManagerToken: string;
 
   const as = (role: Role): string => `Bearer ${tokens.get(role) ?? ''}`;
   const server = (): Parameters<typeof request>[0] => app.getHttpServer();
@@ -78,6 +80,8 @@ describe('/pricing-rules', () => {
       'data_analyst',
       (await issuer.issue({ id: ANALYST_ID, role: 'data_analyst' })).token,
     );
+    otherManagerToken = (await issuer.issue({ id: OTHER_MANAGER_ID, role: 'pricing_manager' }))
+      .token;
   });
 
   afterEach(async () => {
@@ -675,6 +679,45 @@ describe('/pricing-rules', () => {
         { action: 'INSERT', actor: MANAGER_ID },
         { action: 'UPDATE', actor: MANAGER_ID },
         { action: 'UPDATE', actor: MANAGER_ID },
+      ]);
+    });
+
+    it('audits a change of the time windows of a draft with its actor', async () => {
+      const created = await create(
+        percentageRule({ timeWindows: [{ isoWeekday: 6, startsAt: '18:00', endsAt: '20:00' }] }),
+      );
+
+      await request(server())
+        .patch(`/pricing-rules/${String(created.id)}`)
+        .set('Authorization', `Bearer ${otherManagerToken}`)
+        .send({
+          version: 1,
+          timeWindows: [
+            { isoWeekday: 6, startsAt: '18:00', endsAt: '20:00' },
+            { isoWeekday: 7, startsAt: '10:00', endsAt: '12:00' },
+          ],
+        })
+        .expect(200);
+
+      expect(await readPricingRuleAudit(pool, created.id, 'pricing_rule_time_window')).toEqual([
+        { action: 'INSERT', actor: MANAGER_ID },
+        { action: 'INSERT', actor: OTHER_MANAGER_ID },
+      ]);
+    });
+
+    it('leaves the windows out of the audit trail when a patch keeps them', async () => {
+      const created = await create(
+        percentageRule({ timeWindows: [{ isoWeekday: 6, startsAt: '18:00', endsAt: '20:00' }] }),
+      );
+
+      await request(server())
+        .patch(`/pricing-rules/${String(created.id)}`)
+        .set('Authorization', as('pricing_manager'))
+        .send({ version: 1, name: 'Coffee -10 % on Saturdays' })
+        .expect(200);
+
+      expect(await readPricingRuleAudit(pool, created.id, 'pricing_rule_time_window')).toEqual([
+        { action: 'INSERT', actor: MANAGER_ID },
       ]);
     });
 

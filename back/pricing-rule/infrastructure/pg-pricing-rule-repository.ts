@@ -84,8 +84,7 @@ export class PgPricingRuleRepository extends PricingRuleRepository {
       if (rowCount === 0) {
         return undefined;
       }
-      await client.query('delete from pricing_rule_time_window where pricing_rule_id = $1', [id]);
-      await insertWindows(client, id, definition.windows);
+      await replaceWindows(client, id, definition.windows);
       return await mustFind(client, id);
     });
   }
@@ -157,15 +156,45 @@ const insertWindows = async (
     `insert into pricing_rule_time_window (pricing_rule_id, iso_weekday, starts_at, ends_at)
      select $1, window_row.iso_weekday, window_row.starts_at, window_row.ends_at
      from unnest($2::smallint[], $3::time[], $4::time[])
-       as window_row (iso_weekday, starts_at, ends_at)`,
-    [
-      ruleId,
-      windows.map((window) => window.isoWeekday),
-      windows.map((window) => window.startsAt),
-      windows.map((window) => window.endsAt),
-    ],
+       as window_row (iso_weekday, starts_at, ends_at)
+     on conflict on constraint pricing_rule_time_window_pk do nothing`,
+    windowParameters(ruleId, windows),
   );
 };
+
+/**
+ * Makes the stored windows equal to `windows` by touching only those that differ: a patch that
+ * keeps the windows leaves no delete-and-reinsert noise in the audit trail. Once the stale rows
+ * are gone, every remaining row is one of the new windows, so the insert skips them.
+ */
+const replaceWindows = async (
+  client: PoolClient,
+  ruleId: number,
+  windows: readonly TimeWindow[],
+): Promise<void> => {
+  await client.query(
+    `delete from pricing_rule_time_window stored
+     where stored.pricing_rule_id = $1
+       and not exists (
+         select from unnest($2::smallint[], $3::time[], $4::time[])
+           as window_row (iso_weekday, starts_at, ends_at)
+         where (window_row.iso_weekday, window_row.starts_at, window_row.ends_at)
+             = (stored.iso_weekday, stored.starts_at, stored.ends_at)
+       )`,
+    windowParameters(ruleId, windows),
+  );
+  await insertWindows(client, ruleId, windows);
+};
+
+const windowParameters = (
+  ruleId: number,
+  windows: readonly TimeWindow[],
+): [number, number[], string[], string[]] => [
+  ruleId,
+  windows.map((window) => window.isoWeekday),
+  windows.map((window) => window.startsAt),
+  windows.map((window) => window.endsAt),
+];
 
 const find = async (queryable: Queryable, id: number): Promise<PricingRule | undefined> => {
   const { rows } = await queryable.query<PricingRuleRow>(
