@@ -104,6 +104,28 @@ erDiagram
 
 `app_user` stands alone: API accounts are not linked to business rows.
 
+## Report objects (US2, migration `0009`)
+
+The reports read only these objects; their definitions are in
+[`0009_rule_effectiveness_reports.sql`](../back/db/migrations/0009_rule_effectiveness_reports.sql),
+the measurements in [`sql-optimisation.md`](sql-optimisation.md#rule-effectiveness-reports-us2-l6).
+Every figure comes from `sale_line_applied_rule` ([ADR 0014](adr/0014-one-row-per-applied-rule.md)),
+so a stacked line credits each of its rules with what that rule took off.
+
+| Object                                                                       | Kind                                                   | What it gives                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `rule_effectiveness(period_from, period_to, segment)`                        | `language sql stable` function, inlined by the planner | Per rule valid over `[period_from, period_to)`, on the receipts of that period (of one segment when given): `lines`, `units`, `revenue_cents` (lines after every discount), `discount_cents` (this rule only), `sales`, `average_basket_cents` (rounded half up, null without sales), `eligible_sales` (receipts made while the rule was valid, to its segment), `usage_rate = sales / eligible_sales` (`numeric`, 4 decimals, null when nothing was eligible). Rules never applied get zeros. |
+| `pricing_rule_effectiveness_v`                                               | view                                                   | The same figures over all time, with the rule's name, kind, status and segment. A function rather than a view carries the period because the period must filter the receipts **before** the aggregation.                                                                                                                                                                                                                                                                                       |
+| `rule_daily_stats_mv`                                                        | materialized view                                      | `(sales_day, pricing_rule_id, lines, units, revenue_cents, discount_cents)`, one row per Europe/Paris calendar day and rule with at least one line. The API adds the days without sale (`generate_series`).                                                                                                                                                                                                                                                                                    |
+| `rule_daily_stats_mv_rule_day_uq (pricing_rule_id, sales_day)`               | unique index                                           | Required by `refresh materialized view concurrently`; serves the read of one rule over a range of days.                                                                                                                                                                                                                                                                                                                                                                                        |
+| `materialized_view_refresh (view_name PK, refreshed_at)`                     | table                                                  | When each materialized view was last refreshed, exposed as `refreshedAt` and used in the daily report's ETag.                                                                                                                                                                                                                                                                                                                                                                                  |
+| `refresh_rule_daily_stats()`                                                 | PL/pgSQL function                                      | Refreshes the view concurrently (readers keep the previous content, never blocked), records the start instant and returns it. Called by `POST /reports/refresh` and by the seed.                                                                                                                                                                                                                                                                                                               |
+| `rule_uplift(rule_id, period_from, period_to, reference_from, reference_to)` | `language sql stable` function                         | Revenue after discounts of the products the rule targets (its product, or every product of its category; its segment only when it has one) in both periods, and `uplift_rate = (period − reference) / reference`, 4 decimals, null when the reference revenue is zero. A correlation, not a causal effect: season, stock-outs and other rules on the same products move it too.                                                                                                                |
+
+Rates are `numeric` rounded to 4 decimals in SQL (`0.1234` = 12.34 %) and travel as JSON numbers;
+money stays in integer cents. Revenues of several rules do not add up to the store revenue: a
+stacked line counts for each of its rules.
+
 ## Conventions
 
 - **Money is an integer number of cents** (`integer`, up to 21 M€ per value). No floating point
@@ -159,6 +181,7 @@ erDiagram
 | `sale_line_product_idx (product_id)`                                                       | Per-product revenue and units; FK check on product deletion.                                                                  |
 | `sale_line_applied_rule_rule_idx (pricing_rule_id, sale_line_id) include (discount_cents)` | Per-rule reports and the "never sold" delete guard (ADR 0012), both index-only. Only discounted lines have rows (about 18 %). |
 | `audit_log_row_idx (table_name, row_id, occurred_at desc)`                                 | History of one row, newest first.                                                                                             |
+| `rule_daily_stats_mv_rule_day_uq (pricing_rule_id, sales_day)`                             | Daily trend of one rule; required by the concurrent refresh.                                                                  |
 
 Deliberate gaps: `pricing_rule.product_id` / `category_id` only have **partial** indexes, so deleting
 a product scans `pricing_rule` for non-active rules — acceptable because the rule table holds
@@ -228,3 +251,5 @@ January 2027), 60,000 receipts in 8 Lyon-area stores between 2026-06-01 and 2026
 - `0007_app_users.sql` upserts two **demo-only** API accounts (see the README). `0001_clear`
   leaves `app_user` alone and the upsert is keyed on the e-mail, so re-seeding never wipes nor
   duplicates accounts (a test checks it).
+- `0008_report_statistics.sql` refreshes `rule_daily_stats_mv`, so the daily report answers
+  right after a seed.

@@ -54,9 +54,34 @@ the base total, the discount, the final total and the rules applied. It stores n
 The policy, its worked examples and the alternatives are in
 [ADR 0013](docs/adr/0013-quote-rounding-and-stacking.md).
 
+## Rule effectiveness reports (US2)
+
+Read-only routes for a `data_analyst` or a `pricing_manager`, computed in SQL (migration
+[`0009`](back/db/migrations/0009_rule_effectiveness_reports.sql)). Money is in integer cents, rates
+are decimals rounded to 4 places (`0.1234` = 12.34 %), periods are half-open `[from, to)`, 30 days
+back from now by default and 366 days at most.
+
+| Route                                                                                | What it answers                                                                                                                                                                                          |
+| ------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /reports/rules/effectiveness?from&to&segmentCode&kind&sort&order&page&pageSize` | Per rule valid over the period: lines, units, revenue after discounts, discount, sales, average basket, usage rate (sales using it / eligible sales). Sort on `revenue`, `discount`, `units` or `usage`. |
+| `GET /reports/rules/top?metric&limit&from&to`                                        | The `limit` (1–50, default 5) best and worst rules on a metric.                                                                                                                                          |
+| `GET /reports/rules/:id/daily?from&to`                                               | Daily trend by Europe/Paris day (`YYYY-MM-DD`, zeros included), from a materialized view, with `refreshedAt`.                                                                                            |
+| `GET /reports/rules/:id/uplift?from&to&referenceFrom&referenceTo`                    | Revenue of the products the rule targets against a reference period of the same length (the one just before by default). A correlation, not a causal effect.                                             |
+| `POST /reports/refresh`                                                              | Refreshes the materialized view concurrently (`pricing_manager`, `204`, 2 per minute). `pnpm db:seed` refreshes it too.                                                                                  |
+
+- **A stacked line credits each of its rules** with its own discount: one row per applied rule
+  ([ADR 0014](docs/adr/0014-one-row-per-applied-rule.md)).
+- **Caching**: the live reports answer `Cache-Control: private, no-cache` with a weak ETag (`304`
+  when nothing changed); the daily trend has an ETag derived from `refreshedAt` and the query,
+  and `max-age=60`.
+- **Performance**: the effectiveness of a month on the seed (300,000 lines) answers in about
+  130 ms in SQL; an e2e test keeps the HTTP median under 200 ms. Plans, the index that was tried
+  and not kept, and the cost of the refresh are in [`docs/sql-optimisation.md`](docs/sql-optimisation.md).
+
 **Bonus features delivered so far:** conflict resolution between rules (priority, stackable
 rules), happy-hour time windows, customer segments, an audit trigger on rules and their time
-windows, problem+json errors and a committed `openapi.json` checked in CI.
+windows, SQL functions, a view and a concurrently refreshed materialized view for the reports,
+report ETags, problem+json errors and a committed `openapi.json` checked in CI.
 
 ## Demo users
 
