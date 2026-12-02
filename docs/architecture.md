@@ -1,0 +1,489 @@
+# OnePrice — Architecture
+
+This document follows the structure of [arc42](https://arc42.org) (trimmed to what this project needs) and draws its diagrams with the [C4 model](https://c4model.com) levels: **context → containers → components → code**. Diagrams are written in Mermaid, so they live next to the code, are reviewed in merge requests and render natively on GitLab and GitHub.
+
+Each significant choice is recorded as an **Architecture Decision Record** in [`docs/adr/`](adr/README.md); this document links to them instead of repeating the reasoning.
+
+| #   | Section                                                  | Answers                                   |
+| --- | -------------------------------------------------------- | ----------------------------------------- |
+| 1   | [Goals](#1-goals)                                        | What must the system do, and do well?     |
+| 2   | [Constraints](#2-constraints)                            | What was imposed?                         |
+| 3   | [Context](#3-context--c4-level-1)                        | Who uses it, what does it talk to?        |
+| 4   | [Solution strategy](#4-solution-strategy)                | The handful of decisions that shape it    |
+| 5   | [Building blocks](#5-building-blocks--c4-levels-2-and-3) | Containers, components, slices            |
+| 6   | [Runtime view](#6-runtime-view)                          | How the main scenarios flow               |
+| 7   | [Pricing engine](#7-pricing-engine)                      | How a price is computed and conflicts end |
+| 8   | [Deployment view](#8-deployment-view)                    | Where it runs                             |
+| 9   | [Cross-cutting concepts](#9-cross-cutting-concepts)      | Errors, security, money, time, tests      |
+| 10  | [Quality requirements](#10-quality-requirements)         | Measurable budgets, and how they fail CI  |
+| 11  | [Risks and technical debt](#11-risks-and-technical-debt) | What we knowingly left out                |
+| 12  | [Glossary](#12-glossary)                                 | Business words                            |
+
+> **Status.** This is the target architecture, written before the code and updated lot by lot. Parts not built yet are marked _(planned)_; the progress is tracked in [`docs/plans/kata-pricing.md`](plans/kata-pricing.md).
+
+---
+
+## 1. Goals
+
+**Business goal.** Carrefour's Good Price team runs promotions across thousands of products. _OnePrice_ is the head-office tool where:
+
+- a **pricing manager** creates and maintains promotional pricing rules — percentage off, fixed amount off, buy X get Y (BOGO) — targeted at a product or a whole category, a customer segment, a period and optional time windows (US1);
+- the checkout asks OnePrice for the **final price of a basket** and every line tells which rule applied;
+- a **data analyst** measures how effective each rule was, straight from SQL views (US2).
+
+**Top quality goals**, in priority order:
+
+| Priority | Quality goal        | Concretely                                                                                                      |
+| -------- | ------------------- | --------------------------------------------------------------------------------------------------------------- |
+| 1        | **Correctness**     | A price is never negative, never off by a cent; when rules conflict the outcome is deterministic and explained. |
+| 2        | **Data integrity**  | The database itself refuses an invalid rule (constraints), whatever the client.                                 |
+| 3        | **Performance**     | Reads p95 ≤ 300 ms, writes p95 ≤ 400 ms under load; reports stay fast on 200k+ sale lines.                      |
+| 4        | **Security**        | Every endpoint authenticated and role-checked; no secret in the browser.                                        |
+| 5        | **Maintainability** | Business rules testable without a database or a framework; layers enforced by the linter, not by goodwill.      |
+
+## 2. Constraints
+
+| Imposed by the kata                                            | How it is honoured                                                                                                      |
+| -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Node.js 18+ REST API with **Express**                          | NestJS running **on** `@nestjs/platform-express` — [ADR-0002](adr/0002-nestjs-on-express.md)                            |
+| **Clean Architecture** (domain / application / infrastructure) | Three folders per slice, dependency rule checked by ESLint — [ADR-0004](adr/0004-vertical-slices-clean-architecture.md) |
+| **PostgreSQL, hand-written SQL, no ORM**                       | `pg` driver, parameterised SQL in repositories — [ADR-0003](adr/0003-hand-written-sql-no-orm.md)                        |
+| JWT authentication, error-handling middleware, Swagger/OpenAPI | §9 Security, §9 Errors, `/docs`                                                                                         |
+| Unit **and** integration tests                                 | §9 Testing strategy                                                                                                     |
+| SQL setup scripts, README, optimisation explained              | `back/db/`, [`docs/data-model.md`](data-model.md), [`docs/sql-optimisation.md`](sql-optimisation.md) _(planned)_        |
+
+Chosen constraints (not imposed): TypeScript strict, pnpm monorepo, Next.js front-end (the Good Price job description asks for React), Docker for every dependency.
+
+## 3. Context — C4 level 1
+
+```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'fontSize': '14px', 'primaryColor': '#eef4fb', 'primaryBorderColor': '#438dd5', 'primaryTextColor': '#1f2937', 'secondaryColor': '#f1f5f9', 'tertiaryColor': '#ffffff', 'lineColor': '#64748b', 'clusterBkg': '#f8fafc', 'clusterBorder': '#cbd5e1', 'titleColor': '#0f172a', 'edgeLabelBackground': '#ffffff', 'actorBkg': '#1168bd', 'actorBorder': '#0b4884', 'actorTextColor': '#ffffff', 'actorLineColor': '#94a3b8', 'signalColor': '#334155', 'signalTextColor': '#1f2937', 'labelBoxBkgColor': '#eef4fb', 'labelBoxBorderColor': '#438dd5', 'noteBkgColor': '#fff8e1', 'noteBorderColor': '#e0b84d', 'sequenceNumberColor': '#ffffff'}}}%%
+flowchart TB
+    manager["👤 <b>Pricing manager</b><br/>Good Price team<br/><i>Creates and tunes promotions</i>"]
+    analyst["👤 <b>Data analyst</b><br/>Good Price team<br/><i>Measures rule effectiveness</i>"]
+    oneprice["<b>OnePrice</b><br/><i>Software system</i><br/>Manages pricing rules, prices baskets,<br/>reports on promotion effectiveness"]
+    checkout["<b>Checkout systems</b><br/><i>External system</i><br/>Store tills and e-commerce basket"]
+    bigquery["<b>BigQuery</b><br/><i>External system, optional</i><br/>Group data warehouse"]
+
+    manager -- "Manages rules<br/>[HTTPS]" --> oneprice
+    analyst -- "Reads reports<br/>[HTTPS, SQL views]" --> oneprice
+    checkout -- "Asks basket prices<br/>[REST/JSON]" --> oneprice
+    oneprice -. "Exports daily reports<br/>(planned)" .-> bigquery
+
+    classDef person fill:#08427b,stroke:#052e56,color:#fff
+    classDef system fill:#1168bd,stroke:#0b4884,color:#fff
+    classDef external fill:#999,stroke:#6b6b6b,color:#fff
+    class manager,analyst person
+    class oneprice system
+    class checkout,bigquery external
+```
+
+_The checkout and BigQuery are outside the kata's scope: the checkout is simulated by the front-end basket simulator and by the k6 load tests; the BigQuery export is a bonus that would sit behind a domain port of the `report` slice._
+
+## 4. Solution strategy
+
+| Problem                                               | Strategy                                                                                                | Decision                                               |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| Express is imposed but raw Express gives no structure | NestJS on the Express adapter: modules, DI, guards, pipes, Swagger — Express stays the HTTP engine      | [0002](adr/0002-nestjs-on-express.md)                  |
+| No ORM                                                | Repositories write SQL by hand with `pg`; the schema is the source of truth, guarded by constraints     | [0003](adr/0003-hand-written-sql-no-orm.md)            |
+| Keep business rules independent                       | Vertical slices, each split into domain / application / infrastructure; the domain imports no framework | [0004](adr/0004-vertical-slices-clean-architecture.md) |
+| Money must be exact                                   | Integer cents end to end, rounding happens once, at a documented place                                  | [0005](adr/0005-money-in-integer-cents.md)             |
+| Several rules can match the same line                 | SQL selects the candidates, the domain resolves conflicts with a fixed, tested policy                   | [0006](adr/0006-conflict-resolution-policy.md)         |
+| Schema must evolve safely                             | Versioned plain-SQL migrations, a 100-line runner with checksums and an advisory lock                   | [0007](adr/0007-plain-sql-migrations.md)               |
+| Two roles, a browser front-end                        | JWT with roles; the front is a BFF that keeps the token in an httpOnly cookie                           | [0008](adr/0008-jwt-roles-and-bff.md)                  |
+| Errors must be consistent and useful                  | One global exception filter answering RFC 9457 `application/problem+json`                               | [0009](adr/0009-problem-details-errors.md)             |
+| Accessible, fast back-office UI                       | Next.js App Router + shadcn/ui on Radix primitives + Tailwind CSS                                       | [0010](adr/0010-nextjs-and-shadcn-ui.md)               |
+
+## 5. Building blocks — C4 levels 2 and 3
+
+### 5.1 Containers (level 2)
+
+```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'fontSize': '14px', 'primaryColor': '#eef4fb', 'primaryBorderColor': '#438dd5', 'primaryTextColor': '#1f2937', 'secondaryColor': '#f1f5f9', 'tertiaryColor': '#ffffff', 'lineColor': '#64748b', 'clusterBkg': '#f8fafc', 'clusterBorder': '#cbd5e1', 'titleColor': '#0f172a', 'edgeLabelBackground': '#ffffff', 'actorBkg': '#1168bd', 'actorBorder': '#0b4884', 'actorTextColor': '#ffffff', 'actorLineColor': '#94a3b8', 'signalColor': '#334155', 'signalTextColor': '#1f2937', 'labelBoxBkgColor': '#eef4fb', 'labelBoxBorderColor': '#438dd5', 'noteBkgColor': '#fff8e1', 'noteBorderColor': '#e0b84d', 'sequenceNumberColor': '#ffffff'}}}%%
+flowchart TB
+    manager["👤 Pricing manager"]
+    analyst["👤 Data analyst"]
+    checkout["Checkout systems<br/><i>External</i>"]
+
+    subgraph oneprice["OnePrice — software system"]
+        direction TB
+        front["<b>Back-office web app</b><br/><i>Next.js 16, React 19, shadcn/ui</i><br/>Server-rendered UI + BFF:<br/>holds the JWT in an httpOnly cookie"]
+        api["<b>Pricing API</b><br/><i>Node.js, NestJS on Express</i><br/>REST/JSON, OpenAPI on /docs,<br/>JWT + roles"]
+        db[("<b>Pricing database</b><br/><i>PostgreSQL 17</i><br/>Rules, products, sales,<br/>audit log, report views")]
+    end
+
+    manager -- "Uses [HTTPS]" --> front
+    analyst -- "Uses [HTTPS]" --> front
+    analyst -. "Queries report views<br/>[SQL, read-only role]" .-> db
+    checkout -- "POST /quotes<br/>[REST/JSON + JWT]" --> api
+    front -- "Calls [REST/JSON + Bearer JWT],<br/>typed from openapi.json" --> api
+    api -- "Reads/writes<br/>[SQL over TCP, pg pool]" --> db
+
+    classDef person fill:#08427b,stroke:#052e56,color:#fff
+    classDef container fill:#438dd5,stroke:#2e6295,color:#fff
+    classDef database fill:#438dd5,stroke:#2e6295,color:#fff
+    classDef external fill:#999,stroke:#6b6b6b,color:#fff
+    class manager,analyst person
+    class front,api container
+    class db database
+    class checkout external
+```
+
+### 5.2 Components of the Pricing API (level 3)
+
+The API is cut into **vertical slices** — one per business capability — rather than horizontal layers for the whole app. Each slice owns its three Clean Architecture layers.
+
+```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'fontSize': '14px', 'primaryColor': '#eef4fb', 'primaryBorderColor': '#438dd5', 'primaryTextColor': '#1f2937', 'secondaryColor': '#f1f5f9', 'tertiaryColor': '#ffffff', 'lineColor': '#64748b', 'clusterBkg': '#f8fafc', 'clusterBorder': '#cbd5e1', 'titleColor': '#0f172a', 'edgeLabelBackground': '#ffffff', 'actorBkg': '#1168bd', 'actorBorder': '#0b4884', 'actorTextColor': '#ffffff', 'actorLineColor': '#94a3b8', 'signalColor': '#334155', 'signalTextColor': '#1f2937', 'labelBoxBkgColor': '#eef4fb', 'labelBoxBorderColor': '#438dd5', 'noteBkgColor': '#fff8e1', 'noteBorderColor': '#e0b84d', 'sequenceNumberColor': '#ffffff'}}}%%
+flowchart LR
+    subgraph api["Pricing API"]
+        direction TB
+        subgraph rule["pricing-rule"]
+            rc["RulesController<br/><i>CRUD, archive</i>"]
+            ruc["Use cases<br/><i>create, update, archive, list</i>"]
+            rr["PgPricingRuleRepository"]
+        end
+        subgraph quote["quote"]
+            qc["QuotesController"]
+            quc["QuoteBasket use case<br/><i>+ conflict resolution</i>"]
+            qr["PgCandidateRuleFinder"]
+        end
+        subgraph report["report"]
+            rpc["ReportsController"]
+            rpuc["Report use cases"]
+            rpr["PgReportReader<br/><i>views + materialized view</i>"]
+        end
+        subgraph auth["auth"]
+            ac["AuthController<br/><i>POST /auth/token</i>"]
+            guard["JwtGuard + RolesGuard<br/><i>global</i>"]
+        end
+        subgraph shared["shared"]
+            filter["ProblemDetails filter"]
+            pool["pg Pool + migration runner"]
+            config["Validated config"]
+        end
+    end
+    db[("PostgreSQL")]
+
+    rc --> ruc --> rr
+    qc --> quc --> qr
+    rpc --> rpuc --> rpr
+    rr --> pool
+    qr --> pool
+    rpr --> pool
+    pool --> db
+
+    classDef app fill:#dbeafe,stroke:#1d4ed8,color:#0f172a
+    classDef dom fill:#fff4d6,stroke:#b8860b,color:#0f172a
+    classDef infra fill:#e5e7eb,stroke:#4b5563,color:#0f172a
+    classDef database fill:#438dd5,stroke:#2e6295,color:#fff
+    class rc,qc,rpc,ac,guard,filter app
+    class ruc,quc,rpuc dom
+    class rr,qr,rpr,pool,config infra
+    class db database
+```
+
+_Colours match the layers of §5.3: **blue** = application (HTTP edge), **yellow** = domain (pure business code), **grey** = infrastructure (PostgreSQL adapters)._
+
+| Slice          | Responsibility                                                                | Endpoints                                                                                    |
+| -------------- | ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `pricing-rule` | US1 — lifecycle of a rule (draft → active → archived), validation, versioning | `GET/POST /pricing-rules`, `GET/PATCH /pricing-rules/:id`, `POST /pricing-rules/:id/archive` |
+| `quote`        | Price a basket for a segment at an instant, explain which rules applied       | `POST /quotes`                                                                               |
+| `report`       | US2 — effectiveness per rule, top/flop, daily trend                           | `GET /reports/...`                                                                           |
+| `auth`         | Issue JWTs, guard every route by role                                         | `POST /auth/token`                                                                           |
+| `health`       | Liveness and readiness probes                                                 | `GET /health/live`, `GET /health/ready`                                                      |
+| `shared`       | Cross-cutting: DB pool, migrations, config, error filter, HTTP bootstrap      | —                                                                                            |
+
+### 5.3 Inside a slice — the dependency rule (level 4)
+
+```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'fontSize': '14px', 'primaryColor': '#eef4fb', 'primaryBorderColor': '#438dd5', 'primaryTextColor': '#1f2937', 'secondaryColor': '#f1f5f9', 'tertiaryColor': '#ffffff', 'lineColor': '#64748b', 'clusterBkg': '#f8fafc', 'clusterBorder': '#cbd5e1', 'titleColor': '#0f172a', 'edgeLabelBackground': '#ffffff', 'actorBkg': '#1168bd', 'actorBorder': '#0b4884', 'actorTextColor': '#ffffff', 'actorLineColor': '#94a3b8', 'signalColor': '#334155', 'signalTextColor': '#1f2937', 'labelBoxBkgColor': '#eef4fb', 'labelBoxBorderColor': '#438dd5', 'noteBkgColor': '#fff8e1', 'noteBorderColor': '#e0b84d', 'sequenceNumberColor': '#ffffff'}}}%%
+flowchart TB
+    subgraph infrastructure["infrastructure — adapters"]
+        repo["PgPricingRuleRepository<br/><i>implements the port with SQL</i>"]
+    end
+    subgraph application["application — delivery"]
+        ctrl["Controller + DTOs<br/><i>HTTP ⇄ use case, validation, OpenAPI</i>"]
+    end
+    subgraph domain["domain — pure TypeScript, no framework"]
+        uc["Use cases<br/><i>CreatePricingRule…</i>"]
+        entity["Entities & value objects<br/><i>PricingRule, Money, Discount</i>"]
+        port["Ports<br/><i>abstract class PricingRuleRepository</i>"]
+    end
+    module["module.ts<br/><i>composition root: useFactory wiring</i>"]
+
+    ctrl --> uc
+    uc --> entity
+    uc --> port
+    repo -. "implements" .-> port
+    module --> ctrl
+    module --> repo
+    module --> uc
+
+    classDef dom fill:#fff4d6,stroke:#b8860b,color:#000
+    classDef app fill:#dbeafe,stroke:#1d4ed8,color:#000
+    classDef infra fill:#e5e7eb,stroke:#4b5563,color:#000
+    class uc,entity,port dom
+    class ctrl app
+    class repo infra
+```
+
+- **Arrows point inwards only.** `domain/` imports nothing from `application/`, `infrastructure/`, NestJS, Express or `pg`; `application/` never imports `infrastructure/`. Both rules are **ESLint errors** (`no-restricted-imports` in [`back/eslint.config.mts`](../back/eslint.config.mts)), so CI fails if a layer leaks.
+- Use cases and entities carry **no decorators**: they are plain classes/functions, unit-tested without Nest or a database. The `module.ts` of the slice wires them with `useFactory` providers; the port (an abstract class) doubles as the injection token.
+
+## 6. Runtime view
+
+### 6.1 A pricing manager creates a rule (US1)
+
+```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'fontSize': '14px', 'primaryColor': '#eef4fb', 'primaryBorderColor': '#438dd5', 'primaryTextColor': '#1f2937', 'secondaryColor': '#f1f5f9', 'tertiaryColor': '#ffffff', 'lineColor': '#64748b', 'clusterBkg': '#f8fafc', 'clusterBorder': '#cbd5e1', 'titleColor': '#0f172a', 'edgeLabelBackground': '#ffffff', 'actorBkg': '#1168bd', 'actorBorder': '#0b4884', 'actorTextColor': '#ffffff', 'actorLineColor': '#94a3b8', 'signalColor': '#334155', 'signalTextColor': '#1f2937', 'labelBoxBkgColor': '#eef4fb', 'labelBoxBorderColor': '#438dd5', 'noteBkgColor': '#fff8e1', 'noteBorderColor': '#e0b84d', 'sequenceNumberColor': '#ffffff'}}}%%
+sequenceDiagram
+    autonumber
+    participant M as 👤 Pricing manager
+    participant F as Next.js (BFF)
+    participant A as API — RulesController
+    participant U as CreatePricingRule (domain)
+    participant R as PgPricingRuleRepository
+    participant D as PostgreSQL
+
+    M->>F: Submits the form
+    F->>F: zod validation (same rules as the API)
+    F->>A: POST /pricing-rules + Bearer JWT (from httpOnly cookie)
+    A->>A: JwtGuard → RolesGuard(pricing_manager) → ValidationPipe
+    A->>U: execute(command, actor)
+    U->>U: Builds a PricingRule (invariants: target, kind values, period)
+    U->>R: save(rule)
+    R->>D: Transaction: set_config(oneprice.actor), INSERT … RETURNING
+    D-->>D: CHECK constraints + audit trigger writes audit_log
+    D-->>R: row
+    R-->>U: PricingRule
+    U-->>A: PricingRule
+    A-->>F: 201 Created + Location
+    F-->>M: Redirect to the rule, toast announced (aria-live)
+```
+
+If anything fails, the error travels back as a typed domain error or a PostgreSQL error code, and the global filter turns it into `application/problem+json` (§9).
+
+### 6.2 The checkout prices a basket
+
+```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'fontSize': '14px', 'primaryColor': '#eef4fb', 'primaryBorderColor': '#438dd5', 'primaryTextColor': '#1f2937', 'secondaryColor': '#f1f5f9', 'tertiaryColor': '#ffffff', 'lineColor': '#64748b', 'clusterBkg': '#f8fafc', 'clusterBorder': '#cbd5e1', 'titleColor': '#0f172a', 'edgeLabelBackground': '#ffffff', 'actorBkg': '#1168bd', 'actorBorder': '#0b4884', 'actorTextColor': '#ffffff', 'actorLineColor': '#94a3b8', 'signalColor': '#334155', 'signalTextColor': '#1f2937', 'labelBoxBkgColor': '#eef4fb', 'labelBoxBorderColor': '#438dd5', 'noteBkgColor': '#fff8e1', 'noteBorderColor': '#e0b84d', 'sequenceNumberColor': '#ffffff'}}}%%
+sequenceDiagram
+    autonumber
+    participant C as Checkout
+    participant A as API — QuotesController
+    participant Q as QuoteBasket (domain)
+    participant P as PgCandidateRuleFinder
+    participant D as PostgreSQL
+
+    C->>A: POST /quotes {segment, at, lines[ean, qty]}
+    A->>Q: execute(basket)
+    Q->>P: findCandidates(products, segment, at)
+    P->>D: ONE query: active rules matching product OR category,<br/>segment, validity range, Europe/Paris time window
+    D-->>P: candidate rules per line
+    Q->>Q: Per line: compute each discount, resolve conflicts (§7), clamp ≥ 0
+    Q-->>A: Quote (lines, applied rules, totals)
+    A-->>C: 200 {lines[base, discount, final, appliedRules], total}
+```
+
+One SQL round-trip whatever the basket size (no N+1, checked by a test that counts queries).
+
+### 6.3 The data analyst reads a report (US2)
+
+```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'fontSize': '14px', 'primaryColor': '#eef4fb', 'primaryBorderColor': '#438dd5', 'primaryTextColor': '#1f2937', 'secondaryColor': '#f1f5f9', 'tertiaryColor': '#ffffff', 'lineColor': '#64748b', 'clusterBkg': '#f8fafc', 'clusterBorder': '#cbd5e1', 'titleColor': '#0f172a', 'edgeLabelBackground': '#ffffff', 'actorBkg': '#1168bd', 'actorBorder': '#0b4884', 'actorTextColor': '#ffffff', 'actorLineColor': '#94a3b8', 'signalColor': '#334155', 'signalTextColor': '#1f2937', 'labelBoxBkgColor': '#eef4fb', 'labelBoxBorderColor': '#438dd5', 'noteBkgColor': '#fff8e1', 'noteBorderColor': '#e0b84d', 'sequenceNumberColor': '#ffffff'}}}%%
+sequenceDiagram
+    autonumber
+    participant An as 👤 Data analyst
+    participant F as Next.js (server component)
+    participant A as API — ReportsController
+    participant D as PostgreSQL
+
+    An->>F: Opens the dashboard
+    F->>A: GET /reports/rule-effectiveness?from&to
+    A->>D: SELECT from rule_effectiveness view<br/>(daily figures pre-aggregated in a materialized view)
+    D-->>A: rows
+    A-->>F: 200 JSON (+ ETag)
+    F-->>An: Charts + accessible data table
+```
+
+The materialized view is refreshed `CONCURRENTLY` by a PL/pgSQL function, so readers are never blocked _(planned, lot L6)_.
+
+## 7. Pricing engine
+
+How one basket line gets its price — the heart of the kata's "conflict resolution" bonus. Policy and alternatives are discussed in [ADR-0006](adr/0006-conflict-resolution-policy.md).
+
+```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'fontSize': '14px', 'primaryColor': '#eef4fb', 'primaryBorderColor': '#438dd5', 'primaryTextColor': '#1f2937', 'secondaryColor': '#f1f5f9', 'tertiaryColor': '#ffffff', 'lineColor': '#64748b', 'clusterBkg': '#f8fafc', 'clusterBorder': '#cbd5e1', 'titleColor': '#0f172a', 'edgeLabelBackground': '#ffffff', 'actorBkg': '#1168bd', 'actorBorder': '#0b4884', 'actorTextColor': '#ffffff', 'actorLineColor': '#94a3b8', 'signalColor': '#334155', 'signalTextColor': '#1f2937', 'labelBoxBkgColor': '#eef4fb', 'labelBoxBorderColor': '#438dd5', 'noteBkgColor': '#fff8e1', 'noteBorderColor': '#e0b84d', 'sequenceNumberColor': '#ffffff'}}}%%
+flowchart TD
+    start(["Basket line: product, quantity,<br/>segment, instant"]) --> sql["SQL: candidate rules<br/>status = active<br/>AND target = product OR its category<br/>AND segment is null or matches<br/>AND instant ∈ [valid_from, valid_until)<br/>AND (no window OR window contains local time)"]
+    sql --> any{"Any candidate?"}
+    any -- no --> base["Final = base price × qty"]
+    any -- yes --> compute["Compute each candidate's discount<br/>percentage: round(base × qty × % / 100)<br/>fixed: min(amount × qty, base × qty)<br/>buy X get Y: floor(qty / (X+Y)) × Y × base"]
+    compute --> best["Pick the winner among NON-stackable rules:<br/>1. highest priority<br/>2. biggest discount for the customer<br/>3. lowest id (stable)"]
+    best --> stack["Add every stackable candidate<br/>on top of the winner, by priority"]
+    stack --> clamp["Clamp: total discount ≤ base × qty<br/>(a price is never negative)"]
+    clamp --> result(["Line: base, discount, final,<br/>applied rules in order"])
+    base --> result
+
+    classDef io fill:#1168bd,stroke:#0b4884,color:#fff
+    classDef sql fill:#e5e7eb,stroke:#4b5563,color:#0f172a
+    classDef dom fill:#fff4d6,stroke:#b8860b,color:#0f172a
+    classDef decision fill:#ffffff,stroke:#1d4ed8,color:#0f172a
+    class start,result io
+    class sql sql
+    class compute,best,stack,clamp,base dom
+    class any decision
+```
+
+_Grey runs in PostgreSQL, yellow runs in the domain (pure TypeScript, unit-tested)._
+
+All amounts are integer cents; rounding is half-up and happens per rule, once (see [ADR-0005](adr/0005-money-in-integer-cents.md)). The policy is covered by a table of unit tests — one row per conflict scenario.
+
+## 8. Deployment view
+
+```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'fontSize': '14px', 'primaryColor': '#eef4fb', 'primaryBorderColor': '#438dd5', 'primaryTextColor': '#1f2937', 'secondaryColor': '#f1f5f9', 'tertiaryColor': '#ffffff', 'lineColor': '#64748b', 'clusterBkg': '#f8fafc', 'clusterBorder': '#cbd5e1', 'titleColor': '#0f172a', 'edgeLabelBackground': '#ffffff', 'actorBkg': '#1168bd', 'actorBorder': '#0b4884', 'actorTextColor': '#ffffff', 'actorLineColor': '#94a3b8', 'signalColor': '#334155', 'signalTextColor': '#1f2937', 'labelBoxBkgColor': '#eef4fb', 'labelBoxBorderColor': '#438dd5', 'noteBkgColor': '#fff8e1', 'noteBorderColor': '#e0b84d', 'sequenceNumberColor': '#ffffff'}}}%%
+flowchart LR
+    subgraph dev["Developer machine — docker compose"]
+        direction TB
+        pg[("postgres:17-alpine<br/>127.0.0.1:5440<br/>volume postgres-data")]
+        apiDev["API<br/>node 24, non-root<br/>:4010"]
+        frontDev["Front<br/>next start<br/>:4020"]
+        k6["grafana/k6<br/>load profiles<br/><i>on demand</i>"]
+        frontDev --> apiDev --> pg
+        k6 --> apiDev
+    end
+
+    subgraph ci["CI — GitHub Actions / GitLab CI"]
+        direction TB
+        quality["format · lint · typecheck ·<br/>unit tests · build · audit"]
+        e2e["DB + HTTP e2e tests<br/>service: postgres:17"]
+        fe["Playwright · axe · Lighthouse<br/><i>(planned)</i>"]
+        quality --> e2e --> fe
+    end
+
+    classDef container fill:#438dd5,stroke:#2e6295,color:#fff
+    classDef database fill:#438dd5,stroke:#2e6295,color:#fff
+    classDef tool fill:#999,stroke:#6b6b6b,color:#fff
+    classDef step fill:#dbeafe,stroke:#1d4ed8,color:#0f172a
+    class apiDev,frontDev container
+    class pg database
+    class k6 tool
+    class quality,e2e,fe step
+```
+
+- Every port is bound to `127.0.0.1`; containers run as a non-root user with a healthcheck; secrets come from `.env` (never committed, never baked into an image).
+- The database uses **separate roles**: the API connects with a role that can read/write business tables; the analyst role can only `SELECT` the report views _(planned, lot L10)_.
+
+## 9. Cross-cutting concepts
+
+### Errors — RFC 9457 Problem Details
+
+```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'fontSize': '14px', 'primaryColor': '#eef4fb', 'primaryBorderColor': '#438dd5', 'primaryTextColor': '#1f2937', 'secondaryColor': '#f1f5f9', 'tertiaryColor': '#ffffff', 'lineColor': '#64748b', 'clusterBkg': '#f8fafc', 'clusterBorder': '#cbd5e1', 'titleColor': '#0f172a', 'edgeLabelBackground': '#ffffff', 'actorBkg': '#1168bd', 'actorBorder': '#0b4884', 'actorTextColor': '#ffffff', 'actorLineColor': '#94a3b8', 'signalColor': '#334155', 'signalTextColor': '#1f2937', 'labelBoxBkgColor': '#eef4fb', 'labelBoxBorderColor': '#438dd5', 'noteBkgColor': '#fff8e1', 'noteBorderColor': '#e0b84d', 'sequenceNumberColor': '#ffffff'}}}%%
+flowchart LR
+    e1["Domain error<br/><i>RuleNotFound, InvalidTransition…</i>"] --> f
+    e2["Validation error<br/><i>class-validator</i>"] --> f
+    e3["PostgreSQL error<br/><i>23505, 23514, 23503…</i>"] --> f
+    e4["Auth error<br/><i>401 / 403 / 429</i>"] --> f
+    f["Global exception filter<br/><i>the kata's error middleware</i>"] --> out["application/problem+json<br/>{type, title, status, detail, instance, errors[]}"]
+
+    classDef src fill:#f1f5f9,stroke:#64748b,color:#0f172a
+    classDef filter fill:#438dd5,stroke:#2e6295,color:#fff
+    classDef result fill:#d5f5e3,stroke:#1e8449,color:#0f172a
+    class e1,e2,e3,e4 src
+    class f filter
+    class out result
+```
+
+| Source                                    | Status                                                 |
+| ----------------------------------------- | ------------------------------------------------------ |
+| Validation, unknown field                 | 400                                                    |
+| Missing/invalid token                     | 401                                                    |
+| Wrong role                                | 403                                                    |
+| Not found                                 | 404                                                    |
+| Unique violation `23505`, stale `version` | 409                                                    |
+| Check/foreign key `23514`/`23503`         | 422                                                    |
+| Too many requests                         | 429                                                    |
+| Anything else                             | 500, logged with a correlation id, no internals leaked |
+
+### Security
+
+- **Authentication**: `POST /auth/token` checks the password with scrypt + `timingSafeEqual` and the same message for "unknown user" and "wrong password" (no account enumeration). It returns a short-lived HS256 JWT; the app refuses to start if the secret is shorter than 32 characters.
+- **Authorisation**: a global guard — every route is private unless marked public; `@Roles()` restricts writes to `pricing_manager` and reports to `data_analyst` / `pricing_manager`.
+- **Hardening**: helmet headers, CORS allow-list, rate limiting (tighter on `/auth`), JSON body ≤ 128 KiB, `whitelist` + `forbidNonWhitelisted` validation, parameterised SQL only, structured logs (pino) without tokens or bodies.
+- **Front**: the JWT lives in an httpOnly, `SameSite=Lax`, `Secure` cookie set by a Server Action; the browser never reads it; `proxy.ts` redirects unauthenticated users.
+
+### Money and time
+
+- Money: `integer` cents in the database, `number` (safe integers) in TypeScript, formatted only at the UI edge with `Intl.NumberFormat`.
+- Instants: `timestamptz`, ISO-8601 with offset in the API. Time windows are wall-clock times in **Europe/Paris**, evaluated in SQL with `AT TIME ZONE 'Europe/Paris'`, so a "17:00–19:00 happy hour" stays right across daylight-saving changes.
+
+### Testing strategy
+
+```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'fontSize': '14px', 'primaryColor': '#eef4fb', 'primaryBorderColor': '#438dd5', 'primaryTextColor': '#1f2937', 'secondaryColor': '#f1f5f9', 'tertiaryColor': '#ffffff', 'lineColor': '#64748b', 'clusterBkg': '#f8fafc', 'clusterBorder': '#cbd5e1', 'titleColor': '#0f172a', 'edgeLabelBackground': '#ffffff', 'actorBkg': '#1168bd', 'actorBorder': '#0b4884', 'actorTextColor': '#ffffff', 'actorLineColor': '#94a3b8', 'signalColor': '#334155', 'signalTextColor': '#1f2937', 'labelBoxBkgColor': '#eef4fb', 'labelBoxBorderColor': '#438dd5', 'noteBkgColor': '#fff8e1', 'noteBorderColor': '#e0b84d', 'sequenceNumberColor': '#ffffff'}}}%%
+flowchart TB
+    subgraph pyramid[" "]
+        direction TB
+        l5["<b>Load</b> — k6: smoke, load, spike, stress, soak, breakpoint<br/><i>p95 budgets per endpoint</i>"]
+        l4["<b>End-to-end UI</b> — Playwright on the production build, axe, visual regression, Lighthouse"]
+        l3["<b>HTTP e2e</b> — Supertest on the real app wiring + real PostgreSQL<br/><i>auth, roles, validation, problem+json, security headers</i>"]
+        l2["<b>Integration</b> — repositories, migrations, constraints, triggers on a dedicated test database"]
+        l1["<b>Unit</b> — entities, value objects, use cases, conflict-resolution table<br/><i>no framework, no database, milliseconds</i>"]
+        l5 --- l4 --- l3 --- l2 --- l1
+    end
+    style pyramid fill:none,stroke:none
+    classDef top fill:#fde2e2,stroke:#c0392b,color:#0f172a
+    classDef high fill:#fdebd0,stroke:#d68910,color:#0f172a
+    classDef mid fill:#fff4d6,stroke:#b8860b,color:#0f172a
+    classDef low fill:#dbeafe,stroke:#1d4ed8,color:#0f172a
+    classDef base fill:#d5f5e3,stroke:#1e8449,color:#0f172a
+    class l5 top
+    class l4 high
+    class l3 mid
+    class l2 low
+    class l1 base
+```
+
+- Tests describe behaviour (Arrange / Act / Assert), never implementation details.
+- Builders, fixtures and harnesses live in a `testing/` folder of each slice — never next to production code.
+- Each acceptance criterion of [`docs/acceptance-criteria.md`](acceptance-criteria.md) _(planned)_ links to the test that proves it.
+
+## 10. Quality requirements
+
+Budgets come from UX research, not from what the code happens to do today; a slower endpoint is a bug that fails CI.
+
+| Scenario                                 | Budget                    | Checked by                           |
+| ---------------------------------------- | ------------------------- | ------------------------------------ |
+| Read endpoint (list, get, report)        | p95 ≤ 300 ms              | k6 thresholds per route              |
+| Write endpoint (create, update, archive) | p95 ≤ 400 ms              | k6 thresholds per route              |
+| Quote of a 50-line basket                | p95 ≤ 300 ms, 1 SQL query | k6 + query-count test                |
+| Main content after navigation            | ≤ 1 s                     | Playwright                           |
+| Largest Contentful Paint                 | ≤ 2.5 s                   | Lighthouse (CPU ×4)                  |
+| Interaction to Next Paint                | ≤ 200 ms                  | Playwright / Lighthouse              |
+| Cumulative Layout Shift                  | ≤ 0.1                     | Lighthouse                           |
+| Accessibility                            | WCAG 2.2 AA               | axe in Playwright + manual checklist |
+
+## 11. Risks and technical debt
+
+| Risk / debt                                          | Mitigation or rationale                                                                                                |
+| ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Hand-written SQL can drift from the TypeScript types | Repository integration tests hit the real schema; row → entity mappers are typed and tested                            |
+| HS256 shared secret instead of an identity provider  | Fine for a kata; production would use the group's OIDC provider (RS256 + JWKS) — the guard is the only place to change |
+| Materialized view lags behind live sales             | Refresh cadence documented; live views remain available for same-day questions                                         |
+| Seed is synthetic                                    | Deterministic and large enough (≈ 200k lines) to make `EXPLAIN ANALYZE` meaningful                                     |
+| Single PostgreSQL instance                           | Out of scope; read replicas for reports would be the first scaling step                                                |
+
+## 12. Glossary
+
+| Term               | Meaning                                                                                 |
+| ------------------ | --------------------------------------------------------------------------------------- |
+| Pricing rule       | A promotion: kind + value + target + segment + period (+ time windows) + priority       |
+| BOGO / buy X get Y | Buy X items, get Y more free — "2 for 1" is buy 1 get 1                                 |
+| Segment            | Customer group: `standard`, `loyalty` (Carrefour card holders), `pass` (Carrefour Pass) |
+| Stackable          | A rule allowed to combine with the winning rule on the same line                        |
+| Quote              | The computed price of a basket, line by line, with the rules that applied               |
+| Base price         | Shelf price before any promotion, in cents                                              |
+| Effectiveness      | Revenue, discount granted, units sold and uplift attributed to a rule over a period     |
