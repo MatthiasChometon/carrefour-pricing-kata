@@ -2,34 +2,31 @@
 
 import { callApiAsUser } from '@/shared/api/authenticated-client';
 import type { ApiResult } from '@/shared/api/api-result';
+import { formText } from '@/shared/form/form-data';
 import { parsePositiveId } from '@/shared/validation/positive-id';
 import { isRuleWriter } from '../../access/is-rule-writer';
 import type { PricingRule } from '../../data/pricing-rule.type';
 import { parseRuleId } from '../../data/rule-id';
 import { validateRuleForm, type RuleInput } from '../values/rule-form.schema';
 import type { RuleFormState } from './rule-form-state';
-import { readRuleForm, type RuleFormValues } from '../values/rule-form-values';
+import { readRuleForm } from '../values/read-rule-form';
+import type { RuleFormValues } from '../values/rule-form-values';
 import { ruleProblemToFormErrors } from './rule-problem';
 import { toCreateRuleBody, toUpdateRuleBody } from './rule-request';
 
 type EditedRule = { id: number; version: number; status: 'draft' | 'active' };
 
-const text = (form: FormData, name: string): string => {
-  const value = form.get(name);
-  return typeof value === 'string' ? value : '';
-};
-
 /** The rule being edited, from the hidden fields: 'new' when there is none, undefined if garbled. */
 const readEditedRule = (form: FormData): EditedRule | 'new' | undefined => {
-  if (text(form, 'ruleId') === '') {
+  if (formText(form, 'ruleId') === '') {
     return 'new';
   }
-  const id = parseRuleId(text(form, 'ruleId'));
-  const version = parsePositiveId(text(form, 'version'));
+  const id = parseRuleId(formText(form, 'ruleId'));
+  const version = parsePositiveId(formText(form, 'version'));
   if (id === undefined || version === undefined) {
     return undefined;
   }
-  return { id, version, status: text(form, 'ruleStatus') === 'active' ? 'active' : 'draft' };
+  return { id, version, status: formText(form, 'ruleStatus') === 'active' ? 'active' : 'draft' };
 };
 
 const send = (input: RuleInput, edited: EditedRule | 'new'): Promise<ApiResult<PricingRule>> =>

@@ -1,3 +1,4 @@
+import { formText, formTexts } from '@/shared/form/form-data';
 import { parisWallTimeToInstant } from '@/shared/format/paris-time';
 import { parsePositiveId } from '@/shared/validation/positive-id';
 import type { QuoteRequest } from '../../quote.type';
@@ -31,20 +32,15 @@ export type SimulationFieldErrors = {
 export type SimulationCheck =
   { success: true; request: QuoteRequest } | { success: false; errors: SimulationFieldErrors };
 
-const texts = (form: FormData, name: string): string[] =>
-  form.getAll(name).map((value) => (typeof value === 'string' ? value : ''));
-
-const text = (form: FormData, name: string): string => texts(form, name)[0] ?? '';
-
 export const readSimulationForm = (form: FormData): SimulationFormValues => {
-  const quantities = texts(form, 'lineQuantity');
+  const quantities = formTexts(form, 'lineQuantity');
   return {
-    lines: texts(form, 'lineProductId').map((productId, index) => ({
+    lines: formTexts(form, 'lineProductId').map((productId, index) => ({
       productId,
       quantity: quantities[index] ?? '',
     })),
-    segmentCode: text(form, 'segmentCode'),
-    at: text(form, 'at'),
+    segmentCode: formText(form, 'segmentCode'),
+    at: formText(form, 'at'),
   };
 };
 

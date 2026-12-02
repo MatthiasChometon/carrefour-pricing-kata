@@ -9,7 +9,7 @@ import { RuleLoadError } from '@/pricing-rule/detail/rule-load-error';
 import { loadRuleFormCatalog } from '@/pricing-rule/form/load-rule-form-catalog';
 import { RuleForm } from '@/pricing-rule/form/rule-form';
 import { RuleFormLayout } from '@/pricing-rule/form/rule-form-layout';
-import { ruleToFormValues } from '@/pricing-rule/form/values/rule-form-values';
+import { ruleToFormValues } from '@/pricing-rule/form/values/rule-to-form-values';
 import { saveRule } from '@/pricing-rule/form/saving/save-rule.action';
 import { EmptyState } from '@/shared/ui/empty-state';
 import { ErrorState } from '@/shared/ui/error-state';

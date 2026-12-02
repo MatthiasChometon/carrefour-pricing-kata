@@ -12,3 +12,7 @@ const KINDS = {
 
 /** The kinds in display order, for selects, filters and URL validation. */
 export const PRICING_RULE_KINDS: readonly PricingRuleKind[] = Object.values(KINDS);
+
+/** Whether a posted or URL value is one of the kinds. */
+export const isPricingRuleKind = (value: string): value is PricingRuleKind =>
+  (PRICING_RULE_KINDS as readonly string[]).includes(value);

@@ -2,6 +2,7 @@
 
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { formText } from '@/shared/form/form-data';
 import { readClientIp } from '@/shared/api/client-ip/client-ip';
 import { createApiClient } from '@/shared/api/client';
 import { toApiResult } from '@/shared/api/to-api-result';
@@ -12,11 +13,6 @@ import { readSignInForm } from '../sign-in.schema';
 import type { SignInState } from '../sign-in-state';
 import { toTokenRequest } from './token-request';
 
-const emailOf = (form: FormData): string => {
-  const email = form.get('email');
-  return typeof email === 'string' ? email : '';
-};
-
 /**
  * Exchanges the credentials for an API token, server side: the token goes straight into an
  * httpOnly cookie and the browser only ever sees a redirect or a translated error.
@@ -24,7 +20,7 @@ const emailOf = (form: FormData): string => {
 export const signIn = async (_previous: SignInState, form: FormData): Promise<SignInState> => {
   const parsed = readSignInForm(form);
   if (!parsed.success) {
-    return { status: 'error', error: 'invalidInput', email: emailOf(form) };
+    return { status: 'error', error: 'invalidInput', email: formText(form, 'email') };
   }
   const input = parsed.data;
   if (input.captchaToken === '') {

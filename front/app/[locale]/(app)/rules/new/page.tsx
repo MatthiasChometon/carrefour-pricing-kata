@@ -6,7 +6,7 @@ import { canWriteRules } from '@/pricing-rule/access/can-write-rules';
 import { loadRuleFormCatalog } from '@/pricing-rule/form/load-rule-form-catalog';
 import { RuleForm } from '@/pricing-rule/form/rule-form';
 import { RuleFormLayout } from '@/pricing-rule/form/rule-form-layout';
-import { EMPTY_RULE_FORM } from '@/pricing-rule/form/values/rule-form-values';
+import { EMPTY_RULE_FORM } from '@/pricing-rule/form/values/empty-rule-form';
 import { saveRule } from '@/pricing-rule/form/saving/save-rule.action';
 import { ErrorState } from '@/shared/ui/error-state';
 
