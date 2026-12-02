@@ -1,7 +1,8 @@
 import { DEMO_USERS } from '../testing/demo-users.ts';
 import { expect, test } from '../testing/fixtures.ts';
 
-// The API allows 5 attempts per minute and per account: each spec signs in sparingly.
+// The API allows 5 attempts per minute per account and 20 per client IP, the latter shared by the
+// whole suite (every browser signs in from 127.0.0.1): each spec signs in sparingly.
 test.describe('sign-in', () => {
   test('signs a pricing manager in, home page first, token out of reach of scripts', async ({
     page,
@@ -19,7 +20,8 @@ test.describe('sign-in', () => {
     const session = (await page.context().cookies()).find(
       (cookie) => cookie.name === 'oneprice_session',
     );
-    expect(session).toMatchObject({ httpOnly: true, sameSite: 'Lax', path: '/' });
+    // Secure, as in production: Chromium keeps it over http://127.0.0.1, a secure context.
+    expect(session).toMatchObject({ httpOnly: true, secure: true, sameSite: 'Lax', path: '/' });
     expect(await page.evaluate(() => document.cookie)).not.toContain('oneprice_session');
   });
 

@@ -17,5 +17,7 @@ test('signs out, forgets the session and keeps protected pages closed', async ({
   const names = (await page.context().cookies()).map((cookie) => cookie.name);
   expect(names).not.toContain('oneprice_session');
   await page.goBack();
+  // The home page in the history is requested again and redirected: wait for that navigation.
+  await expect(page).toHaveURL(/\/en\/sign-in\?next=/);
   await expect(signInPage.heading).toBeVisible();
 });
