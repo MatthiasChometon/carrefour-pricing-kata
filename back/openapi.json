@@ -1672,6 +1672,92 @@
           "reports"
         ]
       }
+    },
+    "/reports/exports": {
+      "post": {
+        "operationId": "ReportController_export",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Each closed Paris day of the period replaces its partition of the BigQuery table whole (an empty day empties it): exporting the same days again changes nothing but `exported_at`. Synchronous, one load job per day.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportSummaryDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid date, `from` not before `to`, or more than 31 days.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only a pricing manager exports.\n\nRequires: pricing_manager.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A day the daily statistics do not cover in full yet (export_period_not_closed): refresh them or wait; `closedUntil` is the first day not exportable.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Two exports a minute at most, per user.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "BigQuery is not configured on this server (report_export_disabled).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "reports"
+        ]
+      }
     }
   },
   "info": {
@@ -3294,6 +3380,45 @@
           "periodRevenueCents",
           "referenceRevenueCents",
           "upliftRate"
+        ]
+      },
+      "ExportSummaryDto": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "description": "First Paris day exported.",
+            "format": "date",
+            "example": "2026-11-30"
+          },
+          "to": {
+            "type": "string",
+            "description": "First Paris day not exported.",
+            "format": "date",
+            "example": "2026-12-01"
+          },
+          "days": {
+            "type": "number",
+            "description": "Days replaced, empty ones included.",
+            "example": 1
+          },
+          "rows": {
+            "type": "number",
+            "description": "Rows written: one per day, rule and segment.",
+            "example": 42
+          },
+          "exportedAt": {
+            "type": "string",
+            "description": "Instant stamped on every exported row.",
+            "example": "2026-12-01T05:00:00.000Z"
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "days",
+          "rows",
+          "exportedAt"
         ]
       }
     }
