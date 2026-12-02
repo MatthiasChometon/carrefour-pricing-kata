@@ -69,6 +69,29 @@ pnpm --filter @oneprice/front dev       # http://localhost:3000, API expected on
 body fields with a `400`. The widget still runs; only the token is not forwarded. In production the
 server refuses to start unless it is `true`, `API_BASE_URL` is set and the site key is a real one.
 
+### Screens
+
+Both roles reach every screen; only a pricing manager sees what writes (new rule, edit, status
+changes, statistics refresh), and the Server Action and the API check the role again.
+
+| Screen          | Route                            | What it does                                                                                                                                                                  |
+| --------------- | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Rules           | `/rules`                         | Filters (status, kind, segment), server-side sort and pages, all in the URL                                                                                                   |
+| Rule            | `/rules/{id}`                    | Discount, target, validity and time windows; activate, archive or delete behind a confirm dialog                                                                              |
+| New / edit rule | `/rules/new`, `/rules/{id}/edit` | Server Action + `useActionState`, zod schema mirroring the API, its `422` field errors placed on the fields, `version` for optimistic concurrency (`409` shown with a reload) |
+| Simulator       | `/simulator`                     | Prices a basket at a Paris instant (`POST /quotes`) and explains which rule won each line                                                                                     |
+| Reports (US2)   | `/reports`                       | Period (last 30 days by default), filters, top/flop, effectiveness table, daily trend + data table, uplift, freshness                                                         |
+
+- **Money** is typed in euros and sent in integer cents; **times** are typed and shown in
+  Europe/Paris, and sent as UTC instants.
+- **Every block** has a skeleton of its final size, an empty state, an error with its correlation id
+  and a retry, and toasts after a mutation. Texts come from `front/messages/{en,fr}.json` with static
+  keys only, so a missing key fails `tsc`.
+- **Accessibility**: skip link, labelled landmarks, `aria-current` in the nav, `aria-sort` on sorted
+  columns, `aria-live` counts and errors, focus moved to the first wrong field, charts with a data
+  table and series told apart without colour, `prefers-reduced-motion` honoured, usable at 360 px.
+- Why Recharts and URL state: [ADR 0017](docs/adr/0017-dashboard-charts-and-url-state.md).
+
 ## Price engine
 
 `POST /quotes` is a **back-office simulator**: a pricing manager or a data analyst posts a basket
