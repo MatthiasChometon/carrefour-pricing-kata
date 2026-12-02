@@ -3,6 +3,8 @@ import { storageStatePath } from '../testing/storage-state.ts';
 
 test.use({ storageState: storageStatePath('pricing_manager') });
 
+const CLASS_WHEN_MAIN_PARSED = '__e2eClassWhenMainParsed';
+
 test('follows the system theme, then keeps the one chosen across pages', async ({
   page,
   appShell,
@@ -28,9 +30,22 @@ test('applies the dark theme before the first paint, without a flash', async ({
   await appShell.goHome();
   await appShell.chooseTheme('Dark');
 
-  await page.goto('/en/not-a-page');
+  // Records the class of <html> as soon as the parser inserts <main>: React cannot have hydrated
+  // yet, so a class present then was set by the inline script the CSP nonce allows.
+  await page.addInitScript((key: string) => {
+    new MutationObserver((_records, observer) => {
+      if (document.querySelector('main') !== null) {
+        Reflect.set(window, key, document.documentElement.className);
+        observer.disconnect();
+      }
+    }).observe(document, { childList: true, subtree: true });
+  }, CLASS_WHEN_MAIN_PARSED);
 
-  // The class comes from the inline script allowed by the CSP nonce, not from hydration.
-  const classAtLoad = await page.evaluate(() => document.documentElement.className);
-  expect(classAtLoad).toMatch(/\bdark\b/);
+  await page.goto('/en');
+
+  const classBeforeHydration = await page.evaluate(
+    (key: string): unknown => Reflect.get(window, key),
+    CLASS_WHEN_MAIN_PARSED,
+  );
+  expect(classBeforeHydration).toMatch(/\bdark\b/);
 });
