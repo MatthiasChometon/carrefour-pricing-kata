@@ -1,0 +1,32 @@
+# 0011 — Rate limiting with an in-memory store, keyed per client
+
+- Status: Accepted
+- Date: 2026-12-02
+
+## Context
+
+The API is public on the internet behind the front-end's BFF. Two abuses matter for a pricing back office:
+
+- **Password guessing** on `POST /auth/token`, the only route that accepts credentials.
+- **Request floods** on every other route, authenticated or not, that would load the database.
+
+The kata runs as a single API instance. Production would run several instances behind a load balancer and the BFF (ADR 0008), so the API sees the proxy's address unless it is told which `X-Forwarded-For` hops to trust.
+
+## Decision
+
+- **`@nestjs/throttler`, registered as the first global guard**, before `JwtGuard`: an anonymous burst on a private route gets `429`, not an endless stream of cheap `401`s. An e2e test sends 101 tokenless requests to a private route and expects the last one to be `429`.
+- **Global limit (`default` throttler): 100 requests per minute per client IP and per route.** The throttler key holds the controller and handler names, so each route has its own budget: a burst on one route does not starve the others.
+- **Login limits: two more named throttlers that add to the global one.** A route-level `@Throttle({ default: ... })` would replace the global limit instead.
+  - `login-ip`: 20 attempts per minute per client IP, whatever the e-mails, against password spraying.
+  - `login-account`: 5 attempts per minute per client IP and normalised e-mail (trimmed, lower-cased), against guessing one account. Keying on the pair stops one office behind a shared IP from locking every colleague out.
+  - Both are declared once in `ThrottlerModule` and skipped (`skipIf`) on every route except the one marked `@LoginRateLimited()`, `POST /auth/token`.
+- **The client IP comes from `req.ip`.** `TRUST_PROXY` (a hop count, default `0`) sets Express's `trust proxy`. With `0`, `X-Forwarded-For` is ignored and nobody can spoof their way around the limit. Behind the BFF, set it to the number of proxies in front of the API. The BFF must forward the browser's IP in `X-Forwarded-For` (to do in L7).
+- **The counters live in memory, per instance.** That is exact for one instance and needs no extra infrastructure.
+- **A throttled request is an RFC 9457 problem** (ADR 0009) with a `Retry-After` header.
+
+## Consequences
+
+- With N instances, a client effectively gets N times the limit. **Scale-out path:** plug a shared store (`@nest-lab/throttler-storage-redis` on Redis) into `ThrottlerModule`. The guards, keys and limits stay as they are.
+- Counters reset on restart, which is acceptable for brute-force braking. It does not replace account lockout or alerting on repeated failures.
+- A wrong `TRUST_PROXY` is a security bug. Too low, every client shares the proxy's IP and gets throttled together. Too high, clients can forge their IP. The value is validated (0 to 10) and documented in `back/.env.example`.
+- **Swagger UI follows the same "small public surface" idea.** `SWAGGER_ENABLED` defaults to on outside production and off in production. The committed `back/openapi.json` is the contract either way.
