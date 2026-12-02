@@ -389,36 +389,49 @@ All amounts are integer cents. Each discount is capped at what is left, so a lin
 ```mermaid
 %%{init: {'theme': 'base', 'themeVariables': {'fontSize': '14px', 'primaryColor': '#eef4fb', 'primaryBorderColor': '#438dd5', 'primaryTextColor': '#1f2937', 'secondaryColor': '#f1f5f9', 'tertiaryColor': '#ffffff', 'lineColor': '#64748b', 'clusterBkg': '#f8fafc', 'clusterBorder': '#cbd5e1', 'titleColor': '#0f172a', 'edgeLabelBackground': '#ffffff', 'actorBkg': '#1168bd', 'actorBorder': '#0b4884', 'actorTextColor': '#ffffff', 'actorLineColor': '#94a3b8', 'signalColor': '#334155', 'signalTextColor': '#1f2937', 'labelBoxBkgColor': '#eef4fb', 'labelBoxBorderColor': '#438dd5', 'noteBkgColor': '#fff8e1', 'noteBorderColor': '#e0b84d', 'sequenceNumberColor': '#ffffff'}}}%%
 flowchart LR
-    subgraph dev["Developer machine — docker compose"]
+    subgraph dev["Docker Compose — one host, ports on 127.0.0.1 only"]
         direction TB
-        pg[("postgres:17-alpine<br/>127.0.0.1:5440<br/>volume postgres-data")]
-        apiDev["API<br/>node 24, non-root<br/>:4010"]
-        frontDev["Front<br/>next start<br/>:4020"]
-        k6["grafana/k6<br/>load profiles<br/><i>on demand</i>"]
+        subgraph edge["network edge"]
+            frontDev["web<br/>oneprice-web, Next standalone<br/>:3000"]
+            k6["k6<br/>grafana/k6, profile load<br/><i>on demand</i>"]
+        end
+        subgraph data["network data (internal)"]
+            pg[("postgres:17-alpine<br/>:5440<br/>volume postgres-data")]
+            migrate["migrate<br/>one-shot"]
+            seed["seed<br/>profile seed, one-shot"]
+        end
+        apiDev["api<br/>oneprice-api, node 24<br/>:4010 — on both networks"]
         frontDev --> apiDev --> pg
         k6 --> apiDev
+        migrate --> pg
+        seed --> pg
     end
 
     subgraph ci["CI — GitHub Actions / GitLab CI"]
         direction TB
         quality["format · lint · typecheck ·<br/>unit tests · build · audit"]
+        containers["build both images ·<br/>compose up · k6 smoke"]
         e2e["DB + HTTP e2e tests<br/>service: postgres:17"]
         fe["Playwright · axe · Lighthouse<br/><i>(planned)</i>"]
         quality --> e2e --> fe
+        quality --> containers
     end
 
     classDef container fill:#438dd5,stroke:#2e6295,color:#fff
     classDef database fill:#438dd5,stroke:#2e6295,color:#fff
     classDef tool fill:#999,stroke:#6b6b6b,color:#fff
     classDef step fill:#dbeafe,stroke:#1d4ed8,color:#0f172a
-    class apiDev,frontDev container
+    class apiDev,frontDev,migrate,seed container
     class pg database
     class k6 tool
-    class quality,e2e,fe step
+    class quality,e2e,fe,containers step
 ```
 
-- Every port is bound to `127.0.0.1`; containers run as a non-root user with a healthcheck; secrets come from `.env` (never committed, never baked into an image).
-- The database uses **separate roles**: the API connects with a role that can read/write business tables; the analyst role can only `SELECT` the report views _(planned, lot L10)_.
+- **Start order**: `postgres` healthy → `migrate` exits 0 → `seed` exits 0 (only with `--profile seed`) → `api` healthy (`/health/ready`) → `web`. `migrate`, `seed` and `api` share one image ([ADR 0018](adr/0018-container-images-and-load-test-profile.md)).
+- **Isolation**: the `data` network is internal, so it has no route out. Only the API joins both networks, and the web container cannot reach the database. Postgres also stays on the default network, only to publish 127.0.0.1:5440 for host tools.
+- **Hardening**: every published port is bound to `127.0.0.1`. The application containers run as a non-root user, with a read-only root file system, all capabilities dropped and CPU and memory limits. Each has a healthcheck and a restart policy. Secrets come from the untracked root `.env` and are never baked into an image. Details are in [`security.md`](security.md#containers).
+- **Load tests**: `devops/load/compose.load.yml` adds the `k6` service and switches the API to the `load-test` rate-limit profile, which is refused in production. See [`performance.md`](performance.md).
+- **Database roles**: the API connects as the database owner. Separate roles (a read/write role for the API, a read-only role on the report views for analysts) are not done. The reason is in [`security.md`](security.md#left-open).
 
 ## 9. Cross-cutting concepts
 
@@ -502,17 +515,17 @@ flowchart TB
 
 Budgets come from UX research, not from what the code happens to do today; a slower endpoint is a bug that fails CI.
 
-| Scenario                                 | Budget                       | Checked by                                           |
-| ---------------------------------------- | ---------------------------- | ---------------------------------------------------- |
-| Read endpoint (list, get, report)        | p95 ≤ 300 ms                 | k6 thresholds per route                              |
-| Write endpoint (create, update, archive) | p95 ≤ 400 ms                 | k6 thresholds per route                              |
-| Quote of a 20-line basket                | median < 100 ms, 1 SQL query | `quote.e2e.test.ts` (time budget) + query-count test |
-| Quote of a 50-line basket under load     | p95 ≤ 300 ms                 | k6 thresholds, added with the load tests (L10)       |
-| Main content after navigation            | ≤ 1 s                        | Playwright                                           |
-| Largest Contentful Paint                 | ≤ 2.5 s                      | Lighthouse (CPU ×4)                                  |
-| Interaction to Next Paint                | ≤ 200 ms                     | Playwright / Lighthouse                              |
-| Cumulative Layout Shift                  | ≤ 0.1                        | Lighthouse                                           |
-| Accessibility                            | WCAG 2.2 AA                  | axe in Playwright + manual checklist                 |
+| Scenario                                | Budget                       | Checked by                                           |
+| --------------------------------------- | ---------------------------- | ---------------------------------------------------- |
+| Read endpoint (list, get, report)       | p95 ≤ 300 ms                 | k6 thresholds per route                              |
+| Write endpoint (create, update, delete) | p95 ≤ 400 ms                 | k6 thresholds per route                              |
+| Quote of a 20-line basket               | median < 100 ms, 1 SQL query | `quote.e2e.test.ts` (time budget) + query-count test |
+| Quote of a 50-line basket under load    | p95 ≤ 300 ms                 | k6 thresholds (`quote_large`), `docs/performance.md` |
+| Main content after navigation           | ≤ 1 s                        | Playwright                                           |
+| Largest Contentful Paint                | ≤ 2.5 s                      | Lighthouse (CPU ×4)                                  |
+| Interaction to Next Paint               | ≤ 200 ms                     | Playwright / Lighthouse                              |
+| Cumulative Layout Shift                 | ≤ 0.1                        | Lighthouse                                           |
+| Accessibility                           | WCAG 2.2 AA                  | axe in Playwright + manual checklist                 |
 
 ## 11. Risks and technical debt
 

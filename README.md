@@ -128,6 +128,47 @@ rules), happy-hour time windows, customer segments, an audit trigger on rules an
 windows, SQL functions, a view and a concurrently refreshed materialized view for the reports,
 report ETags, problem+json errors and a committed `openapi.json` checked in CI.
 
+## Full stack in containers
+
+`docker-compose.yml` runs PostgreSQL, a one-shot migration, an optional demo seed, the API and the
+web app ([ADR 0018](docs/adr/0018-container-images-and-load-test-profile.md)). Every port is
+bound to `127.0.0.1`; the database sits on an internal network that only the API joins.
+
+```sh
+cp .env.example .env   # then fill JWT_SECRET (and NEXT_PUBLIC_TURNSTILE_SITE_KEY for the web)
+pnpm stack:seed        # first run: build, migrate, load the demo data, start api + web
+pnpm stack:up          # later runs: build, migrate, start (the seed wipes business data)
+pnpm stack:down        # stop; `docker compose down -v` also drops the database volume
+```
+
+The API answers on <http://127.0.0.1:4010>, the web app on <http://127.0.0.1:3000>. The web image
+runs in production mode, which requires the Turnstile CAPTCHA on sign-in; the API accepts the
+CAPTCHA token once its lot lands (see [`docs/security.md`](docs/security.md#left-open)).
+`pnpm db:up` still starts the database alone on port 5440 for local development. To run a second
+stack beside it, give it its own project name and ports, for instance
+`COMPOSE_PROJECT_NAME=oneprice-ci POSTGRES_PORT=5450 API_PORT=4050 WEB_PORT=3050 pnpm stack:seed`.
+
+## Load tests
+
+k6 scenarios live in [`devops/load/`](devops/load/) and run from the pinned `grafana/k6` image on
+the compose network. Budgets, method and the latest results:
+[`docs/performance.md`](docs/performance.md).
+
+```sh
+pnpm load:up      # full stack + seed, API in the load-test rate-limit profile
+pnpm load:smoke   # 1 user, every flow once (also run in CI)
+pnpm load:load    # 20 journeys/s for 3 min
+pnpm load:spike   # 10 → 60 → 10 journeys/s
+pnpm load:stress  # steps of 20, 50, 80 journeys/s
+pnpm load:soak    # 15 journeys/s for 15 min
+pnpm load:breakpoint  # ramps until a budget breaks, then aborts (exit 99 expected)
+pnpm load:down
+```
+
+A failed budget fails the run (non-zero exit code). `TIME_SCALE=4 pnpm load:soak` divides every
+duration by four; `RATE_SCALE` multiplies the arrival rates. Summaries land in
+`devops/load/results/` (git-ignored).
+
 ## Demo users
 
 > **Demo only.** These accounts and passwords are public and exist only in the seed, for local
