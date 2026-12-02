@@ -141,6 +141,7 @@ flowchart LR
             rc["RulesController<br/><i>CRUD, activate, archive</i>"]
             ruc["Use cases<br/><i>create, get, list, update,<br/>change status, delete</i>"]
             rr["PgPricingRuleRepository"]
+            rpub["public.ts<br/><i>ruleInForceAt, rule kinds</i>"]
         end
         subgraph quote["quote"]
             qc["QuoteController<br/><i>POST /quotes</i>"]
@@ -155,11 +156,13 @@ flowchart LR
         subgraph auth["auth"]
             ac["AuthController<br/><i>POST /auth/token</i>"]
             guard["JwtGuard + RolesGuard<br/><i>global</i>"]
+            apub["public.ts<br/><i>@Roles, Role</i>"]
         end
         subgraph shared["shared"]
             filter["ProblemDetails filter"]
             pool["pg Pool + migration runner"]
             config["Validated config"]
+            kernel["DomainError, Clock,<br/>@Public, @Actor"]
         end
     end
     db[("PostgreSQL")]
@@ -171,27 +174,32 @@ flowchart LR
     qr --> pool
     rpr --> pool
     pool --> db
+    qr -. "ruleInForceAt" .-> rpub
+    rpc -. "rule kinds" .-> rpub
+    rc & qc & rpc -. "@Roles" .-> apub
 
     classDef app fill:#dbeafe,stroke:#1d4ed8,color:#0f172a
     classDef dom fill:#fff4d6,stroke:#b8860b,color:#0f172a
     classDef infra fill:#e5e7eb,stroke:#4b5563,color:#0f172a
     classDef database fill:#438dd5,stroke:#2e6295,color:#fff
-    class rc,qc,rpc,ac,guard,filter app
-    class ruc,quc,rpuc dom
-    class rr,qr,rpr,pool,config infra
+    class rc,qc,rpc,ac,guard,filter,apub app
+    class ruc,quc,rpuc,kernel dom
+    class rr,qr,rpr,pool,config,rpub infra
     class db database
 ```
 
-_Colours match the layers of §5.3: **blue** = application (HTTP edge), **yellow** = domain (pure business code), **grey** = infrastructure (PostgreSQL adapters)._
+_Colours match the layers of §5.3: **blue** = application (HTTP edge), **yellow** = domain (pure business code), **grey** = infrastructure (PostgreSQL adapters). Dotted arrows are the only imports between slices: each goes through the other slice's `public.ts` ([ADR 0021](adr/0021-slice-public-entry-points.md))._
 
-| Slice          | Responsibility                                                                | Endpoints                                                                                                                                                                                                               |
-| -------------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pricing-rule` | US1 — lifecycle of a rule (draft → active → archived), validation, versioning | `GET/POST /pricing-rules`, `GET/PATCH/DELETE /pricing-rules/:id` (delete: unused drafts only, [ADR 0012](adr/0012-delete-only-unused-drafts.md)), `POST /pricing-rules/:id/activate`, `POST /pricing-rules/:id/archive` |
-| `quote`        | Price a basket for a segment at an instant, explain which rules applied       | `POST /quotes`                                                                                                                                                                                                          |
-| `report`       | US2 — effectiveness per rule, top/flop, daily trend, uplift; read-only        | `GET /reports/rules/effectiveness`, `GET /reports/rules/top`, `GET /reports/rules/:id/daily`, `GET /reports/rules/:id/uplift`, `POST /reports/refresh`, `POST /reports/exports` (pricing manager)                       |
-| `auth`         | Issue JWTs, guard every route by role                                         | `POST /auth/token`                                                                                                                                                                                                      |
-| `health`       | Liveness and readiness probes                                                 | `GET /health/live`, `GET /health/ready`                                                                                                                                                                                 |
-| `shared`       | Cross-cutting: DB pool, migrations, config, error filter, HTTP bootstrap      | —                                                                                                                                                                                                                       |
+| Slice          | Responsibility                                                                                                                                                               | Endpoints                                                                                                                                                                                                               |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pricing-rule` | US1 — lifecycle of a rule (draft → active → archived), validation, versioning                                                                                                | `GET/POST /pricing-rules`, `GET/PATCH/DELETE /pricing-rules/:id` (delete: unused drafts only, [ADR 0012](adr/0012-delete-only-unused-drafts.md)), `POST /pricing-rules/:id/activate`, `POST /pricing-rules/:id/archive` |
+| `quote`        | Price a basket for a segment at an instant, explain which rules applied                                                                                                      | `POST /quotes`                                                                                                                                                                                                          |
+| `report`       | US2 — effectiveness per rule, top/flop, daily trend, uplift; read-only                                                                                                       | `GET /reports/rules/effectiveness`, `GET /reports/rules/top`, `GET /reports/rules/:id/daily`, `GET /reports/rules/:id/uplift`, `POST /reports/refresh`, `POST /reports/exports` (pricing manager)                       |
+| `auth`         | Issue JWTs, guard every route by role                                                                                                                                        | `POST /auth/token`                                                                                                                                                                                                      |
+| `health`       | Liveness and readiness probes                                                                                                                                                | `GET /health/live`, `GET /health/ready`                                                                                                                                                                                 |
+| `shared`       | Technical and cross-cutting only: DB pool, migrations, config, clock, `DomainError`, HTTP edge (problem details, validation, client IP), observability, test harness helpers | —                                                                                                                                                                                                                       |
+
+**What goes in `shared`.** Only technical, cross-cutting code that knows no business concept: a slice may import `shared`, `shared` imports no slice (nor `app.module.ts`), and business code found in `shared` is the sign of a leaking boundary. A concept used by several slices stays in the slice that owns it and is published through that slice's **public entry point**, `<slice>/public.ts` (`<slice>/testing/public.ts` for test builders): `ruleInForceAt` and the rule kinds belong to `pricing-rule`, the roles and `@Roles` to `auth`. A slice never imports another slice's internals. Both rules are ESLint errors ([ADR 0021](adr/0021-slice-public-entry-points.md)). The composition roots, `app.module.ts`, `main.ts`, `generate-openapi.ts` and the app-wide test harness in `back/testing/`, sit outside the slices and may import any of them.
 
 ### 5.3 Inside a slice — the dependency rule (level 4)
 
@@ -227,7 +235,7 @@ flowchart TB
     class repo infra
 ```
 
-- **Arrows point inwards only.** `domain/` imports nothing from `application/`, `infrastructure/`, NestJS, Express or `pg`; `application/` never imports `infrastructure/`. Both rules are **ESLint errors** (`no-restricted-imports` in [`back/eslint.config.mts`](../back/eslint.config.mts)), so CI fails if a layer leaks.
+- **Arrows point inwards only.** `domain/` imports nothing from `application/`, `infrastructure/`, NestJS, Express or `pg`; `application/` never imports `infrastructure/`. Both rules are **ESLint errors** (`no-restricted-imports` in [`back/eslint.config.mts`](../back/eslint.config.mts)), so CI fails if a layer leaks. A third rule (`@typescript-eslint/no-restricted-imports`) keeps the slice boundaries of §5.2.
 - Use cases and entities carry **no decorators**: they are plain classes/functions, unit-tested without Nest or a database. The `module.ts` of the slice wires them with `useFactory` providers; the port (an abstract class) doubles as the injection token.
 
 ### 5.4 Components of the back-office (level 3)
@@ -586,7 +594,7 @@ flowchart TB
 ```
 
 - Tests describe behaviour (Arrange / Act / Assert), never implementation details.
-- Builders, fixtures and harnesses live in a `testing/` folder of each slice — never next to production code.
+- Builders, fixtures and harnesses live in a `testing/` folder of each slice — never next to production code A slice shares its builders through `testing/public.ts`; the app-wide harness (`createTestApp`, the probe routes) lives in `back/testing/`, and technical helpers (test pool, scratch database, test config) in `shared/infrastructure/testing/`.
 - File suffixes pick the runner: `*.test.ts` are unit tests (`pnpm test`, no database); `*.int.test.ts` are integration tests of an adapter against PostgreSQL without HTTP (repositories, migrations, constraints, triggers) and `*.e2e.test.ts` go through the HTTP app. Both of the latter run with `pnpm --filter @oneprice/back test:e2e` (`vitest.config.e2e.mts`) on the dedicated test database (`oneprice_test`, or `TEST_DATABASE_NAME` so that two checkouts can run side by side), one file at a time.
 - Each acceptance criterion of [`docs/acceptance-criteria.md`](acceptance-criteria.md) links to the test that proves it.
 
