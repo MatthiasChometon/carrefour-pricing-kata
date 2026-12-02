@@ -1,6 +1,6 @@
 import { hasLocale } from 'next-intl';
 import { NextResponse, type NextRequest } from 'next/server';
-import { clearSession } from '@/auth/session';
+import { clearSession } from '@/auth/session/session';
 import { routing } from '@/i18n/routing';
 
 /**

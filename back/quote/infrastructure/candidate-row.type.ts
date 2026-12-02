@@ -1,4 +1,4 @@
-import type { QuoteDiscountKind } from '../domain/quote-discount.type.ts';
+import type { QuoteDiscountKind } from '../domain/line-pricing/quote-discount.type.ts';
 
 /**
  * One row of the candidate query: a product with one of its candidate rules, or with none (rule

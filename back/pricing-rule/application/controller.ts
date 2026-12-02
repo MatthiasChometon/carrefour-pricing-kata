@@ -20,29 +20,29 @@ import {
 } from '@nestjs/swagger';
 import type { Response } from 'express';
 import { Actor } from '../../shared/application/auth/actor.decorator.ts';
-import { Roles } from '../../shared/application/auth/roles.decorator.ts';
+import { Roles } from '../../auth/public.ts';
 import { ApiIdParam } from '../../shared/application/http/openapi/api-id-param.decorator.ts';
 import { ApiProblemResponses } from '../../shared/application/http/openapi/api-problem-responses.decorator.ts';
 import { DiscriminatedBodyPipe } from '../../shared/application/http/validation/discriminated-body.pipe.ts';
-import { IdParam } from '../../shared/application/http/validation/id-param.decorator.ts';
-import { ChangePricingRuleStatus } from '../domain/change-pricing-rule-status.use-case.ts';
+import { IdParam } from '../../shared/application/http/validation/id-param/id-param.decorator.ts';
+import { ChangePricingRuleStatus } from '../domain/status/change-pricing-rule-status.use-case.ts';
 import { CreatePricingRule } from '../domain/create-pricing-rule.use-case.ts';
 import { DeletePricingRule } from '../domain/delete-pricing-rule.use-case.ts';
 import { GetPricingRule } from '../domain/get-pricing-rule.use-case.ts';
-import { ListPricingRules } from '../domain/list-pricing-rules.use-case.ts';
-import { UpdatePricingRule } from '../domain/update-pricing-rule.use-case.ts';
+import { ListPricingRules } from '../domain/listing/list-pricing-rules.use-case.ts';
+import { UpdatePricingRule } from '../domain/editing/update-pricing-rule.use-case.ts';
 import {
   CREATE_PRICING_RULE_VARIANTS,
   type CreatePricingRuleDto,
-} from './dto/create-pricing-rule.dto.ts';
+} from './dto/create/create-pricing-rule.dto.ts';
 import { ChangePricingRuleStatusDto } from './dto/change-pricing-rule-status.dto.ts';
 import { ListPricingRulesQueryDto } from './dto/list-pricing-rules-query.dto.ts';
-import { PricingRulePageDto } from './dto/pricing-rule-page.dto.ts';
-import { UpdatePricingRuleBaseDto } from './dto/update-pricing-rule-base.dto.ts';
+import { PricingRulePageDto } from './dto/response/pricing-rule-page.dto.ts';
+import { UpdatePricingRuleBaseDto } from './dto/update/update-pricing-rule-base.dto.ts';
 import {
   UPDATE_PRICING_RULE_VARIANTS,
   type UpdatePricingRuleDto,
-} from './dto/update-pricing-rule.dto.ts';
+} from './dto/update/update-pricing-rule.dto.ts';
 import {
   CREATE_PRICING_RULE_SCHEMA,
   PRICING_RULE_EXTRA_MODELS,

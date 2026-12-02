@@ -1,6 +1,6 @@
 import type { NextFunction, Request, Response } from 'express';
-import { CF_CONNECTING_IP_HEADER } from './cf-connecting-ip.constants.ts';
-import type { ClientIpTrust } from './client-ip-trust.type.ts';
+import { CF_CONNECTING_IP_HEADER } from './trusted-proxies/cf-connecting-ip.constants.ts';
+import type { ClientIpTrust } from './trusted-proxies/client-ip-trust.type.ts';
 import { attachClientIp } from './client-ip.store.ts';
 import { resolveClientIp } from './resolve-client-ip.ts';
 

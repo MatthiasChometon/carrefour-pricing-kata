@@ -14,7 +14,7 @@ test('prices a basket with the rules in force and explains them', async ({ simul
   await simulator.addProduct('caf', COFFEE);
   await simulator.quantityOf(COFFEE).fill('2');
   await simulator.segment.selectOption('Loyalty card holders');
-  // A Tuesday of the seed's calendar, as written (e2e/stack/seed-calendar.constants.ts).
+  // A Tuesday of the seed's calendar, as written (e2e/stack/database/seed-calendar.constants.ts).
   await simulator.instant.fill('2026-11-24T10:00');
   await simulator.priceButton.click();
 

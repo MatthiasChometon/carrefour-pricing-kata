@@ -5,8 +5,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { routerMock } from '@/shared/testing/navigation-mock';
 import { renderWithIntl } from '@/shared/testing/render-with-intl';
 import { RuleForm, type RuleFormMode } from './rule-form';
-import type { RuleFormState } from './rule-form-state';
-import { EMPTY_RULE_FORM, type RuleFormValues } from './rule-form-values';
+import type { RuleFormState } from './saving/rule-form-state';
+import { EMPTY_RULE_FORM, type RuleFormValues } from './values/rule-form-values';
 
 vi.mock(
   '@/i18n/navigation',

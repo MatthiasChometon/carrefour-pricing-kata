@@ -5,10 +5,10 @@ import {
   insertProduct,
   insertSale,
   validEan,
-} from '../../shared/infrastructure/testing/catalog.builder.ts';
+} from '../../catalog/testing/public.ts';
 import { clearTestData, createTestPool } from '../../shared/infrastructure/testing/test-pool.ts';
-import type { PricingRuleDefinition } from '../domain/pricing-rule-definition.type.ts';
-import type { PricingRuleQuery } from '../domain/pricing-rule-query.type.ts';
+import type { PricingRuleDefinition } from '../domain/rule/pricing-rule-definition.type.ts';
+import type { PricingRuleQuery } from '../domain/listing/pricing-rule-query.type.ts';
 import { readPricingRuleAudit } from '../testing/audit-log.reader.ts';
 import { waitUntilBlockedOnLock } from '../testing/blocked-on-lock.ts';
 import { insertSaleLineUsingRule } from '../testing/sale-line.builder.ts';

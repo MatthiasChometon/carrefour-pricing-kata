@@ -1,5 +1,5 @@
-import type { PricingRulePage } from '../domain/pricing-rule-page.type.ts';
-import type { PricingRule } from '../domain/pricing-rule.type.ts';
+import type { PricingRulePage } from '../domain/listing/pricing-rule-page.type.ts';
+import type { PricingRule } from '../domain/rule/pricing-rule.type.ts';
 import type { PricingRulePageResponse, PricingRuleResponse } from './pricing-rule-response.type.ts';
 
 export const toPricingRuleResponse = (rule: PricingRule): PricingRuleResponse => ({

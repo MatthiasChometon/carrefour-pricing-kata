@@ -1,16 +1,16 @@
-import { addDays, type CalendarDay } from '../../domain/calendar-day.ts';
+import { addDays, type CalendarDay } from '../../domain/calendar/calendar-day.ts';
 import type { DailyActivityExport } from '../../domain/daily-activity-export.type.ts';
 import type { DailyRuleActivity } from '../../domain/daily-rule-activity.type.ts';
 import { ReportExporter } from '../../domain/report-exporter.ts';
-import type { BigQueryRow } from './bigquery-row.type.ts';
+import type { BigQueryRow } from './table/bigquery-row.type.ts';
 import type { ExportDataset } from './export-dataset.type.ts';
 import { hasApiErrorCode } from './has-api-error-code.ts';
 import { partitionOf } from './partition-of.ts';
 import {
   RULE_DAILY_STATS_FIELDS,
   RULE_DAILY_STATS_TABLE,
-} from './rule-daily-stats-table.schema.ts';
-import { toBigQueryRow } from './to-bigquery-row.ts';
+} from './table/rule-daily-stats-table.schema.ts';
+import { toBigQueryRow } from './table/to-bigquery-row.ts';
 import { withNdjsonFile } from './with-ndjson-file.ts';
 
 const NOT_FOUND = 404;

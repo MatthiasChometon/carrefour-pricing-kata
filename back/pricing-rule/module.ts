@@ -3,13 +3,13 @@ import pg from 'pg';
 import type { Clock } from '../shared/domain/clock.type.ts';
 import { CLOCK } from '../shared/infrastructure/clock/clock.token.ts';
 import { PricingRuleController } from './application/controller.ts';
-import { ChangePricingRuleStatus } from './domain/change-pricing-rule-status.use-case.ts';
+import { ChangePricingRuleStatus } from './domain/status/change-pricing-rule-status.use-case.ts';
 import { CreatePricingRule } from './domain/create-pricing-rule.use-case.ts';
 import { DeletePricingRule } from './domain/delete-pricing-rule.use-case.ts';
 import { GetPricingRule } from './domain/get-pricing-rule.use-case.ts';
-import { ListPricingRules } from './domain/list-pricing-rules.use-case.ts';
+import { ListPricingRules } from './domain/listing/list-pricing-rules.use-case.ts';
 import { PricingRuleRepository } from './domain/pricing-rule-repository.ts';
-import { UpdatePricingRule } from './domain/update-pricing-rule.use-case.ts';
+import { UpdatePricingRule } from './domain/editing/update-pricing-rule.use-case.ts';
 import { PgPricingRuleRepository } from './infrastructure/pg-pricing-rule-repository.ts';
 
 /** Use cases get the repository (and the clock); factories keep the domain free of Nest decorators. */

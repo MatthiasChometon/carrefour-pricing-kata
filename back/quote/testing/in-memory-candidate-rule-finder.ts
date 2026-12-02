@@ -1,7 +1,7 @@
-import { CandidateRuleFinder } from '../domain/candidate-rule-finder.ts';
-import type { CandidateQuery } from '../domain/candidate-query.type.ts';
-import type { CandidateSearch } from '../domain/candidate-search.type.ts';
-import type { QuotableProduct } from '../domain/quotable-product.type.ts';
+import { CandidateRuleFinder } from '../domain/candidates/candidate-rule-finder.ts';
+import type { CandidateQuery } from '../domain/candidates/candidate-query.type.ts';
+import type { CandidateSearch } from '../domain/candidates/candidate-search.type.ts';
+import type { QuotableProduct } from '../domain/candidates/quotable-product.type.ts';
 
 /**
  * Returns the products it was given among those asked, with their candidates as given: the SQL

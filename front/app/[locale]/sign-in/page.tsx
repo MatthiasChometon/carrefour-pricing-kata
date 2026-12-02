@@ -2,9 +2,9 @@ import type { Metadata } from 'next';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { headers } from 'next/headers';
 import { safeNextPath } from '@/auth/safe-next-path';
-import { signIn } from '@/auth/sign-in/sign-in.action';
+import { signIn } from '@/auth/sign-in/request/sign-in.action';
 import { SignInForm } from '@/auth/sign-in/sign-in-form';
-import { publicEnv } from '@/shared/env/public-env';
+import { publicEnv } from '@/shared/env/public-env/public-env';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card';
 
 export const generateMetadata = async (): Promise<Metadata> => {

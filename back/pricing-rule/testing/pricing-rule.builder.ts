@@ -1,5 +1,5 @@
-import type { PricingRuleDefinitionInput } from '../domain/pricing-rule-definition.type.ts';
-import type { PricingRule } from '../domain/pricing-rule.type.ts';
+import type { PricingRuleDefinitionInput } from '../domain/rule/pricing-rule-definition.type.ts';
+import type { PricingRule } from '../domain/rule/pricing-rule.type.ts';
 
 /** A valid input: 10 % off product 1, all of October 2026 (Paris), no window. */
 export const buildDefinitionInput = (

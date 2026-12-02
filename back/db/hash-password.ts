@@ -1,4 +1,4 @@
-import { ScryptPasswordHasher } from '../auth/infrastructure/scrypt-password-hasher.ts';
+import { ScryptPasswordHasher } from '../auth/infrastructure/password/scrypt-password-hasher.ts';
 
 const password = process.argv[2];
 if (password === undefined || password === '') {

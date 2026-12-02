@@ -1,5 +1,5 @@
 import type { ValidationError } from '@nestjs/common';
-import type { FieldError } from '../problem-details/field-error.type.ts';
+import type { FieldError } from '../problem-details/problem-document/field-error.type.ts';
 
 export const flattenValidationErrors = (
   errors: readonly ValidationError[],

@@ -2,15 +2,18 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import type { Pool } from 'pg';
 import request from 'supertest';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import type { Role } from '../shared/domain/role.ts';
-import { createTestApp } from '../shared/infrastructure/testing/create-test-app.ts';
+import type { Role } from './domain/account/role.ts';
+import { createTestApp } from '../testing/create-test-app.ts';
 import { problemOf } from '../shared/infrastructure/testing/response-body.ts';
 import { createTestPool } from '../shared/infrastructure/testing/test-pool.ts';
-import type { AccessToken } from './domain/access-token.type.ts';
-import { TokenIssuer } from './domain/token-issuer.ts';
+import type { AccessToken } from './domain/token/access-token.type.ts';
+import { TokenIssuer } from './domain/token/token-issuer.ts';
 import { type TestUser, clearAppUsers, insertAppUser } from './testing/app-user.builder.ts';
-import { TEST_CAPTCHA_TOKEN, UNAVAILABLE_CAPTCHA_TOKEN } from './testing/fake-captcha-verifier.ts';
-import { ProbeModule } from '../shared/application/testing/probe.module.ts';
+import {
+  TEST_CAPTCHA_TOKEN,
+  UNAVAILABLE_CAPTCHA_TOKEN,
+} from './testing/captcha/fake-captcha-verifier.ts';
+import { ProbeModule } from '../testing/probe/probe.module.ts';
 
 const PROBLEM_JSON = /^application\/problem\+json/;
 

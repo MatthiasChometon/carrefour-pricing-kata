@@ -2,8 +2,8 @@ import 'server-only';
 import { callApiAsUser } from '@/auth/authenticated-api';
 import type { ApiResult } from '@/shared/api/api-result';
 import type { ReportDashboard, RuleFocus } from './report-dashboard.type';
-import { REPORT_PAGE_SIZE, type ReportParams } from './report-params';
-import { periodDays, periodInstants } from './report-period';
+import { REPORT_PAGE_SIZE, type ReportParams } from './filters/report-params';
+import { periodDays, periodInstants } from './filters/report-period';
 import type { EffectivenessPage, RuleDailyStats, RuleUplift, TopRules } from './report.type';
 
 /** Rules in each of the top and flop lists. */

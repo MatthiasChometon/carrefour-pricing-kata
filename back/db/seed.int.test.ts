@@ -1,6 +1,6 @@
 import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { runSqlFiles } from '../shared/infrastructure/database/run-sql-files.ts';
+import { runSqlFiles } from '../shared/infrastructure/database/migrations/run-sql-files.ts';
 import { testDatabaseUrl } from '../shared/infrastructure/testing/test-database-url.ts';
 import { createTestPool } from '../shared/infrastructure/testing/test-pool.ts';
 import { seedDirectory } from './paths.ts';

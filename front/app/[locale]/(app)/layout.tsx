@@ -1,6 +1,6 @@
 import { getLocale } from 'next-intl/server';
 import { redirect } from 'next/navigation';
-import { getSession } from '@/auth/session';
+import { getSession } from '@/auth/session/session';
 import { AppHeader } from '@/shell/app-header';
 
 /** Shell of the signed-in pages. proxy.ts already gates them; this guards the render too. */

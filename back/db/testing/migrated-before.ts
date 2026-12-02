@@ -1,8 +1,8 @@
 import { cp, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { runMigrations } from '../../shared/infrastructure/database/migration-runner.ts';
-import type { AppliedMigration } from '../../shared/infrastructure/database/migration.type.ts';
+import { runMigrations } from '../../shared/infrastructure/database/migrations/migration-runner.ts';
+import type { AppliedMigration } from '../../shared/infrastructure/database/migrations/migration.type.ts';
 import {
   createScratchDatabase,
   type ScratchDatabase,

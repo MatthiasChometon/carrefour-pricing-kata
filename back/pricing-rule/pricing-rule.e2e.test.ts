@@ -2,15 +2,10 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import type { Pool } from 'pg';
 import request from 'supertest';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { TokenIssuer } from '../auth/domain/token-issuer.ts';
-import type { Role } from '../shared/domain/role.ts';
-import {
-  insertCategory,
-  insertProduct,
-  insertSale,
-  validEan,
-} from '../shared/infrastructure/testing/catalog.builder.ts';
-import { createTestApp } from '../shared/infrastructure/testing/create-test-app.ts';
+import { issueTestToken } from '../auth/testing/public.ts';
+import type { Role } from '../auth/public.ts';
+import { insertCategory, insertProduct, insertSale, validEan } from '../catalog/testing/public.ts';
+import { createTestApp } from '../testing/create-test-app.ts';
 import { problemOf } from '../shared/infrastructure/testing/response-body.ts';
 import { clearTestData, createTestPool } from '../shared/infrastructure/testing/test-pool.ts';
 import { readPricingRuleAudit } from './testing/audit-log.reader.ts';
@@ -94,17 +89,15 @@ describe('/pricing-rules', () => {
     categoryId = await insertCategory(pool);
     productId = await insertProduct(pool, categoryId);
     app = await createTestApp();
-    const issuer = app.get(TokenIssuer);
     tokens.set(
       'pricing_manager',
-      (await issuer.issue({ id: MANAGER_ID, role: 'pricing_manager' })).token,
+      await issueTestToken(app, { id: MANAGER_ID, role: 'pricing_manager' }),
     );
-    tokens.set(
-      'data_analyst',
-      (await issuer.issue({ id: ANALYST_ID, role: 'data_analyst' })).token,
-    );
-    otherManagerToken = (await issuer.issue({ id: OTHER_MANAGER_ID, role: 'pricing_manager' }))
-      .token;
+    tokens.set('data_analyst', await issueTestToken(app, { id: ANALYST_ID, role: 'data_analyst' }));
+    otherManagerToken = await issueTestToken(app, {
+      id: OTHER_MANAGER_ID,
+      role: 'pricing_manager',
+    });
   });
 
   afterEach(async () => {

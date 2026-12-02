@@ -5,12 +5,15 @@ import { DomainError } from '../../../domain/domain-error.ts';
 import type { ErrorReporter } from '../error-reporting/error-reporter.ts';
 import { shouldReport } from '../error-reporting/should-report.ts';
 import { readRequestId } from '../request-id/read-request-id.ts';
-import type { ProblemDetails } from './problem-details.type.ts';
-import { STATUS_INTERNAL_SERVER_ERROR, STATUS_UNAUTHORIZED } from './status-codes.constants.ts';
-import { toProblem } from './to-problem.ts';
-import { UNAVAILABLE_RETRY_AFTER_SECONDS } from './unavailable-retry-after.constants.ts';
-import { withoutReservedMembers } from './without-reserved-members.ts';
-import { PROBLEM_CONTENT_TYPE } from './problem-content-type.constants.ts';
+import type { ProblemDetails } from './problem-document/problem-details.type.ts';
+import {
+  STATUS_INTERNAL_SERVER_ERROR,
+  STATUS_UNAUTHORIZED,
+} from './to-problem/status-codes.constants.ts';
+import { toProblem } from './to-problem/to-problem.ts';
+import { UNAVAILABLE_RETRY_AFTER_SECONDS } from './to-problem/unavailable-retry-after.constants.ts';
+import { withoutReservedMembers } from './problem-document/without-reserved-members.ts';
+import { PROBLEM_CONTENT_TYPE } from './problem-document/problem-content-type.constants.ts';
 
 /**
  * The kata's "error-handling middleware": every error leaves as RFC 9457 problem+json. Unexpected

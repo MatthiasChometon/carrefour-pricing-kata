@@ -2,10 +2,10 @@ import { getTranslations } from 'next-intl/server';
 import type { Role } from '@/auth/role';
 import { Link } from '@/i18n/navigation';
 import { LocaleSwitch } from './locale-switch';
-import { MainNav } from './main-nav';
+import { MainNav } from './navigation/main-nav';
 import { RoleBadge } from './role-badge';
 import { SignOutButton } from './sign-out-button';
-import { ThemeToggle } from './theme-toggle';
+import { ThemeToggle } from './theme/theme-toggle';
 
 /** Banner of every signed-in page: product, sections, who is signed in, preferences, sign-out. */
 export const AppHeader = async ({ role }: { role: Role }): Promise<React.JSX.Element> => {

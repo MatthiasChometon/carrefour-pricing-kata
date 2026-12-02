@@ -1,4 +1,4 @@
-import type { RuleEffectiveness } from '../domain/rule-effectiveness.type.ts';
+import type { RuleEffectiveness } from '../domain/effectiveness/rule-effectiveness.type.ts';
 
 export const buildRuleEffectiveness = (
   overrides: Partial<RuleEffectiveness> = {},

@@ -1,4 +1,4 @@
-import { getSession } from '@/auth/session';
+import { getSession } from '@/auth/session/session';
 import { canWriteRules } from '@/pricing-rule/can-write-rules';
 import { loadRuleOrNotFound } from '@/pricing-rule/detail/load-rule-or-not-found';
 import { RuleDetailView } from '@/pricing-rule/detail/rule-detail-view';

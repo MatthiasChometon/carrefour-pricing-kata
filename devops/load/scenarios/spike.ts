@@ -1,6 +1,6 @@
 import { userJourney } from '../flows/user-journey.ts';
 import type { Session } from '../lib/lifecycle.ts';
-import { sessionToken } from '../lib/session-token.ts';
+import { sessionToken } from '../lib/session/session-token.ts';
 import { stages } from '../lib/scaled.ts';
 import { degradedThresholds, SUMMARY_TREND_STATS } from '../lib/thresholds.ts';
 

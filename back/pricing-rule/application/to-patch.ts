@@ -1,5 +1,5 @@
-import type { PricingRulePatch } from '../domain/pricing-rule-patch.type.ts';
-import type { UpdatePricingRuleDto } from './dto/update-pricing-rule.dto.ts';
+import type { PricingRulePatch } from '../domain/editing/pricing-rule-patch.type.ts';
+import type { UpdatePricingRuleDto } from './dto/update/update-pricing-rule.dto.ts';
 import { toDiscount } from './to-discount.ts';
 
 /** Only the fields present in the request end up in the patch; `null` becomes a clearing `undefined`. */

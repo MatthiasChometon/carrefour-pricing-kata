@@ -29,7 +29,7 @@ Measured on the compose stack (`curl -I`), 2026-12-02.
 
 ## Cookies
 
-The JWT lives in the BFF's cookies only ([ADR 0008](adr/0008-jwt-roles-and-bff.md), `front/auth/session-cookie-options.ts`): `HttpOnly`, `SameSite=Lax`, `Secure` in production, `Path=/`, `Max-Age` = the token lifetime. The browser never reads the token and never calls the API directly. `NEXT_LOCALE` is the only other cookie, not sensitive. Sign-out and any `401` from the API clear the session cookies.
+The JWT lives in the BFF's cookies only ([ADR 0008](adr/0008-jwt-roles-and-bff.md), `front/auth/session/session-cookie-options.ts`): `HttpOnly`, `SameSite=Lax`, `Secure` in production, `Path=/`, `Max-Age` = the token lifetime. The browser never reads the token and never calls the API directly. `NEXT_LOCALE` is the only other cookie, not sensitive. Sign-out and any `401` from the API clear the session cookies.
 
 ## Secrets
 

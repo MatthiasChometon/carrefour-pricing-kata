@@ -3,7 +3,7 @@
 import { hasLocale } from 'next-intl';
 import { redirect } from 'next/navigation';
 import { routing } from '@/i18n/routing';
-import { clearSession } from '../session';
+import { clearSession } from '../session/session';
 
 /**
  * Forgets the token on this browser; the API's tokens are short-lived and expire on their own.

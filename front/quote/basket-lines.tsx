@@ -6,7 +6,7 @@ import { centsToEuros, EUROS_FORMAT } from '@/shared/format/money';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
-import { MAX_QUANTITY, MIN_QUANTITY } from './simulation-form';
+import { MAX_QUANTITY, MIN_QUANTITY } from './simulation/simulation-form';
 
 /** A product in the basket, with its shelf price for display and the quantity as typed. */
 export type BasketLine = {

@@ -1,7 +1,7 @@
 import { applyDecorators } from '@nestjs/common';
 import { ApiExtraModels, ApiResponse, getSchemaPath } from '@nestjs/swagger';
-import { ProblemDetailsDto } from '../problem-details/problem-details.dto.ts';
-import { PROBLEM_CONTENT_TYPE } from '../problem-details/problem-content-type.constants.ts';
+import { ProblemDetailsDto } from '../problem-details/problem-document/problem-details.dto.ts';
+import { PROBLEM_CONTENT_TYPE } from '../problem-details/problem-document/problem-content-type.constants.ts';
 import type { ProblemStatus } from './problem-status.type.ts';
 
 /**

@@ -1,24 +1,24 @@
 import type { Pool } from 'pg';
-import type { CalendarDay } from '../domain/calendar-day.ts';
+import type { CalendarDay } from '../domain/calendar/calendar-day.ts';
 import type { DailyRuleActivity } from '../domain/daily-rule-activity.type.ts';
-import type { DailyStatsSnapshot } from '../domain/daily-stats-snapshot.type.ts';
-import type { EffectivenessQuery } from '../domain/effectiveness-query.type.ts';
-import type { Ranking } from '../domain/ranking.type.ts';
-import type { RankingQuery } from '../domain/ranking-query.type.ts';
-import type { ReportPeriod } from '../domain/report-period.type.ts';
-import type { RuleEffectiveness } from '../domain/rule-effectiveness.type.ts';
+import type { DailyStatsSnapshot } from '../domain/daily-stats/daily-stats-snapshot.type.ts';
+import type { EffectivenessQuery } from '../domain/effectiveness/effectiveness-query.type.ts';
+import type { Ranking } from '../domain/ranking/ranking.type.ts';
+import type { RankingQuery } from '../domain/ranking/ranking-query.type.ts';
+import type { ReportPeriod } from '../domain/period/report-period.type.ts';
+import type { RuleEffectiveness } from '../domain/effectiveness/rule-effectiveness.type.ts';
 import { RuleReportReader } from '../domain/rule-report-reader.ts';
-import type { UpliftFigures } from '../domain/uplift-figures.type.ts';
-import type { DailyActivityRow } from './daily-activity-row.type.ts';
-import type { DailyStatsRow } from './daily-stats-row.type.ts';
-import type { RankedRuleRow } from './ranked-rule-row.type.ts';
+import type { UpliftFigures } from '../domain/uplift/uplift-figures.type.ts';
+import type { DailyActivityRow } from './row-mapping/daily-activity-row.type.ts';
+import type { DailyStatsRow } from './row-mapping/daily-stats-row.type.ts';
+import type { RankedRuleRow } from './row-mapping/ranked-rule-row.type.ts';
 import { SORT_COLUMNS, SORT_DIRECTIONS } from './effectiveness-sort-columns.constants.ts';
 import { RULE_DAILY_STATS_VIEW } from './report-views.constants.ts';
-import type { RuleEffectivenessRow } from './rule-effectiveness-row.type.ts';
+import type { RuleEffectivenessRow } from './row-mapping/rule-effectiveness-row.type.ts';
 import { RULE_STATS_SQL } from './rule-stats.sql.ts';
-import { toDailyRuleActivity } from './to-daily-rule-activity.ts';
-import { toRuleEffectiveness } from './to-rule-effectiveness.ts';
-import type { UpliftRow } from './uplift-row.type.ts';
+import { toDailyRuleActivity } from './row-mapping/to-daily-rule-activity.ts';
+import { toRuleEffectiveness } from './row-mapping/to-rule-effectiveness.ts';
+import type { UpliftRow } from './row-mapping/uplift-row.type.ts';
 
 /** Reads the SQL objects of migration 0009: the figures are defined there, not here. */
 export class PgRuleReportReader extends RuleReportReader {

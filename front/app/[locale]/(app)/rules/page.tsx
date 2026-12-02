@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
-import { getSession } from '@/auth/session';
+import { getSession } from '@/auth/session/session';
 import { canWriteRules } from '@/pricing-rule/can-write-rules';
 import { parseRuleListParams } from '@/pricing-rule/list/rule-list-params';
 import { RuleListView } from '@/pricing-rule/list/rule-list-view';

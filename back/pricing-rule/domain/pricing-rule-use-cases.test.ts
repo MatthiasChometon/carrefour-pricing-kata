@@ -2,19 +2,19 @@ import { describe, expect, it } from 'vitest';
 import { InMemoryPricingRuleRepository } from '../testing/in-memory-pricing-rule-repository.ts';
 import { buildDefinitionInput, buildPricingRule } from '../testing/pricing-rule.builder.ts';
 import { testClock } from '../testing/test-clock.ts';
-import { ArchivedRuleImmutableError } from './archived-rule-immutable.error.ts';
-import { ChangePricingRuleStatus } from './change-pricing-rule-status.use-case.ts';
+import { ArchivedRuleImmutableError } from './status/archived-rule-immutable.error.ts';
+import { ChangePricingRuleStatus } from './status/change-pricing-rule-status.use-case.ts';
 import { CreatePricingRule } from './create-pricing-rule.use-case.ts';
 import { DeletePricingRule } from './delete-pricing-rule.use-case.ts';
 import { GetPricingRule } from './get-pricing-rule.use-case.ts';
-import { InvalidPricingRuleError } from './invalid-pricing-rule.error.ts';
-import { InvalidStatusTransitionError } from './invalid-status-transition.error.ts';
-import { ListPricingRules } from './list-pricing-rules.use-case.ts';
-import { PricingRuleExpiredError } from './pricing-rule-expired.error.ts';
+import { InvalidPricingRuleError } from './rule/invalid-pricing-rule.error.ts';
+import { InvalidStatusTransitionError } from './status/invalid-status-transition.error.ts';
+import { ListPricingRules } from './listing/list-pricing-rules.use-case.ts';
+import { PricingRuleExpiredError } from './editing/pricing-rule-expired.error.ts';
 import { PricingRuleNotDeletableError } from './pricing-rule-not-deletable.error.ts';
 import { PricingRuleNotFoundError } from './pricing-rule-not-found.error.ts';
-import { StaleVersionError } from './stale-version.error.ts';
-import { UpdatePricingRule } from './update-pricing-rule.use-case.ts';
+import { StaleVersionError } from './editing/stale-version.error.ts';
+import { UpdatePricingRule } from './editing/update-pricing-rule.use-case.ts';
 
 const MANAGER = '42';
 

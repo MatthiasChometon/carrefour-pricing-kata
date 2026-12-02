@@ -4,9 +4,9 @@ import type { Request } from 'express';
 import { Public } from '../../shared/application/auth/public.decorator.ts';
 import { findClientIp } from '../../shared/application/http/client-ip/client-ip.store.ts';
 import { ApiProblemResponses } from '../../shared/application/http/openapi/api-problem-responses.decorator.ts';
-import type { AccessToken } from '../domain/access-token.type.ts';
+import type { AccessToken } from '../domain/token/access-token.type.ts';
 import { IssueAccessToken } from '../domain/issue-access-token.use-case.ts';
-import { LoginRateLimited } from './login-rate-limited.decorator.ts';
+import { LoginRateLimited } from './login-rate-limit/login-rate-limited.decorator.ts';
 import { TokenRequestDto } from './token-request.dto.ts';
 import { TokenResponseDto } from './token-response.dto.ts';
 

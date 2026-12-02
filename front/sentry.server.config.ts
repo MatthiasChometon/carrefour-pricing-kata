@@ -1,6 +1,6 @@
 import * as Sentry from '@sentry/nextjs';
 import { NO_PERSONAL_DATA } from '@/shared/monitoring/no-personal-data';
-import { parseServerEnv } from '@/shared/env/server-env.schema';
+import { parseServerEnv } from '@/shared/env/server-env/server-env.schema';
 
 // Parsed here, at server start-up, so a wrong setting stops the process before the first request.
 const env = parseServerEnv(process.env);

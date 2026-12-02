@@ -7,7 +7,7 @@ Each file records one significant decision in the format popularised by Michael 
 | [0001](0001-record-architecture-decisions.md)          | Record architecture decisions                                      | Accepted                                                            |
 | [0002](0002-nestjs-on-express.md)                      | NestJS running on the Express adapter                              | Accepted                                                            |
 | [0003](0003-hand-written-sql-no-orm.md)                | Hand-written SQL with `pg`, no ORM, no query builder               | Accepted                                                            |
-| [0004](0004-vertical-slices-clean-architecture.md)     | Vertical slices, Clean Architecture inside each slice              | Accepted                                                            |
+| [0004](0004-vertical-slices-clean-architecture.md)     | Vertical slices, Clean Architecture inside each slice              | Amended by [0021](0021-slice-public-entry-points.md)                |
 | [0005](0005-money-in-integer-cents.md)                 | Money in integer cents                                             | Accepted                                                            |
 | [0006](0006-conflict-resolution-policy.md)             | Pricing rule conflict resolution policy                            | Partially superseded by [0013](0013-quote-rounding-and-stacking.md) |
 | [0007](0007-plain-sql-migrations.md)                   | Plain SQL migrations with a small runner                           | Accepted                                                            |
@@ -23,3 +23,4 @@ Each file records one significant decision in the format popularised by Michael 
 | [0018](0018-container-images-and-load-test-profile.md) | Container images, compose stack and a load-test rate-limit profile | Accepted                                                            |
 | [0019](0019-bigquery-export.md)                        | Closed daily rule statistics to BigQuery, a partition per day      | Accepted                                                            |
 | [0020](0020-end-to-end-package.md)                     | A dedicated `e2e` package drives the production stack              | Accepted                                                            |
+| [0021](0021-slice-public-entry-points.md)              | Slices meet through public entry points, shared stays technical    | Accepted                                                            |

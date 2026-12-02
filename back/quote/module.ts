@@ -3,7 +3,7 @@ import pg from 'pg';
 import type { Clock } from '../shared/domain/clock.type.ts';
 import { CLOCK } from '../shared/infrastructure/clock/clock.token.ts';
 import { QuoteController } from './application/controller.ts';
-import { CandidateRuleFinder } from './domain/candidate-rule-finder.ts';
+import { CandidateRuleFinder } from './domain/candidates/candidate-rule-finder.ts';
 import { QuoteBasket } from './domain/quote-basket.use-case.ts';
 import { PgCandidateRuleFinder } from './infrastructure/pg-candidate-rule-finder.ts';
 

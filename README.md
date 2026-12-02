@@ -48,8 +48,8 @@ The API validates its environment at startup and refuses to start with a clear m
 variable is missing or invalid (for instance a `JWT_SECRET` shorter than 32 characters). Swagger UI
 is served on `/docs` (off in production unless `SWAGGER_ENABLED=true`), readiness on `/health/ready`.
 
-`back/scripts/` is compiled into `dist` with the app: the OpenAPI generator boots the real Nest
-modules, whose decorators need the metadata only `tsc` emits (Node's type stripping has no decorators).
+The entry points besides `back/main.ts` (`back/generate-openapi.ts`, the `back/report/cli/` export command) are
+compiled into `dist` with the app: they boot the real Nest modules, whose decorators need the metadata only `tsc` emits (Node's type stripping has no decorators).
 
 ## Front-end
 

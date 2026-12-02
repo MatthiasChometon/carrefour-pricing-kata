@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Role } from '@/auth/role';
-import type { Session } from '@/auth/session';
-import { saveRule } from './form/save-rule.action';
-import { INITIAL_RULE_FORM_STATE } from './form/rule-form-state';
+import type { Session } from '@/auth/session/session';
+import { saveRule } from './form/saving/save-rule.action';
+import { INITIAL_RULE_FORM_STATE } from './form/saving/rule-form-state';
 import { activateRule, archiveRule, deleteRule } from './status/rule-status.actions';
 
 const { getSession, callApiAsUser } = vi.hoisted(() => ({
@@ -10,7 +10,7 @@ const { getSession, callApiAsUser } = vi.hoisted(() => ({
   callApiAsUser: vi.fn(),
 }));
 
-vi.mock('@/auth/session', () => ({ getSession }));
+vi.mock('@/auth/session/session', () => ({ getSession }));
 vi.mock('@/auth/authenticated-api', () => ({ callApiAsUser }));
 
 const signedInAs = (role: Role): void => {

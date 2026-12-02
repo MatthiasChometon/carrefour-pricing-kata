@@ -1,7 +1,7 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createTestApp } from './shared/infrastructure/testing/create-test-app.ts';
+import { createTestApp } from './testing/create-test-app.ts';
 import { TEST_CORS_ORIGIN } from './shared/infrastructure/testing/test-config.builder.ts';
 
 describe('HTTP edge', () => {

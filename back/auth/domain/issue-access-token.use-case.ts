@@ -1,13 +1,13 @@
-import type { AccessToken } from './access-token.type.ts';
-import { CaptchaFailedError } from './captcha-failed.error.ts';
-import { CaptchaUnavailableError } from './captcha-unavailable.error.ts';
-import type { CaptchaVerifier } from './captcha-verifier.ts';
+import type { AccessToken } from './token/access-token.type.ts';
+import { CaptchaFailedError } from './captcha/captcha-failed.error.ts';
+import { CaptchaUnavailableError } from './captcha/captcha-unavailable.error.ts';
+import type { CaptchaVerifier } from './captcha/captcha-verifier.ts';
 import type { Credentials } from './credentials.type.ts';
 import { InvalidCredentialsError } from './invalid-credentials.error.ts';
 import type { LoginAttempt } from './login-attempt.type.ts';
-import type { PasswordHasher } from './password-hasher.ts';
-import type { TokenIssuer } from './token-issuer.ts';
-import type { UserAccountRepository } from './user-account-repository.ts';
+import type { PasswordHasher } from './account/password-hasher.ts';
+import type { TokenIssuer } from './token/token-issuer.ts';
+import type { UserAccountRepository } from './account/user-account-repository.ts';
 
 /**
  * Signs a user in. The captcha is checked before the credentials: a bot learns nothing about the

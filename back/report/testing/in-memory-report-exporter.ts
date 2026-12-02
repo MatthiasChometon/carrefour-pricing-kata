@@ -1,4 +1,4 @@
-import { addDays, type CalendarDay } from '../domain/calendar-day.ts';
+import { addDays, type CalendarDay } from '../domain/calendar/calendar-day.ts';
 import type { DailyActivityExport } from '../domain/daily-activity-export.type.ts';
 import type { DailyRuleActivity } from '../domain/daily-rule-activity.type.ts';
 import { ReportExporter } from '../domain/report-exporter.ts';

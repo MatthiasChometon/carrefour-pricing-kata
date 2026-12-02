@@ -1,5 +1,5 @@
-import { ruleInForceAt } from '../../shared/infrastructure/database/rule-in-force-at.ts';
-import type { PricingRuleQuery } from '../domain/pricing-rule-query.type.ts';
+import { ruleInForceAt } from './rule-in-force-at.ts';
+import type { PricingRuleQuery } from '../domain/listing/pricing-rule-query.type.ts';
 
 export type ListFilters = { where: string; values: unknown[] };
 

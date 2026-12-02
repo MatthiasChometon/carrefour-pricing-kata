@@ -4,7 +4,7 @@ import {
   SESSION_TOKEN_AUDIENCE,
   SESSION_TOKEN_ISSUER,
   SESSION_TOKEN_TYPE,
-} from '../session-token.constants';
+} from '../session/session-token.constants';
 
 export const TEST_JWT_SECRET = 'a-test-secret-of-at-least-32-characters';
 

@@ -1,4 +1,4 @@
-import { ruleInForceAt } from '../../shared/infrastructure/database/rule-in-force-at.ts';
+import { ruleInForceAt } from '../../pricing-rule/public.ts';
 
 /**
  * The whole basket in one round-trip. `$1` the product ids (bigint[]), `$2` the segment code,

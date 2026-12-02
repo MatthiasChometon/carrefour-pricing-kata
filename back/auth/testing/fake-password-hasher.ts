@@ -1,4 +1,4 @@
-import { PasswordHasher } from '../domain/password-hasher.ts';
+import { PasswordHasher } from '../domain/account/password-hasher.ts';
 
 /** Readable fake: the hash of `secret` is `hashed:secret`. Records every verification. */
 export class FakePasswordHasher extends PasswordHasher {

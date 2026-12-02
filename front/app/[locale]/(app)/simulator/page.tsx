@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { loadSegments } from '@/catalog/catalog-data';
-import { simulateQuote } from '@/quote/simulate-quote.action';
+import { simulateQuote } from '@/quote/simulation/simulate-quote.action';
 import { Simulator } from '@/quote/simulator';
 import { toParisWallTime } from '@/shared/format/paris-time';
 import { ErrorState } from '@/shared/ui/error-state';

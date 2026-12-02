@@ -2,7 +2,7 @@ import { type DynamicModule, Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { LoggerModule } from 'nestjs-pino';
-import { LOGIN_THROTTLERS } from './auth/application/auth-rate-limit.constants.ts';
+import { LOGIN_THROTTLERS } from './auth/application/login-rate-limit/auth-rate-limit.constants.ts';
 import { AuthModule } from './auth/module.ts';
 import { CatalogModule } from './catalog/module.ts';
 import { HealthModule } from './health/module.ts';
