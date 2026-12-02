@@ -1,54 +1,55 @@
 import type { CandidateRule } from '../domain/candidate-rule.type.ts';
 import type { CandidateSearch } from '../domain/candidate-search.type.ts';
 import type { QuotableProduct } from '../domain/quotable-product.type.ts';
-import type { QuoteDiscount } from '../domain/quote-discount.type.ts';
 import type { CandidateRow } from './candidate-row.type.ts';
+import { requiredColumn } from './required-column.ts';
+import { toQuoteDiscount } from './to-quote-discount.ts';
 
-/** Folds the flat rows (one per product and candidate) into products with their candidates. */
+/**
+ * Folds the flat rows (one per product and candidate) into products with their candidates. The
+ * query always answers at least one row, which carries `segment_known`.
+ */
 export const toCandidateSearch = (rows: readonly CandidateRow[]): CandidateSearch => {
-  const products = new Map<number, QuotableProduct>();
+  const [first] = rows;
+  if (first === undefined) {
+    throw new Error('The candidate query returned no row; it always returns the segment row.');
+  }
+  const products = new Map<string, QuotableProduct>();
   for (const row of rows) {
     if (row.product_id !== null) {
-      const product = products.get(Number(row.product_id)) ?? addProduct(products, row);
+      const product = productFor(products, row.product_id, row);
       if (row.rule_id !== null) {
-        product.candidates.push(toCandidateRule(row));
+        product.candidates.push(toCandidateRule(row.rule_id, row));
       }
     }
   }
-  return { segmentKnown: rows[0]?.segment_known ?? false, products: [...products.values()] };
+  return { segmentKnown: first.segment_known, products: [...products.values()] };
 };
 
-const addProduct = (products: Map<number, QuotableProduct>, row: CandidateRow): QuotableProduct => {
+/** The product already folded for this id, or a new one read from its first row. */
+const productFor = (
+  products: Map<string, QuotableProduct>,
+  productId: string,
+  row: CandidateRow,
+): QuotableProduct => {
+  const known = products.get(productId);
+  if (known !== undefined) {
+    return known;
+  }
   const product: QuotableProduct = {
-    id: Number(row.product_id),
-    label: row.label ?? '',
-    unitPriceCents: row.base_price_cents ?? 0,
+    id: Number(productId),
+    label: requiredColumn(row.label, 'label'),
+    unitPriceCents: requiredColumn(row.base_price_cents, 'base_price_cents'),
     candidates: [],
   };
-  products.set(product.id, product);
+  products.set(productId, product);
   return product;
 };
 
-const toCandidateRule = (row: CandidateRow): CandidateRule => ({
-  id: Number(row.rule_id),
-  name: row.rule_name ?? '',
-  priority: row.priority ?? 0,
-  stackable: row.stackable ?? false,
-  discount: toDiscount(row),
+const toCandidateRule = (ruleId: string, row: CandidateRow): CandidateRule => ({
+  id: Number(ruleId),
+  name: requiredColumn(row.rule_name, 'rule_name'),
+  priority: requiredColumn(row.priority, 'priority'),
+  stackable: requiredColumn(row.stackable, 'stackable'),
+  discount: toQuoteDiscount(row),
 });
-
-/** The table's check constraints guarantee the fields of each kind are set. */
-const toDiscount = (row: CandidateRow): QuoteDiscount => {
-  switch (row.kind) {
-    case 'percentage':
-      return { kind: 'percentage', basisPoints: Number(row.basis_points) };
-    case 'fixed_amount':
-      return { kind: 'fixed_amount', amountOffCents: Number(row.amount_off_cents) };
-    default:
-      return {
-        kind: 'buy_x_get_y',
-        buyQuantity: Number(row.buy_quantity),
-        getQuantity: Number(row.get_quantity),
-      };
-  }
-};
