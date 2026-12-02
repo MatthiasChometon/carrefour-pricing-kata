@@ -1,8 +1,8 @@
 import type { Pool } from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { insertCategory, insertProduct } from '../catalog/testing/public.ts';
-import { buildPricingRule, insertPricingRule } from '../pricing-rule/testing/public.ts';
-import { clearTestData, createTestPool } from '../shared/infrastructure/testing/test-pool.ts';
+import { insertCategory, insertProduct } from '../../catalog/testing/public.ts';
+import { buildPricingRule, insertPricingRule } from '../../pricing-rule/testing/public.ts';
+import { clearTestData, createTestPool } from '../../shared/infrastructure/testing/test-pool.ts';
 
 type AuditRow = {
   action: string;

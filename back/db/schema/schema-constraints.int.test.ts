@@ -1,12 +1,17 @@
 import type { Pool, PoolClient } from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { insertCategory, insertProduct, insertSale, validEan } from '../catalog/testing/public.ts';
+import {
+  insertCategory,
+  insertProduct,
+  insertSale,
+  validEan,
+} from '../../catalog/testing/public.ts';
 import {
   buildPricingRule,
   insertPricingRule,
   type PricingRuleRow,
-} from '../pricing-rule/testing/public.ts';
-import { clearTestData, createTestPool } from '../shared/infrastructure/testing/test-pool.ts';
+} from '../../pricing-rule/testing/public.ts';
+import { clearTestData, createTestPool } from '../../shared/infrastructure/testing/test-pool.ts';
 
 describe('schema constraints', () => {
   let pool: Pool;

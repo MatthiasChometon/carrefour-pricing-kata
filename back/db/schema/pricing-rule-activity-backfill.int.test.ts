@@ -1,8 +1,8 @@
 import type { Pool } from 'pg';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { insertCategory, insertProduct, insertSale } from '../catalog/testing/public.ts';
-import { buildPricingRule, insertPricingRule } from '../pricing-rule/testing/public.ts';
-import { type MigratedBefore, migrateBefore } from './testing/migrated-before.ts';
+import { insertCategory, insertProduct, insertSale } from '../../catalog/testing/public.ts';
+import { buildPricingRule, insertPricingRule } from '../../pricing-rule/testing/public.ts';
+import { type MigratedBefore, migrateBefore } from '../testing/migrated-before.ts';
 
 type Activity = { activated_at: Date | null; archived_at: Date | null };
 
