@@ -141,6 +141,13 @@ export class PgPricingRuleRepository extends PricingRuleRepository {
   }
 }
 
+/** One row per window, the rule id repeated; the window list is passed as parallel arrays. */
+const INSERT_WINDOWS = `insert into pricing_rule_time_window (pricing_rule_id, iso_weekday, starts_at, ends_at)
+  select $1, window_row.iso_weekday, window_row.starts_at, window_row.ends_at
+  from unnest($2::smallint[], $3::time[], $4::time[])
+    as window_row (iso_weekday, starts_at, ends_at)`;
+
+/** A duplicate window fails on the primary key: nothing but the domain may hide it. */
 const insertWindows = async (
   client: PoolClient,
   ruleId: number,
@@ -149,26 +156,21 @@ const insertWindows = async (
   if (windows.length === 0) {
     return;
   }
-  await client.query(
-    `insert into pricing_rule_time_window (pricing_rule_id, iso_weekday, starts_at, ends_at)
-     select $1, window_row.iso_weekday, window_row.starts_at, window_row.ends_at
-     from unnest($2::smallint[], $3::time[], $4::time[])
-       as window_row (iso_weekday, starts_at, ends_at)
-     on conflict on constraint pricing_rule_time_window_pk do nothing`,
-    windowParameters(ruleId, windows),
-  );
+  await client.query(INSERT_WINDOWS, windowParameters(ruleId, windows));
 };
 
 /**
  * Makes the stored windows equal to `windows` by touching only those that differ: a patch that
  * keeps the windows leaves no delete-and-reinsert noise in the audit trail. Once the stale rows
- * are gone, every remaining row is one of the new windows, so the insert skips them.
+ * are gone, every remaining row is one of the new windows, so the insert skips them, and only
+ * them: this is the one place where a conflict on the primary key is expected.
  */
 const replaceWindows = async (
   client: PoolClient,
   ruleId: number,
   windows: readonly TimeWindow[],
 ): Promise<void> => {
+  const parameters = windowParameters(ruleId, windows);
   await client.query(
     `delete from pricing_rule_time_window stored
      where stored.pricing_rule_id = $1
@@ -178,9 +180,14 @@ const replaceWindows = async (
          where (window_row.iso_weekday, window_row.starts_at, window_row.ends_at)
              = (stored.iso_weekday, stored.starts_at, stored.ends_at)
        )`,
-    windowParameters(ruleId, windows),
+    parameters,
   );
-  await insertWindows(client, ruleId, windows);
+  if (windows.length > 0) {
+    await client.query(
+      `${INSERT_WINDOWS} on conflict on constraint pricing_rule_time_window_pk do nothing`,
+      parameters,
+    );
+  }
 };
 
 const windowParameters = (

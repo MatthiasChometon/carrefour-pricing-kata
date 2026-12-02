@@ -100,6 +100,22 @@ describe('PgPricingRuleRepository', () => {
       ]);
     });
 
+    // The domain refuses overlapping windows; this bypasses it to prove the database does too.
+    it('stores nothing when two windows share a weekday and a start (23505)', async () => {
+      const attempt = repository.create(
+        definition({
+          windows: [
+            { isoWeekday: 6, startsAt: '18:00', endsAt: '20:00' },
+            { isoWeekday: 6, startsAt: '18:00', endsAt: '21:00' },
+          ],
+        }),
+        MANAGER,
+      );
+
+      await expect(attempt).rejects.toMatchObject({ code: '23505' });
+      expect((await repository.list(page())).total).toBe(0);
+    });
+
     it('stores nothing when the target does not exist', async () => {
       const attempt = repository.create(
         definition({ target: { type: 'product', productId: 999 } }),
