@@ -5,7 +5,7 @@ import type { EffectivenessQuery } from '../../domain/effectiveness/effectivenes
 import type {
   EffectivenessSort,
   SortOrder,
-} from '../../domain/effectiveness/effectiveness-sort.ts';
+} from '../../domain/effectiveness/ordering/effectiveness-sort.ts';
 import type { Ranking } from '../../domain/ranking/ranking.type.ts';
 import type { RankingQuery } from '../../domain/ranking/ranking-query.type.ts';
 import type { ReportPeriod } from '../../domain/period/report-period.type.ts';

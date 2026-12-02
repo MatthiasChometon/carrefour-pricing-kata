@@ -1,5 +1,11 @@
 import type { Clock } from '../../../shared/domain/clock.type.ts';
 import { UnknownSegmentError } from '../directory/unknown-segment.error.ts';
+import {
+  DEFAULT_ORDER,
+  DEFAULT_PAGE_SIZE,
+  DEFAULT_SORT,
+  FIRST_PAGE,
+} from './ordering/effectiveness-paging.constants.ts';
 import type { EffectivenessPage } from './effectiveness-page.type.ts';
 import type { EffectivenessRequest } from './effectiveness-request.type.ts';
 import { resolvePeriod } from '../period/resolve-period.ts';
@@ -14,11 +20,26 @@ export class ReportRuleEffectiveness {
   ) {}
 
   /** An unknown segment is refused like POST /quotes does, rather than reported as all zeros. */
-  async execute({ from, to, ...query }: EffectivenessRequest): Promise<EffectivenessPage> {
+  async execute({
+    from,
+    to,
+    sort = DEFAULT_SORT,
+    order = DEFAULT_ORDER,
+    page = FIRST_PAGE,
+    pageSize = DEFAULT_PAGE_SIZE,
+    ...filters
+  }: EffectivenessRequest): Promise<EffectivenessPage> {
     const period = resolvePeriod({ from, to }, this.clock());
-    await this.checkSegment(query.segmentCode);
-    const { items, total } = await this.reader.effectiveness({ ...query, period });
-    return { period, items, page: query.page, pageSize: query.pageSize, total };
+    await this.checkSegment(filters.segmentCode);
+    const { items, total } = await this.reader.effectiveness({
+      ...filters,
+      period,
+      sort,
+      order,
+      page,
+      pageSize,
+    });
+    return { period, items, page, pageSize, total };
   }
 
   private async checkSegment(segmentCode: string | undefined): Promise<void> {

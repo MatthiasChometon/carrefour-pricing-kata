@@ -1,4 +1,4 @@
-import type { EffectivenessSort } from '../effectiveness/effectiveness-sort.ts';
+import type { EffectivenessSort } from '../effectiveness/ordering/effectiveness-sort.ts';
 import type { ReportPeriod } from '../period/report-period.type.ts';
 import type { RuleEffectiveness } from '../effectiveness/rule-effectiveness.type.ts';
 

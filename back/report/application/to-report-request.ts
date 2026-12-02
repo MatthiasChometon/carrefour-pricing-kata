@@ -6,10 +6,6 @@ import type { UpliftRequest } from '../domain/uplift/uplift-request.type.ts';
 import type { DailyStatsQueryDto } from './dto/daily-stats/daily-stats-query.dto.ts';
 import type { EffectivenessQueryDto } from './dto/effectiveness/effectiveness-query.dto.ts';
 import type { ExportRequestDto } from './dto/export/export-request.dto.ts';
-import {
-  DEFAULT_REPORT_PAGE_SIZE,
-  DEFAULT_TOP_LIMIT,
-} from './dto/effectiveness/report-pagination.constants.ts';
 import type { TopRulesQueryDto } from './dto/ranking/top-rules-query.dto.ts';
 import type { UpliftQueryDto } from './dto/uplift/uplift-query.dto.ts';
 
@@ -21,17 +17,17 @@ export const toEffectivenessRequest = (dto: EffectivenessQueryDto): Effectivenes
   to: instantOf(dto.to),
   ...(dto.segmentCode !== undefined && { segmentCode: dto.segmentCode }),
   ...(dto.kind !== undefined && { kind: dto.kind }),
-  sort: dto.sort ?? 'revenue',
-  order: dto.order ?? 'desc',
-  page: dto.page ?? 1,
-  pageSize: dto.pageSize ?? DEFAULT_REPORT_PAGE_SIZE,
+  ...(dto.sort !== undefined && { sort: dto.sort }),
+  ...(dto.order !== undefined && { order: dto.order }),
+  ...(dto.page !== undefined && { page: dto.page }),
+  ...(dto.pageSize !== undefined && { pageSize: dto.pageSize }),
 });
 
 export const toTopRulesRequest = (dto: TopRulesQueryDto): TopRulesRequest => ({
   from: instantOf(dto.from),
   to: instantOf(dto.to),
-  metric: dto.metric ?? 'revenue',
-  limit: dto.limit ?? DEFAULT_TOP_LIMIT,
+  ...(dto.metric !== undefined && { metric: dto.metric }),
+  ...(dto.limit !== undefined && { limit: dto.limit }),
 });
 
 export const toDailyStatsRequest = (
