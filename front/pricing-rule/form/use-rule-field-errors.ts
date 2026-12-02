@@ -20,6 +20,8 @@ export const useRuleFieldErrors = (
     categoryRequired: t('categoryRequired'),
     targetInvalid: t('targetInvalid'),
     segmentUnknown: t('segmentUnknown'),
+    productUnknown: t('productUnknown'),
+    categoryUnknown: t('categoryUnknown'),
     validFromInvalid: t('validFromInvalid'),
     validUntilInvalid: t('validUntilInvalid'),
     periodReversed: t('periodReversed'),

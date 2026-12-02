@@ -39,6 +39,8 @@ const VIOLATIONS: Record<string, [RuleField, RuleFieldError]> = {
   window_reversed: ['windows', 'windowReversed'],
   windows_overlap: ['windows', 'windowsOverlap'],
   unknown_segment: ['segmentCode', 'segmentUnknown'],
+  unknown_product: ['productId', 'productUnknown'],
+  unknown_category: ['categoryId', 'categoryUnknown'],
 };
 
 /** Request fields (400) of the API's DTOs, onto the form field that holds them. */

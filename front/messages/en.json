@@ -275,6 +275,8 @@
         "categoryRequired": "Choose a category.",
         "targetInvalid": "Choose one product or one category.",
         "segmentUnknown": "This segment does not exist.",
+        "productUnknown": "This product no longer exists. Choose another one.",
+        "categoryUnknown": "This category no longer exists. Choose another one.",
         "validFromInvalid": "Enter a start date and time.",
         "validUntilInvalid": "Enter a valid end date and time, or leave it empty.",
         "periodReversed": "The end must be after the start.",

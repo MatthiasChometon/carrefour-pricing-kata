@@ -36,6 +36,8 @@ export const RULE_FIELD_ERRORS = [
   'categoryRequired',
   'targetInvalid',
   'segmentUnknown',
+  'productUnknown',
+  'categoryUnknown',
   'validFromInvalid',
   'validUntilInvalid',
   'periodReversed',

@@ -18,6 +18,8 @@ describe('ruleProblemToFormErrors', () => {
     ['validity_end_past', 'validUntil', 'validityEndPast'],
     ['windows_overlap', 'windows', 'windowsOverlap'],
     ['unknown_segment', 'segmentCode', 'segmentUnknown'],
+    ['unknown_product', 'productId', 'productUnknown'],
+    ['unknown_category', 'categoryId', 'categoryUnknown'],
   ])('puts the violation %s on the field %s', (code, field, error) => {
     expect(ruleProblemToFormErrors(problem({ code, correlationId: 'req-7' }))).toEqual({
       fieldErrors: { [field]: error },
