@@ -242,6 +242,8 @@ flowchart TB
 
 The front follows the same vertical slices as the API: `pricing-rule/`, `quote/`, `report/`, `catalog/`, `auth/`, `shell/`, with `shared/` for the API client, formatting and the shadcn/ui primitives. `app/` only holds the routes: each `page.tsx` parses its URL, calls a slice's server loader and hands the result to a view.
 
+Inside a slice, a folder keeps about six to eight files at its root, tests included; past that it splits into sub-folders named after a use case or a concept (`report/domain/effectiveness/`, `pricing-rule/domain/status/`), never `utils/` or `types/`. Sub-folders are never named after a slice, which the boundary rule would mistake for one. The exceptions are deliberate: `app/` routes, root config files, `db/migrations/`, the Playwright screenshots, and `front/shared/ui/`, which stays flat because it is the shadcn/ui registry output that `components.json` writes to and that people expect to find in one place.
+
 ```mermaid
 %%{init: {'theme': 'base', 'themeVariables': {'fontSize': '14px', 'primaryColor': '#eef4fb', 'primaryBorderColor': '#438dd5', 'primaryTextColor': '#1f2937', 'lineColor': '#64748b', 'clusterBkg': '#f8fafc', 'clusterBorder': '#cbd5e1', 'edgeLabelBackground': '#ffffff'}}}%%
 flowchart LR
@@ -594,7 +596,7 @@ flowchart TB
 ```
 
 - Tests describe behaviour (Arrange / Act / Assert), never implementation details.
-- Builders, fixtures and harnesses live in a `testing/` folder of each slice — never next to production code A slice shares its builders through `testing/public.ts`; the app-wide harness (`createTestApp`, the probe routes) lives in `back/testing/`, and technical helpers (test pool, scratch database, test config) in `shared/infrastructure/testing/`.
+- Builders, fixtures and harnesses live in a `testing/` folder of each slice — never next to production code. A slice shares its builders through `testing/public.ts`; the app-wide harness (`createTestApp`, the probe routes) lives in `back/testing/`, and technical helpers (test pool, scratch database, test config) in `shared/infrastructure/testing/`.
 - File suffixes pick the runner: `*.test.ts` are unit tests (`pnpm test`, no database); `*.int.test.ts` are integration tests of an adapter against PostgreSQL without HTTP (repositories, migrations, constraints, triggers) and `*.e2e.test.ts` go through the HTTP app. Both of the latter run with `pnpm --filter @oneprice/back test:e2e` (`vitest.config.e2e.mts`) on the dedicated test database (`oneprice_test`, or `TEST_DATABASE_NAME` so that two checkouts can run side by side), one file at a time.
 - Each acceptance criterion of [`docs/acceptance-criteria.md`](acceptance-criteria.md) links to the test that proves it.
 
