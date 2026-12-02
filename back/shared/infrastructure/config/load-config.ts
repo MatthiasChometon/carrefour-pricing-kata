@@ -1,4 +1,5 @@
 import { AppConfig } from './app-config.ts';
+import { CLOUDFLARE_IP_RANGES } from './cloudflare-ip-ranges.constants.ts';
 import { environmentSchema } from './environment.schema.ts';
 import { InvalidConfigError } from './invalid-config.error.ts';
 
@@ -18,6 +19,9 @@ export const loadConfig = (environment: NodeJS.ProcessEnv): AppConfig => {
     },
     port: env.PORT,
     trustProxy: env.TRUST_PROXY,
+    cloudflareIpRanges: env.TRUST_CF_CONNECTING_IP
+      ? (env.CLOUDFLARE_IP_RANGES ?? CLOUDFLARE_IP_RANGES)
+      : undefined,
     jwt: { secret: env.JWT_SECRET, ttlSeconds: env.JWT_TTL },
     corsOrigins: env.CORS_ORIGINS,
     logLevel: env.LOG_LEVEL,

@@ -3,6 +3,8 @@ import { SwaggerModule } from '@nestjs/swagger';
 import express from 'express';
 import helmet from 'helmet';
 import { Logger } from 'nestjs-pino';
+import { clientIpMiddleware } from './client-ip/client-ip.middleware.ts';
+import { createIpRangeMatcher } from './client-ip/create-ip-range-matcher.ts';
 import type { HttpOptions } from './http-options.type.ts';
 import { buildOpenApiDocument } from './openapi/build-openapi-document.ts';
 import { OPENAPI_DOCS_PATH } from './openapi/openapi.constants.ts';
@@ -25,7 +27,12 @@ export const configureApp = (
 ): NestExpressApplication => {
   app.useLogger(app.get(Logger));
   app.disable('x-powered-by');
-  app.set('trust proxy', options.trustProxy);
+  const isCloudflarePeer =
+    options.cloudflareIpRanges === undefined
+      ? undefined
+      : createIpRangeMatcher(options.cloudflareIpRanges);
+  app.set('trust proxy', isCloudflarePeer ?? options.trustProxy);
+  app.use(clientIpMiddleware(isCloudflarePeer));
   app.use(helmet());
   app.enableCors({
     origin: [...options.corsOrigins],

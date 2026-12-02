@@ -2,11 +2,15 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import { afterEach, describe, expect, it } from 'vitest';
 import { ProbeModule } from '../shared/application/testing/probe.module.ts';
+import { CLOUDFLARE_IP_RANGES } from '../shared/infrastructure/config/cloudflare-ip-ranges.constants.ts';
 import { createTestApp } from '../shared/infrastructure/testing/create-test-app.ts';
 
 const LOGIN_LIMIT = 5;
 const LOGIN_IP_LIMIT = 20;
 const GLOBAL_LIMIT = 100;
+
+/** Supertest connects from loopback: declaring it a Cloudflare range plays the edge server. */
+const LOOPBACK_AS_CLOUDFLARE = ['127.0.0.1/32', '::1/128'];
 
 describe('rate limiting', () => {
   let app: NestExpressApplication | undefined;
@@ -18,25 +22,32 @@ describe('rate limiting', () => {
   const attempt = (
     server: NestExpressApplication,
     email: string,
-    forwardedFor?: string,
-  ): request.Test => {
-    const test = request(server.getHttpServer())
+    headers: Record<string, string> = {},
+  ): request.Test =>
+    request(server.getHttpServer())
       .post('/auth/token')
+      .set(headers)
       .send({ email, password: 'guess' });
-    return forwardedFor === undefined ? test : test.set('x-forwarded-for', forwardedFor);
-  };
 
   const exhaust = async (
     server: NestExpressApplication,
     email: string,
-    forwardedFor?: string,
+    headers: Record<string, string> = {},
   ): Promise<number[]> => {
     const statuses: number[] = [];
     for (let index = 0; index < LOGIN_LIMIT; index += 1) {
-      statuses.push((await attempt(server, email, forwardedFor)).status);
+      statuses.push((await attempt(server, email, headers)).status);
     }
     return statuses;
   };
+
+  const forwardedFor = (ip: string): Record<string, string> => ({ 'x-forwarded-for': ip });
+
+  /** What Cloudflare sends: the visitor in both headers, the edge as the TCP peer. */
+  const viaCloudflare = (visitor: string): Record<string, string> => ({
+    'x-forwarded-for': visitor,
+    'cf-connecting-ip': visitor,
+  });
 
   it('answers 429 once a client exceeds 5 attempts per minute for one e-mail', async () => {
     app = await createTestApp();
@@ -82,18 +93,48 @@ describe('rate limiting', () => {
   it('tells clients apart by X-Forwarded-For behind a trusted proxy', async () => {
     app = await createTestApp({ config: { trustProxy: 1 } });
 
-    await exhaust(app, 'brute@oneprice.test', '203.0.113.1');
+    await exhaust(app, 'brute@oneprice.test', forwardedFor('203.0.113.1'));
 
-    await attempt(app, 'brute@oneprice.test', '203.0.113.1').expect(429);
-    await attempt(app, 'brute@oneprice.test', '203.0.113.2').expect(401);
+    await attempt(app, 'brute@oneprice.test', forwardedFor('203.0.113.1')).expect(429);
+    await attempt(app, 'brute@oneprice.test', forwardedFor('203.0.113.2')).expect(401);
   });
 
   it('ignores X-Forwarded-For when no proxy is trusted', async () => {
     app = await createTestApp();
 
-    await exhaust(app, 'brute@oneprice.test', '203.0.113.1');
+    await exhaust(app, 'brute@oneprice.test', forwardedFor('203.0.113.1'));
 
-    await attempt(app, 'brute@oneprice.test', '203.0.113.2').expect(429);
+    await attempt(app, 'brute@oneprice.test', forwardedFor('203.0.113.2')).expect(429);
+  });
+
+  it('tells visitors apart by CF-Connecting-IP when the peer is inside the Cloudflare ranges', async () => {
+    app = await createTestApp({ config: { cloudflareIpRanges: LOOPBACK_AS_CLOUDFLARE } });
+
+    await exhaust(app, 'brute@oneprice.test', viaCloudflare('198.51.100.1'));
+
+    await attempt(app, 'brute@oneprice.test', viaCloudflare('198.51.100.1')).expect(429);
+    await attempt(app, 'brute@oneprice.test', viaCloudflare('198.51.100.2')).expect(401);
+  });
+
+  it('keys a direct client outside the Cloudflare ranges on its real address, whatever it forges', async () => {
+    app = await createTestApp({ config: { cloudflareIpRanges: CLOUDFLARE_IP_RANGES } });
+
+    await exhaust(app, 'brute@oneprice.test', viaCloudflare('198.51.100.1'));
+
+    await attempt(app, 'brute@oneprice.test', viaCloudflare('198.51.100.2')).expect(429);
+    await attempt(app, 'brute@oneprice.test', forwardedFor('203.0.113.3')).expect(429);
+  });
+
+  it('ignores CF-Connecting-IP when the deployment does not trust it', async () => {
+    app = await createTestApp({ config: { trustProxy: 1 } });
+    const sameProxyHop = (visitor: string): Record<string, string> => ({
+      'x-forwarded-for': '203.0.113.9',
+      'cf-connecting-ip': visitor,
+    });
+
+    await exhaust(app, 'brute@oneprice.test', sameProxyHop('198.51.100.1'));
+
+    await attempt(app, 'brute@oneprice.test', sameProxyHop('198.51.100.2')).expect(429);
   });
 
   it('throttles anonymous bursts on private routes before the JWT guard answers 401', async () => {

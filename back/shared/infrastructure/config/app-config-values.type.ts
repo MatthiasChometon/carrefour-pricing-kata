@@ -9,6 +9,11 @@ export type AppConfigValues = {
   readonly port: number;
   /** Number of reverse proxies (the BFF) whose X-Forwarded-For is trusted for the client IP. */
   readonly trustProxy: number;
+  /**
+   * Behind Cloudflare: its IP ranges, the only peers trusted as proxies and allowed to name the
+   * visitor in CF-Connecting-IP. `undefined` when the API is not behind Cloudflare.
+   */
+  readonly cloudflareIpRanges: readonly string[] | undefined;
   readonly jwt: { readonly secret: string; readonly ttlSeconds: number };
   readonly corsOrigins: readonly string[];
   readonly logLevel: LogLevel;

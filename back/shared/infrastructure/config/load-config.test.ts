@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { InvalidConfigError } from './invalid-config.error.ts';
+import { CLOUDFLARE_IP_RANGES } from './cloudflare-ip-ranges.constants.ts';
 import { loadConfig } from './load-config.ts';
 
 const validEnvironment = {
@@ -19,6 +20,7 @@ describe('loadConfig', () => {
       },
       port: 4010,
       trustProxy: 0,
+      cloudflareIpRanges: undefined,
       jwt: { secret: validEnvironment.JWT_SECRET, ttlSeconds: 900 },
       corsOrigins: ['http://localhost:3000'],
       logLevel: 'info',
@@ -48,6 +50,32 @@ describe('loadConfig', () => {
 
     expect(values.trustProxy).toBe(1);
     expect(values.database).toMatchObject({ statementTimeoutMs: 2000, queryTimeoutMs: 3000 });
+  });
+
+  it("trusts Cloudflare's published ranges behind Cloudflare, and nothing otherwise", () => {
+    const behindCloudflare = loadConfig({ ...validEnvironment, TRUST_CF_CONNECTING_IP: 'true' });
+
+    expect(behindCloudflare.values.cloudflareIpRanges).toEqual(CLOUDFLARE_IP_RANGES);
+    expect(loadConfig(validEnvironment).values.cloudflareIpRanges).toBeUndefined();
+  });
+
+  it('lets CLOUDFLARE_IP_RANGES replace the published ranges', () => {
+    const { values } = loadConfig({
+      ...validEnvironment,
+      TRUST_CF_CONNECTING_IP: 'true',
+      CLOUDFLARE_IP_RANGES: '127.0.0.1/32, 2400:cb00::/32',
+    });
+
+    expect(values.cloudflareIpRanges).toEqual(['127.0.0.1/32', '2400:cb00::/32']);
+  });
+
+  it.each([
+    ['a hop count as well', { TRUST_PROXY: '1' }, /- TRUST_CF_CONNECTING_IP: needs TRUST_PROXY=0/],
+    ['a range that is not a CIDR', { CLOUDFLARE_IP_RANGES: '10.0.0.1' }, /- CLOUDFLARE_IP_RANGES/],
+  ])('refuses Cloudflare trust with %s', (_label, overrides, message) => {
+    expect(() =>
+      loadConfig({ ...validEnvironment, TRUST_CF_CONNECTING_IP: 'true', ...overrides }),
+    ).toThrow(message);
   });
 
   it('reads a comma separated CORS allow-list', () => {

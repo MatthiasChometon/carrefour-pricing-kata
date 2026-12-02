@@ -2,5 +2,6 @@
 export type HttpOptions = {
   readonly corsOrigins: readonly string[];
   readonly trustProxy: number;
+  readonly cloudflareIpRanges: readonly string[] | undefined;
   readonly swaggerEnabled: boolean;
 };

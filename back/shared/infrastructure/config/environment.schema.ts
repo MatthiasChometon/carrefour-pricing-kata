@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { parseCidr } from '../../application/http/client-ip/parse-cidr.ts';
 import { LOG_LEVELS } from './log-level.type.ts';
 
 const JWT_SECRET_MIN_LENGTH = 32;
@@ -11,30 +12,59 @@ const origin = z.url().refine((value) => new URL(value).origin === value, {
 
 const timeoutMs = z.coerce.number().int().min(100).max(ONE_MINUTE_IN_MS).default(5_000);
 
+const cidr = z.string().refine((value) => parseCidr(value) !== undefined, {
+  error: 'must be IP ranges in CIDR notation, such as 173.245.48.0/20,2400:cb00::/32',
+});
+
+/** A dotenv line `NAME=` sets an empty string: it means "not set", like a missing line. */
+const emptyAsUnset = (value: unknown): unknown => (value === '' ? undefined : value);
+
 const booleanFlag = z.enum(['true', 'false']).transform((value) => value === 'true');
 
-export const environmentSchema = z.object({
-  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
-  DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
-  DATABASE_STATEMENT_TIMEOUT_MS: timeoutMs,
-  DATABASE_QUERY_TIMEOUT_MS: timeoutMs,
-  PORT: z.coerce.number().int().min(1).max(65_535).default(4010),
-  TRUST_PROXY: z.coerce.number().int().min(0).max(10).default(0),
-  JWT_SECRET: z
-    .string()
-    .min(JWT_SECRET_MIN_LENGTH, `must be at least ${JWT_SECRET_MIN_LENGTH} characters long`),
-  JWT_TTL: z.coerce.number().int().min(60).max(ONE_DAY_IN_SECONDS).default(900),
-  CORS_ORIGINS: z
-    .string()
-    .default('http://localhost:3000')
-    .transform((value) =>
-      value
-        .split(',')
-        .map((entry) => entry.trim())
-        .filter((entry) => entry !== ''),
-    )
-    .pipe(z.array(origin)),
-  LOG_LEVEL: z.enum(LOG_LEVELS).default('info'),
-  /** Defaults to on outside production, off in production. */
-  SWAGGER_ENABLED: booleanFlag.optional(),
-});
+export const environmentSchema = z
+  .object({
+    NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+    DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
+    DATABASE_STATEMENT_TIMEOUT_MS: timeoutMs,
+    DATABASE_QUERY_TIMEOUT_MS: timeoutMs,
+    PORT: z.coerce.number().int().min(1).max(65_535).default(4010),
+    TRUST_PROXY: z.coerce.number().int().min(0).max(10).default(0),
+    JWT_SECRET: z
+      .string()
+      .min(JWT_SECRET_MIN_LENGTH, `must be at least ${JWT_SECRET_MIN_LENGTH} characters long`),
+    JWT_TTL: z.coerce.number().int().min(60).max(ONE_DAY_IN_SECONDS).default(900),
+    CORS_ORIGINS: z
+      .string()
+      .default('http://localhost:3000')
+      .transform((value) =>
+        value
+          .split(',')
+          .map((entry) => entry.trim())
+          .filter((entry) => entry !== ''),
+      )
+      .pipe(z.array(origin)),
+    LOG_LEVEL: z.enum(LOG_LEVELS).default('info'),
+    /** Defaults to on outside production, off in production. */
+    SWAGGER_ENABLED: booleanFlag.optional(),
+    /** Behind Cloudflare: trust its ranges as proxies and read the visitor from CF-Connecting-IP. */
+    TRUST_CF_CONNECTING_IP: booleanFlag.default(false),
+    /** Comma separated CIDRs replacing Cloudflare's published ranges (the committed list). */
+    CLOUDFLARE_IP_RANGES: z.preprocess(
+      emptyAsUnset,
+      z
+        .string()
+        .transform((value) =>
+          value
+            .split(',')
+            .map((entry) => entry.trim())
+            .filter((entry) => entry !== ''),
+        )
+        .pipe(z.array(cidr).min(1))
+        .optional(),
+    ),
+  })
+  .refine((env) => !env.TRUST_CF_CONNECTING_IP || env.TRUST_PROXY === 0, {
+    path: ['TRUST_CF_CONNECTING_IP'],
+    error:
+      'needs TRUST_PROXY=0: behind Cloudflare the trusted proxies are its IP ranges, not a hop count',
+  });
