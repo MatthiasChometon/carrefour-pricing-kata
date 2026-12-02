@@ -1,8 +1,8 @@
 import { getFormatter, getTranslations } from 'next-intl/server';
 import { redirect } from 'next/navigation';
-import { getSession } from '@/auth/session';
+import { getSession } from '@/auth/session/session';
 import { RoleBadge } from '@/shell/role-badge';
-import { SectionLinks } from '@/shell/section-links';
+import { SectionLinks } from '@/shell/navigation/section-links';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card';
 
 /** Who is signed in, read from the session cookies on the server. */

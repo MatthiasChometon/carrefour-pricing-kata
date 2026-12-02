@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
-import { getSession } from '@/auth/session';
+import { getSession } from '@/auth/session/session';
 import { loadProducts } from '@/catalog/catalog-data';
 import { canWriteRules } from '@/pricing-rule/can-write-rules';
 import { loadRuleOrNotFound } from '@/pricing-rule/detail/load-rule-or-not-found';
@@ -9,8 +9,8 @@ import { RuleLoadError } from '@/pricing-rule/detail/rule-load-error';
 import { loadRuleFormCatalog } from '@/pricing-rule/form/load-rule-form-catalog';
 import { RuleForm } from '@/pricing-rule/form/rule-form';
 import { RuleFormLayout } from '@/pricing-rule/form/rule-form-layout';
-import { ruleToFormValues } from '@/pricing-rule/form/rule-form-values';
-import { saveRule } from '@/pricing-rule/form/save-rule.action';
+import { ruleToFormValues } from '@/pricing-rule/form/values/rule-form-values';
+import { saveRule } from '@/pricing-rule/form/saving/save-rule.action';
 import { EmptyState } from '@/shared/ui/empty-state';
 import { ErrorState } from '@/shared/ui/error-state';
 

@@ -1,16 +1,16 @@
 import createMiddleware from 'next-intl/middleware';
 import { NextResponse, type NextRequest } from 'next/server';
 import { decideAccess } from '@/auth/access-decision';
-import { verifySessionClaims } from '@/auth/session-claims';
-import { SESSION_COOKIE, SESSION_EMAIL_COOKIE } from '@/auth/session-cookies.constants';
+import { verifySessionClaims } from '@/auth/session/session-claims';
+import { SESSION_COOKIE, SESSION_EMAIL_COOKIE } from '@/auth/session/session-cookies.constants';
 import { PATH_LOCALE_HEADER, pathLocale } from '@/i18n/path-locale';
 import { routing } from '@/i18n/routing';
-import { publicEnv } from '@/shared/env/public-env';
-import { serverEnv } from '@/shared/env/server-env';
-import { buildCsp } from '@/security/content-security-policy';
-import { createNonce } from '@/security/create-nonce';
+import { publicEnv } from '@/shared/env/public-env/public-env';
+import { serverEnv } from '@/shared/env/server-env/server-env';
+import { buildCsp } from '@/security/csp/content-security-policy';
+import { createNonce } from '@/security/csp/create-nonce';
 import { normalizeForwardedFor } from '@/security/forwarded-for';
-import { sentryIngestOrigin } from '@/security/sentry-ingest-origin';
+import { sentryIngestOrigin } from '@/security/csp/sentry-ingest-origin';
 
 const handleI18nRouting = createMiddleware(routing);
 

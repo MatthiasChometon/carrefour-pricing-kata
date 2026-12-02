@@ -3,7 +3,7 @@ import { getRequestConfig } from 'next-intl/server';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import * as rootParams from 'next/root-params';
-import { messages } from './messages';
+import { messages } from './messages/messages';
 import { PATH_LOCALE_HEADER } from './path-locale';
 import { routing } from './routing';
 

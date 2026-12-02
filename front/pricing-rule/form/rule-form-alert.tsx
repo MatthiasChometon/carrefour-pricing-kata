@@ -4,7 +4,7 @@ import { useTranslations } from 'next-intl';
 import { useTransition } from 'react';
 import { useRouter } from '@/i18n/navigation';
 import { Button } from '@/shared/ui/button';
-import type { RuleFormError } from './rule-problem';
+import type { RuleFormError } from './saving/rule-problem';
 
 /**
  * Why the whole save was refused, over the form. A conflict offers to reload the rule: the page

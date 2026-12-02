@@ -1,7 +1,7 @@
 import { EnvError } from './env-error';
 import { BUILD_PHASE } from './production-runtime';
-import { parsePublicEnv } from './public-env.schema';
-import { parseServerEnv } from './server-env.schema';
+import { parsePublicEnv } from './public-env/public-env.schema';
+import { parseServerEnv } from './server-env/server-env.schema';
 
 /** What the server does with its environment when it starts. */
 export type StartupCheck =
