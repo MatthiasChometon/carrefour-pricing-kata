@@ -3,7 +3,12 @@ import { readStackSettings } from '../stack/stack-settings.ts';
 import { expectNoAxeViolations } from './axe.ts';
 import { isolateNetwork } from './isolate-network.ts';
 import { appShell, type AppShell } from './pages/app-shell.ts';
+import { reportsPage, type ReportsPage } from './pages/reports-page.ts';
+import { ruleDetailPage, type RuleDetailPage } from './pages/rule-detail-page.ts';
+import { ruleFormPage, type RuleFormPage } from './pages/rule-form-page.ts';
+import { rulesListPage, type RulesListPage } from './pages/rules-list-page.ts';
 import { signInPage, type SignInPage } from './pages/sign-in-page.ts';
+import { simulatorPage, type SimulatorPage } from './pages/simulator-page.ts';
 import { stubTurnstile } from './turnstile-stub.ts';
 
 type Options = {
@@ -14,6 +19,11 @@ type Options = {
 type Fixtures = {
   signInPage: SignInPage;
   appShell: AppShell;
+  rulesList: RulesListPage;
+  ruleDetail: RuleDetailPage;
+  ruleForm: RuleFormPage;
+  simulator: SimulatorPage;
+  reports: ReportsPage;
   endPageAxeScan: undefined;
 };
 
@@ -35,6 +45,21 @@ export const test = base.extend<Fixtures & Options>({
   },
   appShell: async ({ page }, use) => {
     await use(appShell(page));
+  },
+  rulesList: async ({ page }, use) => {
+    await use(rulesListPage(page));
+  },
+  ruleDetail: async ({ page }, use) => {
+    await use(ruleDetailPage(page));
+  },
+  ruleForm: async ({ page }, use) => {
+    await use(ruleFormPage(page));
+  },
+  simulator: async ({ page }, use) => {
+    await use(simulatorPage(page));
+  },
+  reports: async ({ page }, use) => {
+    await use(reportsPage(page));
   },
   endPageAxeScan: [
     async ({ page, scanEndPageWithAxe }, use, testInfo) => {
