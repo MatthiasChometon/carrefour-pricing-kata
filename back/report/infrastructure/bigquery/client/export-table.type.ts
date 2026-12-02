@@ -1,4 +1,4 @@
-import type { JobLoadMetadata, TableMetadata } from '@google-cloud/bigquery';
+import type { JobLoadMetadata } from '@google-cloud/bigquery';
 
 /**
  * The few calls of the BigQuery client the exporter makes. The client's Dataset and Table
@@ -8,9 +8,4 @@ export type ExportTable = {
   exists(): Promise<[boolean, ...unknown[]]>;
   load(source: string, metadata: JobLoadMetadata): Promise<unknown>;
   delete(): Promise<unknown>;
-};
-
-export type ExportDataset = {
-  table(id: string): ExportTable;
-  createTable(id: string, options: TableMetadata): Promise<unknown>;
 };
