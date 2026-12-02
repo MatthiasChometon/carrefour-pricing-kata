@@ -46,7 +46,7 @@ const inForceAt = (instant: string): string => `(
       or exists (
         select 1 from pricing_rule_time_window w
         where w.pricing_rule_id = r.id
-          and w.iso_weekday = extract(isodow from ${instant}::timestamptz at time zone ${PARIS})
+          and w.iso_weekday = extract(isodow from ${instant}::timestamptz at time zone ${PARIS})::smallint
           and w.starts_at <= (${instant}::timestamptz at time zone ${PARIS})::time
           and w.ends_at > (${instant}::timestamptz at time zone ${PARIS})::time
       )
