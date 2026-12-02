@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-02
+- See also: [0013](0013-quote-rounding-and-stacking.md) fixes how a quote rounds a percentage (half up, in basis points, with `BigInt`).
 
 ## Context
 
