@@ -333,12 +333,12 @@ flowchart TD
     compute --> keep["Keep the contenders:<br/>discount > 0"]
     keep --> any{"Any contender?"}
     any -- no --> base["Total = base price × qty,<br/>no rule applied"]
-    any -- yes --> rank["Rank: 1. highest priority<br/>2. biggest discount<br/>3. lowest id"]
-    rank --> leader{"Leader stackable?"}
-    leader -- no --> alone["The leader applies alone"]
-    leader -- yes --> chain["Leader, then every other stackable contender<br/>in rank order, each on the amount left<br/>(non-stackable ones ignored, a rule taking 0 is not listed)"]
-    alone --> result(["Line: base, discount, total ≥ 0,<br/>applied rules in order"])
-    chain --> result
+    any -- yes --> rank["Rank contenders: 1. highest priority<br/>2. biggest discount<br/>3. lowest id"]
+    rank --> alone["Outcome per non-stackable contender:<br/>that rule alone"]
+    rank --> chain["One outcome for the stackable contenders:<br/>chained in rank order, each on the amount left<br/>(a rule taking 0 is not listed)"]
+    alone --> choose["Choose the outcome:<br/>1. leader with the highest priority (the override)<br/>2. largest total discount<br/>3. lowest leader id"]
+    chain --> choose
+    choose --> result(["Line: base, discount, total ≥ 0,<br/>applied rules in order"])
     base --> result
 
     classDef io fill:#1168bd,stroke:#0b4884,color:#fff
@@ -347,8 +347,8 @@ flowchart TD
     classDef decision fill:#ffffff,stroke:#1d4ed8,color:#0f172a
     class start,result io
     class sql sql
-    class compute,keep,rank,alone,chain,base dom
-    class any,leader decision
+    class compute,keep,rank,alone,chain,choose,base dom
+    class any decision
 ```
 
 _Grey runs in PostgreSQL, yellow runs in the domain (pure TypeScript, unit-tested)._

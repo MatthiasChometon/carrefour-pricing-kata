@@ -3,30 +3,32 @@ import type { CandidateRule } from './candidate-rule.type.ts';
 import { discountAmount } from './discount-amount.ts';
 import type { LinePricing } from './line-pricing.type.ts';
 
-type RankedCandidate = { rule: CandidateRule; discountCents: number };
+type Contender = { rule: CandidateRule; discountCents: number };
+
+/** One way to price the line: a non-stackable rule alone, or the chain of the stackable ones. */
+type Outcome = { leader: CandidateRule; appliedRules: AppliedRule[]; discountCents: number };
 
 /**
  * Conflict resolution for one line (ADR 0013). Candidates that take nothing off this line (a buy
- * 2 get 1 on 2 units) are not contenders. The others are ranked by priority, then by what they
- * take off the whole line, then by id. A non-stackable leader applies alone. A stackable leader
- * applies with every other stackable candidate, in rank order, each on the amount the previous
- * ones left; the non-stackable candidates are then ignored. The line never goes below zero.
+ * 2 get 1 on 2 units) are not contenders. The outcomes compared are each non-stackable contender
+ * alone, and the chain of every stackable contender in rank order, each on the amount the
+ * previous ones left. The outcome whose leader has the highest priority wins (the manager's
+ * explicit override, even when it gives less), then the one that takes the most off the line,
+ * then the one whose leader has the lowest id. The line never goes below zero.
  */
 export const resolveAppliedRules = (
   line: LinePricing,
   candidates: readonly CandidateRule[],
 ): AppliedRule[] => {
-  const [leader, ...others] = rank(line, candidates);
-  if (leader === undefined) {
+  const [best] = outcomes(line, rank(line, candidates)).sort(byPreference);
+  if (best === undefined) {
     return [];
   }
-  if (!leader.rule.stackable) {
-    return [toAppliedRule(leader.rule, leader.discountCents)];
-  }
-  return stack(line, [leader.rule, ...others.map(({ rule }) => rule).filter(isStackable)]);
+  return best.appliedRules;
 };
 
-const rank = (line: LinePricing, candidates: readonly CandidateRule[]): RankedCandidate[] => {
+/** Contenders by priority, then by what they take off the whole line, then by id. */
+const rank = (line: LinePricing, candidates: readonly CandidateRule[]): Contender[] => {
   const baseTotalCents = line.unitPriceCents * line.quantity;
   return candidates
     .map((rule) => ({ rule, discountCents: discountAmount(rule.discount, line, baseTotalCents) }))
@@ -39,21 +41,45 @@ const rank = (line: LinePricing, candidates: readonly CandidateRule[]): RankedCa
     );
 };
 
+const outcomes = (line: LinePricing, contenders: readonly Contender[]): Outcome[] => {
+  const alone = contenders
+    .filter(({ rule }) => !rule.stackable)
+    .map(({ rule, discountCents }) => ({
+      leader: rule,
+      appliedRules: [toAppliedRule(rule, discountCents)],
+      discountCents,
+    }));
+  const stackable = contenders.filter(({ rule }) => rule.stackable).map(({ rule }) => rule);
+  const [leader] = stackable;
+  if (leader === undefined) {
+    return alone;
+  }
+  return [...alone, chain(line, leader, stackable)];
+};
+
 /** Each rule on what is left; one that finds nothing left to take off is not applied. */
-const stack = (line: LinePricing, rules: readonly CandidateRule[]): AppliedRule[] => {
+const chain = (
+  line: LinePricing,
+  leader: CandidateRule,
+  rules: readonly CandidateRule[],
+): Outcome => {
   let amountLeftCents = line.unitPriceCents * line.quantity;
-  const applied: AppliedRule[] = [];
+  const appliedRules: AppliedRule[] = [];
   for (const rule of rules) {
     const discountCents = discountAmount(rule.discount, line, amountLeftCents);
     if (discountCents > 0) {
-      applied.push(toAppliedRule(rule, discountCents));
+      appliedRules.push(toAppliedRule(rule, discountCents));
       amountLeftCents -= discountCents;
     }
   }
-  return applied;
+  const discountCents = line.unitPriceCents * line.quantity - amountLeftCents;
+  return { leader, appliedRules, discountCents };
 };
 
-const isStackable = (rule: CandidateRule): boolean => rule.stackable;
+const byPreference = (left: Outcome, right: Outcome): number =>
+  right.leader.priority - left.leader.priority ||
+  right.discountCents - left.discountCents ||
+  left.leader.id - right.leader.id;
 
 const toAppliedRule = (rule: CandidateRule, discountCents: number): AppliedRule => ({
   id: rule.id,

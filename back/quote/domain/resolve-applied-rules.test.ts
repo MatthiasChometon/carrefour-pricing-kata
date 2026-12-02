@@ -38,12 +38,12 @@ const cases: Case[] = [
     applied: [{ id: 3, discountCents: 100 }],
   },
   {
-    case: 'a non-stackable leader applies alone, stackable rules included',
+    case: 'a non-stackable rule of higher priority applies alone, over the stackable chain',
     candidates: [rule(1, 300, false, percentage(2000)), rule(2, 200, true, percentage(1000))],
     applied: [{ id: 1, discountCents: 200 }],
   },
   {
-    case: 'a stackable leader chains the stackable rules, each on what is left',
+    case: 'the stackable chain applies each rule on what is left',
     candidates: [rule(1, 200, true, percentage(1000)), rule(2, 100, true, percentage(1000))],
     applied: [
       { id: 1, discountCents: 100 },
@@ -51,7 +51,7 @@ const cases: Case[] = [
     ],
   },
   {
-    case: 'a stackable leader ignores the non-stackable rules, even ranked before others',
+    case: 'a chain led at a higher priority beats a bigger non-stackable rule, which is left out',
     candidates: [
       rule(1, 300, true, percentage(1000)),
       rule(2, 200, false, percentage(5000)),
@@ -92,6 +92,50 @@ const cases: Case[] = [
     case: 'buy X get Y competes with the units it gives (buy 1 get 1: 5.00 €)',
     candidates: [rule(1, 100, false, buyXGetY(1, 1)), rule(2, 100, false, percentage(4000))],
     applied: [{ id: 1, discountCents: 500 }],
+  },
+  {
+    case: 'equal leader priority: a 10 % + 10 % chain (1.90 €) beats a 15 % non-stackable rule',
+    candidates: [
+      rule(1, 100, true, percentage(1000)),
+      rule(2, 50, true, percentage(1000)),
+      rule(3, 100, false, percentage(1500)),
+    ],
+    applied: [
+      { id: 1, discountCents: 100 },
+      { id: 2, discountCents: 90 },
+    ],
+  },
+  {
+    case: 'equal leader priority: a 25 % non-stackable rule beats a 10 % + 10 % chain',
+    candidates: [
+      rule(1, 100, true, percentage(1000)),
+      rule(2, 50, true, percentage(1000)),
+      rule(3, 100, false, percentage(2500)),
+    ],
+    applied: [{ id: 3, discountCents: 250 }],
+  },
+  {
+    case: 'equal leader priority and total: the lowest leader id wins',
+    candidates: [
+      rule(1, 100, false, percentage(1900)),
+      rule(2, 100, true, percentage(1000)),
+      rule(3, 50, true, percentage(1000)),
+    ],
+    applied: [{ id: 1, discountCents: 190 }],
+  },
+  {
+    case: 'priority is the override: a 1-cent stackable rule at 300 beats 50 % at 299',
+    candidates: [rule(1, 300, true, percentage(10)), rule(2, 299, false, percentage(5000))],
+    applied: [{ id: 1, discountCents: 1 }],
+  },
+  {
+    case: 'among non-stackable rules of the same priority, the biggest one wins',
+    candidates: [
+      rule(1, 100, false, percentage(1000)),
+      rule(2, 100, false, percentage(3000)),
+      rule(3, 100, false, percentage(2000)),
+    ],
+    applied: [{ id: 2, discountCents: 300 }],
   },
 ];
 
