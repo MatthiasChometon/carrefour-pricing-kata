@@ -513,13 +513,16 @@ describe('/pricing-rules', () => {
       expect(problemOf(response).errors?.map((error) => error.field)).toContain(field);
     });
 
-    it.each(['abc', '0', '-3', '1.5'])('rejects the path id %s', async (id) => {
-      const response = await request(server())
-        .get(`/pricing-rules/${id}`)
-        .set('Authorization', as('pricing_manager'));
+    it.each(['abc', '0', '-3', '1.5', '1e3', '0x10', '007'])(
+      'rejects the path id %s',
+      async (id) => {
+        const response = await request(server())
+          .get(`/pricing-rules/${id}`)
+          .set('Authorization', as('pricing_manager'));
 
-      expect(response.status).toBe(400);
-    });
+        expect(response.status).toBe(400);
+      },
+    );
   });
 
   describe('business rules (422)', () => {

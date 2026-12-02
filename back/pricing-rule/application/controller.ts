@@ -5,7 +5,6 @@ import {
   Get,
   HttpCode,
   HttpStatus,
-  Param,
   Patch,
   Post,
   Query,
@@ -22,9 +21,10 @@ import {
 import type { Response } from 'express';
 import { Actor } from '../../auth/application/actor.decorator.ts';
 import { Roles } from '../../shared/application/auth/roles.decorator.ts';
+import { ApiIdParam } from '../../shared/application/http/openapi/api-id-param.decorator.ts';
 import { ApiProblemResponses } from '../../shared/application/http/openapi/api-problem-responses.decorator.ts';
 import { DiscriminatedBodyPipe } from '../../shared/application/http/validation/discriminated-body.pipe.ts';
-import { ParseIdPipe } from '../../shared/application/http/validation/parse-id.pipe.ts';
+import { IdParam } from '../../shared/application/http/validation/id-param.decorator.ts';
 import { ChangePricingRuleStatus } from '../domain/change-pricing-rule-status.use-case.ts';
 import { CreatePricingRule } from '../domain/create-pricing-rule.use-case.ts';
 import { DeletePricingRule } from '../domain/delete-pricing-rule.use-case.ts';
@@ -105,14 +105,16 @@ export class PricingRuleController {
   }
 
   @Get(':id')
+  @ApiIdParam()
   @Roles('pricing_manager', 'data_analyst')
   @ApiOkResponse({ schema: PRICING_RULE_SCHEMA })
   @ApiProblemResponses({ 400: 'Invalid id.', 404: 'No such rule.', 429: 'Too many requests.' })
-  async get(@Param('id', ParseIdPipe) id: number): Promise<PricingRuleResponse> {
+  async get(@IdParam() id: number): Promise<PricingRuleResponse> {
     return toPricingRuleResponse(await this.getRule.execute(id));
   }
 
   @Patch(':id')
+  @ApiIdParam()
   @Roles('pricing_manager')
   @ApiBody({ schema: UPDATE_PRICING_RULE_SCHEMA })
   @ApiOkResponse({ description: 'The rule at its next version.', schema: PRICING_RULE_SCHEMA })
@@ -124,7 +126,7 @@ export class PricingRuleController {
     429: 'Too many requests.',
   })
   async update(
-    @Param('id', ParseIdPipe) id: number,
+    @IdParam() id: number,
     @Body(new DiscriminatedBodyPipe('kind', UPDATE_PRICING_RULE_VARIANTS, UpdatePricingRuleBaseDto))
     body: UpdatePricingRuleDto,
     @Actor() actor: string,
@@ -133,6 +135,7 @@ export class PricingRuleController {
   }
 
   @Post(':id/activate')
+  @ApiIdParam()
   @Roles('pricing_manager')
   @HttpCode(HttpStatus.OK)
   @ApiOkResponse({ description: 'The rule, now active.', schema: PRICING_RULE_SCHEMA })
@@ -142,14 +145,12 @@ export class PricingRuleController {
     409: 'Only a draft can be activated.',
     429: 'Too many requests.',
   })
-  async activate(
-    @Param('id', ParseIdPipe) id: number,
-    @Actor() actor: string,
-  ): Promise<PricingRuleResponse> {
+  async activate(@IdParam() id: number, @Actor() actor: string): Promise<PricingRuleResponse> {
     return toPricingRuleResponse(await this.changeStatus.execute(id, 'active', actor));
   }
 
   @Post(':id/archive')
+  @ApiIdParam()
   @Roles('pricing_manager')
   @HttpCode(HttpStatus.OK)
   @ApiOkResponse({ description: 'The rule, now archived.', schema: PRICING_RULE_SCHEMA })
@@ -159,14 +160,12 @@ export class PricingRuleController {
     409: 'The rule is already archived.',
     429: 'Too many requests.',
   })
-  async archive(
-    @Param('id', ParseIdPipe) id: number,
-    @Actor() actor: string,
-  ): Promise<PricingRuleResponse> {
+  async archive(@IdParam() id: number, @Actor() actor: string): Promise<PricingRuleResponse> {
     return toPricingRuleResponse(await this.changeStatus.execute(id, 'archived', actor));
   }
 
   @Delete(':id')
+  @ApiIdParam()
   @Roles('pricing_manager')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiNoContentResponse({ description: 'The unused draft is gone.' })
@@ -176,7 +175,7 @@ export class PricingRuleController {
     409: 'Only a draft no sale used can be deleted: archive it instead (ADR 0012).',
     429: 'Too many requests.',
   })
-  async delete(@Param('id', ParseIdPipe) id: number, @Actor() actor: string): Promise<void> {
+  async delete(@IdParam() id: number, @Actor() actor: string): Promise<void> {
     await this.deleteRule.execute(id, actor);
   }
 }
