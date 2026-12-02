@@ -1,8 +1,10 @@
-import type { CandidateRule } from '../domain/candidates/candidate-rule.type.ts';
-import type { CandidateSearch } from '../domain/candidates/candidate-search.type.ts';
-import type { QuotableProduct } from '../domain/candidates/quotable-product.type.ts';
+import { wholeNumber } from '../../../shared/infrastructure/database/rows/parse-column.ts';
+import { requiredColumn } from '../../../shared/infrastructure/database/rows/required-column.ts';
+import type { CandidateRule } from '../../domain/candidates/candidate-rule.type.ts';
+import type { CandidateSearch } from '../../domain/candidates/candidate-search.type.ts';
+import type { QuotableProduct } from '../../domain/candidates/quotable-product.type.ts';
+import { Money } from '../../domain/money/money.ts';
 import type { CandidateRow } from './candidate-row.type.ts';
-import { requiredColumn } from './required-column.ts';
 import { toQuoteDiscount } from './to-quote-discount.ts';
 
 /**
@@ -37,9 +39,9 @@ const productFor = (
     return known;
   }
   const product: QuotableProduct = {
-    id: Number(productId),
+    id: wholeNumber(productId, 'product_id'),
     label: requiredColumn(row.label, 'label'),
-    unitPriceCents: requiredColumn(row.base_price_cents, 'base_price_cents'),
+    unitPrice: Money.ofCents(requiredColumn(row.base_price_cents, 'base_price_cents')),
     candidates: [],
   };
   products.set(productId, product);
@@ -47,7 +49,7 @@ const productFor = (
 };
 
 const toCandidateRule = (ruleId: string, row: CandidateRow): CandidateRule => ({
-  id: Number(ruleId),
+  id: wholeNumber(ruleId, 'rule_id'),
   name: requiredColumn(row.rule_name, 'rule_name'),
   priority: requiredColumn(row.priority, 'priority'),
   stackable: requiredColumn(row.stackable, 'stackable'),

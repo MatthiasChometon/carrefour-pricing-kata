@@ -1,9 +1,8 @@
-import type { QuoteDiscountKind } from '../domain/line-pricing/quote-discount.type.ts';
-
 /**
- * One row of the candidate query: a product with one of its candidate rules, or with none (rule
- * columns null). node-postgres returns bigint as strings. A row with no product at all only
- * carries `segment_known` (every requested product is unknown).
+ * One raw row of the candidate query, as node-postgres returns it: a product with one of its
+ * candidate rules, or with none (rule columns null). bigint columns come back as strings, and
+ * `kind` is plain text until the mapper checks it. A row with no product at all only carries
+ * `segment_known` (every requested product is unknown).
  */
 export type CandidateRow = {
   segment_known: boolean;
@@ -12,7 +11,7 @@ export type CandidateRow = {
   base_price_cents: number | null;
   rule_id: string | null;
   rule_name: string | null;
-  kind: QuoteDiscountKind | null;
+  kind: string | null;
   basis_points: number | null;
   amount_off_cents: number | null;
   buy_quantity: number | null;

@@ -6,11 +6,15 @@ import {
   percentage,
 } from '../../testing/candidate.builder.ts';
 import type { CandidateRule } from '../candidates/candidate-rule.type.ts';
-import type { QuoteDiscount } from './quote-discount.type.ts';
-import { resolveAppliedRules } from './resolve-applied-rules.ts';
+import { BasketLine } from '../discount/basket-line.ts';
+import type { QuoteDiscount } from '../discount/quote-discount.ts';
+import { Money } from '../money/money.ts';
+import { RuleConflictResolver } from './rule-conflict-resolver.ts';
 
 /** Four units at 2.50 €: a 10.00 € line. */
-const LINE = { unitPriceCents: 250, quantity: 4 };
+const LINE = new BasketLine(Money.ofCents(250), 4);
+
+const resolver = new RuleConflictResolver();
 
 const rule = (
   id: number,
@@ -144,20 +148,22 @@ const cases: Case[] = [
   },
 ];
 
-describe('resolveAppliedRules', () => {
+describe('RuleConflictResolver', () => {
   it.each(cases)('$case', ({ candidates, applied }) => {
-    const resolved = resolveAppliedRules(LINE, candidates);
+    const resolved = resolver.resolve(LINE, candidates);
 
-    expect(resolved.map(({ id, discountCents }) => ({ id, discountCents }))).toEqual(applied);
+    expect(resolved.map(({ id, discount }) => ({ id, discountCents: discount.cents }))).toEqual(
+      applied,
+    );
   });
 
   it('reports each applied rule with its name and kind', () => {
     const candidate = buildCandidate({ id: 4, name: 'Coffee -0.30 €', discount: fixedAmount(30) });
 
-    const resolved = resolveAppliedRules(LINE, [candidate]);
+    const resolved = resolver.resolve(LINE, [candidate]);
 
     expect(resolved).toEqual([
-      { id: 4, name: 'Coffee -0.30 €', kind: 'fixed_amount', discountCents: 120 },
+      { id: 4, name: 'Coffee -0.30 €', kind: 'fixed_amount', discount: Money.ofCents(120) },
     ]);
   });
 });

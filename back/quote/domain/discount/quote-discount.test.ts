@@ -1,14 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import { buyXGetY, fixedAmount, percentage } from '../../testing/candidate.builder.ts';
-import { discountAmount } from './discount-amount.ts';
-import type { LinePricing } from './line-pricing.type.ts';
+import { Money } from '../money/money.ts';
+import { BasketLine } from './basket-line.ts';
+import type { QuoteDiscount } from './quote-discount.ts';
 
-const line = (unitPriceCents: number, quantity: number): LinePricing => ({
-  unitPriceCents,
-  quantity,
-});
+const line = (unitPriceCents: number, quantity: number): BasketLine =>
+  new BasketLine(Money.ofCents(unitPriceCents), quantity);
 
-describe('discountAmount', () => {
+/** What `discount` takes off `basketLine` with `amountLeftCents` still to pay, in cents. */
+const discountAmount = (
+  discount: QuoteDiscount,
+  basketLine: BasketLine,
+  amountLeftCents: number,
+): number => discount.takenFrom(basketLine, Money.ofCents(amountLeftCents)).cents;
+
+describe('QuoteDiscount.takenFrom', () => {
   describe('percentage, on the amount left, rounded half up to the cent', () => {
     it.each([
       { case: '10 % of 2.50 €', basisPoints: 1000, amount: 250, expected: 25 },

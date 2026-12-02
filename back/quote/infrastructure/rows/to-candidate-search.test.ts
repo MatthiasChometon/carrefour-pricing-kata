@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { buyXGetY, fixedAmount, percentage } from '../../testing/candidate.builder.ts';
 import type { CandidateRow } from './candidate-row.type.ts';
 import { toCandidateSearch } from './to-candidate-search.ts';
 
@@ -42,16 +43,16 @@ describe('toCandidateSearch', () => {
 
     expect(search.products).toHaveLength(1);
     expect(search.products[0]?.candidates.map(({ discount }) => discount)).toEqual([
-      { kind: 'percentage', basisPoints: 1000 },
-      { kind: 'fixed_amount', amountOffCents: 20 },
-      { kind: 'buy_x_get_y', buyQuantity: 2, getQuantity: 1 },
+      percentage(1000),
+      fixedAmount(20),
+      buyXGetY(2, 1),
     ]);
   });
 
   it('throws on a kind it does not know instead of guessing one', () => {
-    const row = { ...ruleRow(), kind: 'free_gift' } as unknown as CandidateRow;
+    const row = ruleRow({ kind: 'free_gift' });
 
-    expect(() => toCandidateSearch([row])).toThrow('Unknown pricing rule kind "free_gift"');
+    expect(() => toCandidateSearch([row])).toThrow('The column kind holds an unknown value');
   });
 
   it.each([

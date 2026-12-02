@@ -1,11 +1,7 @@
-import type { QuoteLine } from './quote-line.type.ts';
+import type { PricedBasket } from './pricing/priced-basket.type.ts';
 
-/** A priced basket: the lines in the order they were asked, and their sums. */
-export type Quote = {
-  lines: QuoteLine[];
-  baseTotalCents: number;
-  discountCents: number;
-  totalCents: number;
+/** A priced basket: the lines in the order they were asked, their sums, segment and instant. */
+export type Quote = PricedBasket & {
   segmentCode: string;
   at: Date;
 };
