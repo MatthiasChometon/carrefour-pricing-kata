@@ -182,8 +182,20 @@ Execution Time: 2.815 ms
 
 Without any change, the planner switches to the **partial indexes of migration `0003`** (`where status = 'active'`), one `BitmapOr` per line, and the query stays under 3 ms. The rows removed are rules of the category that are not in force at that instant: they cost heap reads, not index work.
 
+### Planning costs more than execution
+
+On the seeded database the planner takes **~2.6 to 3.4 ms** to plan the statement and **~0.8 to 0.9 ms** to run it: planning dominates. A named prepared statement (`pg` with a `name` field) would let Postgres keep a plan per connection and skip most of that work.
+
+It is **not used yet**, on purpose:
+
+- The whole query stays around 4 ms, far under the 100 ms budget of the e2e test; the saving is real but not needed.
+- After five runs Postgres may switch a prepared statement to a **generic plan**, built without the values of the product ids, the segment and the instant. On this query the best plan changes with the data (scans on the seed, a `BitmapOr` per line at 50,000 rules); a generic plan could pick the wrong one, and checking that needs the k6 load tests of L10.
+- A named statement is cached per pooled connection, which adds one more thing to watch when the pool or the query changes.
+
+If the k6 runs show planning as the bottleneck, the change is one `name` on the query, measured against `plan_cache_mode`.
+
 ### Decision: no new index migration
 
 There is **no migration `0008`**. The existing partial indexes on `product_id` and `category_id` already serve the `OR` of the target, and only active rules can be candidates. An index on the validity period (`valid_from`, `valid_until`) would only pay off with thousands of active rules on the same category at different periods; it would cost a write on every rule change for no gain at the real volume.
 
-The HTTP budget is checked end to end: the median of 10 `POST /quotes` of 20 lines must stay under 100 ms (`quote.e2e.test.ts › time budget`).
+The HTTP budget is checked end to end: after two warm-up calls, the median of 10 `POST /quotes` of 20 lines must stay under 100 ms (`quote.e2e.test.ts › time budget`).
