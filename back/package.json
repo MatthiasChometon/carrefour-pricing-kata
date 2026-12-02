@@ -20,6 +20,7 @@
     "db:migrate": "node db/migrate.ts",
     "db:seed": "node db/seed.ts",
     "db:reset": "node db/reset.ts",
+    "db:hash-password": "node db/hash-password.ts",
     "test:watch": "vitest"
   },
   "dependencies": {
