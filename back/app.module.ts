@@ -11,6 +11,7 @@ import { pinoHttpOptions } from './shared/application/http/logging/pino-http-opt
 import { AppThrottlerGuard } from './shared/application/http/security/app-throttler.guard.ts';
 import { DEFAULT_RATE_LIMIT } from './shared/application/http/security/http-security.constants.ts';
 import { AppConfig } from './shared/infrastructure/config/app-config.ts';
+import { ClockModule } from './shared/infrastructure/clock/clock.module.ts';
 import { ConfigModule } from './shared/infrastructure/config/config.module.ts';
 import { DatabaseModule } from './shared/infrastructure/database/database.module.ts';
 
@@ -34,6 +35,7 @@ export class AppModule {
         }),
         ThrottlerModule.forRoot({ throttlers: [DEFAULT_RATE_LIMIT, ...LOGIN_THROTTLERS] }),
         DatabaseModule,
+        ClockModule,
         HealthModule,
         AuthModule,
         PricingRuleModule,
