@@ -1,0 +1,67 @@
+{
+  "Metadata": {
+    "title": "OnePrice",
+    "description": "Pricing rules back-office of the Good Price team"
+  },
+  "Shell": {
+    "appName": "OnePrice",
+    "skipToContent": "Skip to main content",
+    "mainNavigation": "Main navigation",
+    "nav": {
+      "rules": "Rules",
+      "simulator": "Simulator",
+      "reports": "Reports",
+      "comingSoon": "coming soon"
+    },
+    "theme": {
+      "toggle": "Change the colour theme",
+      "light": "Light",
+      "dark": "Dark",
+      "system": "System"
+    },
+    "locale": {
+      "label": "Language",
+      "en": "English",
+      "fr": "Français"
+    },
+    "role": {
+      "pricing_manager": "Pricing manager",
+      "data_analyst": "Data analyst"
+    },
+    "signOut": "Sign out"
+  },
+  "Home": {
+    "title": "Welcome to OnePrice",
+    "signedInAs": "Signed in as {email}",
+    "role": "Role: {role}",
+    "sessionEnds": "Your session ends at {time}.",
+    "nextSteps": "Rules, the basket simulator and the reports arrive in the next lots."
+  },
+  "SignIn": {
+    "title": "Sign in",
+    "description": "Use your OnePrice account.",
+    "email": "E-mail",
+    "password": "Password",
+    "captcha": "Security check",
+    "submit": "Sign in",
+    "submitting": "Signing in…",
+    "sessionExpired": "Your session has ended. Please sign in again.",
+    "errors": {
+      "invalidCredentials": "Invalid e-mail or password.",
+      "tooManyAttempts": "Too many attempts. Wait a minute, then try again.",
+      "invalidInput": "Check the e-mail and the password.",
+      "captchaRequired": "Complete the security check, then try again.",
+      "unavailable": "Sign-in is unavailable right now. Try again in a moment."
+    }
+  },
+  "Errors": {
+    "notFoundTitle": "Page not found",
+    "notFoundDescription": "This page does not exist or has moved.",
+    "backHome": "Back to the home page",
+    "errorTitle": "Something went wrong",
+    "errorDescription": "The page could not be displayed. Try again; if it keeps failing, contact support.",
+    "reference": "Reference: {digest}",
+    "retry": "Try again",
+    "loading": "Loading…"
+  }
+}
