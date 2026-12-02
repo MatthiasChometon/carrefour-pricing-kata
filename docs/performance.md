@@ -92,7 +92,7 @@ Load, per endpoint at p95 (p99):
   - The next step would be to precompute uplift per day in the materialized view, or cache it per window behind its ETag.
   - Not done in this lot: it is a query change and outside the 20 journeys/s target.
 - **No errors in any run**, including past the breakpoint: the API slows down instead of failing. The connection pool (10) and the statement timeout (5 s) were never reached.
-- The short runs (`TIME_SCALE`) keep every rate and only shorten the holds. A 2.5-minute soak shows no drift, but it cannot reveal a slow leak: run `pnpm load:soak` at full length (15 min) before a release.
+- The short runs (`TIME_SCALE`) keep every rate and only shorten the holds. A 2.5-minute soak shows no drift, but it cannot reveal a slow leak. **Only the scaled soak has been measured so far**: the full-length run (`pnpm load:soak`, 15 min, which also exercises the token renewal settings) is left to the final test pass of the project.
 
 ### Machine notes
 
