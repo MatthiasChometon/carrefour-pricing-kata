@@ -74,13 +74,17 @@ back from now by default and 366 days at most.
 - **Caching**: every report answers `Cache-Control: private, no-cache` and `Vary: Authorization`,
   with a weak ETag (`304` when nothing changed): of the body for the live reports, derived from
   `refreshedAt` and the query for the daily trend.
-- **Eligibility**: a receipt is eligible to a rule when it was made while the rule was valid, to
-  its segment, and inside one of its Europe/Paris time windows; drafts are never reported. An
+- **Eligibility**: a receipt is eligible to a rule when it was made while the rule was really in
+  force (`[max(valid_from, activated_at), min(valid_until, archived_at))`), to its segment, and
+  inside one of its Europe/Paris time windows; rules never in force in the period, drafts
+  included, are not reported. An
   unknown `segmentCode` answers `422 unknown_segment`, like `POST /quotes`.
-- **Performance**: the effectiveness of a month on the seed (300,000 lines) answers in about
-  130 ms in SQL, a week in about 30 ms; an e2e test keeps the HTTP median of a week under 200 ms
-  and of a month under 400 ms. Plans, the index that was tried
-  and not kept, and the cost of the refresh are in [`docs/sql-optimisation.md`](docs/sql-optimisation.md).
+- **Performance**: the effectiveness report sums a materialized view per Paris day, rule and
+  segment over the whole days of the period and computes only the partial days and the days since
+  the last refresh live: about 10 ms in SQL on the seed (300,000 lines) for a week, a month or six
+  months; an e2e test keeps the HTTP median of a week and of a month under 200 ms. A back-dated
+  import needs `POST /reports/refresh`. Plans, the index that was tried and not kept, and the cost
+  of the refresh are in [`docs/sql-optimisation.md`](docs/sql-optimisation.md).
 
 **Bonus features delivered so far:** conflict resolution between rules (priority, stackable
 rules), happy-hour time windows, customer segments, an audit trigger on rules and their time

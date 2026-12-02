@@ -61,7 +61,9 @@ export class ReportController {
   @Roles('pricing_manager', 'data_analyst')
   @ReportCacheHeaders()
   @ApiOkResponse({
-    description: 'Computed live from the receipts. Weak ETag of the body: 304 when unchanged.',
+    description:
+      'Whole Paris days from the daily materialized view, partial days and the days since its ' +
+      'last refresh live from the receipts. Weak ETag of the body: 304 when unchanged.',
     type: EffectivenessPageDto,
   })
   @ApiProblemResponses({

@@ -204,107 +204,92 @@ The HTTP budget is checked end to end: after two warm-up calls, the median of 10
 
 ## Rule effectiveness reports (US2, L6)
 
-The SQL objects live in migration `0009_rule_effectiveness_reports.sql`; the reader is `back/report/infrastructure/pg-rule-report-reader.ts`. Measured on the seeded database: **60,000 sales, 300,170 sale lines, 54,979 applied rules, 33 rules**, June to November 2026. `EXPLAIN ANALYZE` adds its own timing overhead on this Docker for Windows host, so the wall-clock time of the plain query (`\timing`, warm cache) is given next to it.
+The SQL objects live in migrations `0009_rule_effectiveness_reports.sql` (first, live version) and `0011_rule_effectiveness_hybrid.sql` (the hybrid read below); the reader is `back/report/infrastructure/pg-rule-report-reader.ts`. Measured on the seeded database: **60,000 sales, 300,170 sale lines, 54,986 applied rules, 33 rules**, June to November 2026. Every effectiveness figure is the page query of the reader (`rule-stats.sql.ts`, a page of 20 with its total), prepared like `pg` does it, warm cache. `EXPLAIN ANALYZE` adds its own overhead on this Docker for Windows host, so the wall-clock time of the plain execution (`\timing`) is given next to it.
 
-| Report                                            | SQL                                        | Buffers                 | `EXPLAIN ANALYZE` | Plain query |
-| ------------------------------------------------- | ------------------------------------------ | ----------------------- | ----------------- | ----------- |
-| Effectiveness, 7 days, page of 20                 | `rule_effectiveness($from, $to, $segment)` | 210 hit                 | 53 ms             | ~32 ms      |
-| Effectiveness, 30 days (default), page of 20      | same                                       | 784 hit                 | 239 ms            | 126–136 ms  |
-| Effectiveness, 6 months                           | same                                       | 3,994 hit + 13,939 temp | 1,268 ms          | 760–780 ms  |
-| All time                                          | view `pricing_rule_effectiveness_v`        | 3,335 hit + temp        | 780 ms            | 610–680 ms  |
-| Daily trend of one rule, 30 days                  | `rule_daily_stats_mv` + `generate_series`  | 20                      | 0.6 ms            |             |
-| Uplift, category rule (180 products), 2 × 30 days | `rule_uplift(...)`                         | 21,330 hit              | 45 ms             | 28 ms       |
-| Uplift, product rule, 2 × 30 days                 | same                                       | 305 hit                 | 12 ms             |             |
-| Refresh of the materialized view                  | `refresh_rule_daily_stats()`               | whole join              |                   | 171–182 ms  |
+| Report                                            | SQL                                        | Buffers    | Planning + execution | Plain query |
+| ------------------------------------------------- | ------------------------------------------ | ---------- | -------------------- | ----------- |
+| Effectiveness, 7 days, Paris midnights            | `rule_effectiveness($from, $to, $segment)` | 60 hit     | 19.6 + 3.0 ms        | 7–10 ms     |
+| Effectiveness, 30 days (default), Paris midnights | same                                       | 62 hit     | 19.4 + 2.8 ms        | 8–11 ms     |
+| Effectiveness, 6 months, Paris midnights          | same                                       | 64 hit     | 18.9 + 3.8 ms        | 9–11 ms     |
+| Effectiveness, 30 days, both ends mid-day         | same                                       | 1,185 hit  | 23.5 + 24.7 ms       | 14–16 ms    |
+| Effectiveness, 6 months, both ends mid-day        | same                                       | 1,272 hit  | 21.6 + 18.2 ms       | 16–21 ms    |
+| All time                                          | view `pricing_rule_effectiveness_v`        | view only  |                      | 7–9 ms      |
+| Daily trend of one rule, 30 days                  | `rule_daily_stats_mv` + `generate_series`  | ~20        | < 1 ms               |             |
+| Uplift, category rule (180 products), 2 × 30 days | `rule_uplift(...)`                         | 21,330 hit | 45 ms                | 28 ms       |
+| Uplift, product rule, 2 × 30 days                 | same                                       | 305 hit    | 12 ms                |             |
+| Refresh of the materialized view                  | `refresh_rule_daily_stats()`               | whole join |                      | 1.0–1.1 s   |
 
 ### Effectiveness over a period: a function, not a view
 
-A view cannot take parameters, and a `where sold_at …` written on top of a view of per-rule totals would come too late: the totals are already summed over all time. The period and the segment must filter the **receipts before** the aggregation, and the usage rate needs the count of receipts inside each rule's validity. So the per-period figures are a `language sql stable` function, `rule_effectiveness(period_from, period_to, segment)`, and the view `pricing_rule_effectiveness_v` is that function called on `(-infinity, infinity)`: one definition for both.
+A view cannot take parameters, and a `where sold_at …` written on top of a view of per-rule totals would come too late: the totals are already summed over all time. The period and the segment must filter the **receipts before** the aggregation, and the usage rate needs the count of receipts inside the time each rule was really in force. So the per-period figures are `language sql stable` functions, `rule_effectiveness(period_from, period_to, segment)`, and the view `pricing_rule_effectiveness_v` is that function called on `(-infinity, infinity)`: one definition for both.
 
-Because the body is a single `select`, PostgreSQL **inlines** it into the caller: the plan below is the plan of the HTTP query itself, with the period as constants.
+Every function in the chain is a single `select` with no `set` clause and no subquery among its arguments, so PostgreSQL **inlines** all of them into the reader's query and plans it with the actual period. That matters: `rule_activity` first carried `set search_path = public` (a materialized view is refreshed with `search_path = pg_catalog, pg_temp`), which blocks inlining; planned blind to the period, the all-time refresh chose 60,000 index probes on `sale_line` and took 1.6 s, then 2.9 s. Its tables are schema-qualified instead.
 
-### Cost follows the period
+### Hybrid: the view for whole Paris days, live for the rest
 
-The first version read the lines of the period through one hash join on a **sequential scan of
-the whole `sale_line`** (2,502 pages) and hashed every applied rule: whatever the period, the
-report paid for the whole history. The current body bounds both reads by id: receipts, lines and
-applied rules are inserted in `sold_at` order, so the lines of a period lie between the smallest
-and the largest receipt id of that period, and their applied rules between the smallest and the
-largest line id. The planner then walks `sale_line_sale_idx` and the applied-rule primary key on
-those ranges only. The id range is a narrowing, not the filter: the join on the period receipts
-still decides, so a line inserted out of order is never miscounted, only read for nothing.
+The first version read every line of the period live. Bounding the reads by id ranges (receipts, lines and applied rules inserted in `sold_at` order) cut a week to 210 buffers, but it relied on ids following `sold_at`, wrecked the planner's estimates and left six months at 760–900 ms. **It is gone.** The reports now read pre-summed days:
 
-Same seeded database, warm cache, `EXPLAIN (ANALYZE, BUFFERS)` and plain query (`\timing`):
+- `rule_daily_stats_mv` keeps one row per **(Paris day, rule, segment)** with `lines`, `units`, `revenue_cents`, `discount_cents`, `sales`, `basket_cents` and `eligible_sales`: 3,831 rows, 680 kB, all time. Every column is **additive**: a receipt has one sale instant, so one Paris day, and one segment, so summing days and segments counts each line, cent, receipt and eligible receipt once. The average basket and the usage rate are ratios: they are recomputed from the summed parts (`basket_cents / sales`, `sales / eligible_sales`), never averaged.
+- `rule_activity(from, to, segment)` computes the same columns live over any instants. It is the definition of the view (`rule_activity('-infinity', 'infinity')`), so view and live parts cannot drift apart.
+- `rule_effectiveness` sums the view over the whole Paris days `[ceil_day(from), min(floor_day(to), day of the last refresh))` and calls `rule_activity` live only for the partial day at each end and for the days since the last refresh, then ranks, pages, builds top and flop from the summed parts. `rule_effectiveness_live` is the same with the view switched off: the reference.
 
-| Period            | Before: buffers        | Before: plain query | After: buffers          | After: plain query | Plan after                        |
-| ----------------- | ---------------------- | ------------------- | ----------------------- | ------------------ | --------------------------------- |
-| 7 days            | 2,881 hit              | 56–72 ms            | **210 hit**             | **~32 ms**         | index range scans only            |
-| 30 days (default) | 2,960 hit              | 118–146 ms          | **784 hit**             | 126–136 ms         | index range scans only            |
-| 6 months          | 3,334 hit + 5,518 temp | 545–680 ms          | 3,994 hit + 13,939 temp | 760–780 ms         | hashes spill with `work_mem` 4 MB |
+**The key proof is an integration test**, not a plan: `PgRuleReportReader › view for whole days, live for the rest` builds four receipts a day (standard and loyalty, inside and outside a time window) over November and both changes of time, with rules activated and archived mid-day, and checks `rule_effectiveness == rule_effectiveness_live` row for row over Paris-aligned periods, a loyalty-only month, periods cut mid-day, a period within one day, a period across an activation, the 23-hour 29 March and the 25-hour 25 October (whole days and mid-day ends), and a period whose tail holds a sale made after the last refresh. On the seed, `except` between both functions is empty over June 3, 13:17 to November 28, 09:12 and over a loyalty November.
 
-30 days after the change (trimmed):
+Same seeded database, page of 20, plain query:
+
+| Period            | Live, id-range narrowing (dropped) | Pure live (`rule_effectiveness_live`) | Hybrid, Paris midnights | Hybrid, ends mid-day |
+| ----------------- | ---------------------------------- | ------------------------------------- | ----------------------- | -------------------- |
+| 7 days            | ~32 ms                             | 45 ms                                 | **7–10 ms**             |                      |
+| 30 days (default) | 126–136 ms                         | 148 ms                                | **8–11 ms**             | **14–16 ms**         |
+| 6 months          | 760–900 ms                         | 850 ms                                | **9–11 ms**             | **16–21 ms**         |
+
+The cost no longer follows the length of the period: an aligned month reads 62 buffers, six months 64. Each mid-day end adds one live Paris day (~200 receipts, ~1,000 lines): ~1,100 buffers through `sale_sold_at_idx` and `sale_line_sale_idx`. Planning the inlined query (~20 ms under `EXPLAIN`, less in the plain timing) is now the largest part; a named prepared statement would keep that plan per connection if it ever mattered.
+
+30 days, Paris midnights (trimmed):
 
 ```
-Limit  Buffers: shared hit=784
-  CTE period_sale
-    ->  Index Scan using sale_sold_at_idx on sale (rows=9647)  Buffers: shared hit=106
-  CTE period_line
-    ->  Hash Join (rows=48500)  Buffers: shared hit=583
-          ->  Index Scan using sale_line_sale_idx on sale_line line (rows=48500)  Buffers: shared hit=580
-                Index Cond: ((sale_id >= (InitPlan 2).col1) AND (sale_id <= (InitPlan 3).col1))   -- min/max of period_sale.id
-  CTE rule_line
-    ->  Hash Join (rows=16844)  Buffers: shared hit=758
-          ->  Index Scan using sale_line_applied_rule_rank_uq on sale_line_applied_rule applied (rows=16844)
-                Index Cond: ((sale_line_id >= (InitPlan 5).col1) AND (sale_line_id <= (InitPlan 6).col1))   -- min/max of period_line.id
-  ->  Seq Scan on pricing_rule rule (rows=21)  Filter: ((status <> 'draft') AND validity overlaps the period)
-  ->  Memoize  (eligible receipts per validity, segment and time windows)
+Limit  Buffers: shared hit=62
+  ->  WindowAgg  ->  Sort
+        ->  Hash Right Join (pricing_rule)
+              ->  HashAggregate (per rule)
+                    ->  Append
+                          ->  Bitmap Heap Scan on rule_daily_stats_mv stats (rows=1134)  Buffers: shared hit=56
+                                ->  Bitmap Index Scan on rule_daily_stats_mv_day_idx  Index Cond: (sales_day >= first_day AND sales_day < end_day)
+                          ->  rule_activity, live edges: Index Scan using sale_sold_at_idx on sale (never executed)
+                          ->  ... sale_line_sale_idx, sale_line_applied_rule (never executed)
+Execution Time: 2.841 ms
 ```
 
-A week now costs a fourteenth of the buffers, the month a quarter, and the time grows with the
-period. Six months is slower than before: the period holds most of the history, the range scans
-read nearly every page anyway, and the larger hashes spill to disk with the default `work_mem` of
-4 MB. The HTTP layer caps a period at 366 days.
+30 days, both ends mid-day: the same view scan (1,095 rows), plus the two live edges: `Index Scan using sale_sold_at_idx on sale (rows=94 loops=2)`, `Index Scan using sale_line_sale_idx` (762 buffers) and one sequential read of `sale_line_applied_rule` (351 pages, cheaper than ~1,000 probes of its primary key `sale_line_applied_rule_pk`). Execution 24.7 ms with `EXPLAIN`, 14–16 ms plain.
 
-**From which volume the materialized view becomes the source.** Beyond about two to three months
-of this seed (100,000+ period lines), a live report passes the 200 ms of an immediate answer. The
-store doubles that volume in a month at twice the traffic, so that is the point to read long
-periods from a daily aggregate: `rule_daily_stats_mv` would need the per-(day, rule) receipt
-counts and basket sums (the usage rate needs eligible receipts per day and per rule validity,
-segment and windows), and it only serves day-aligned Paris periods. Until then the live
-function keeps arbitrary instants and exact figures; raising `work_mem` for the report role is
-the cheaper first step if long periods become frequent. No index was added for this change: the
-existing `sale_line_sale_idx` and applied-rule primary key serve the ranges, and none measured
-useful beyond them.
+**Freshness.** The view holds the sales recorded before its last refresh, and the days from the Paris day of that refresh on are read live, so a sale made at checkout time is in the next report without a refresh (the test above). A **back-dated** import into a day before the last refresh is not: it must be followed by `POST /reports/refresh` (the integration tests refresh after inserting past sales for that reason).
 
-What the plans show:
+What else the plans show:
 
-- **The period is found by index** (`sale_sold_at_idx`, 106 buffers for 9,647 receipts of a month).
-- **The CTEs are `materialized`** on purpose: `period_line` is read twice (per-rule lines and per-receipt totals), and so is `rule_line` (line stats and distinct sales).
-- **The eligible-receipt count is memoised** per validity, segment and time windows; a rule with time windows matches each receipt's Paris weekday and wall-clock time (`starts_at` inclusive, `ends_at` exclusive, as `ruleInForceAt`).
-- **Drafts are filtered on `pricing_rule`** (`status <> 'draft'`): a draft never applied to a sale, so it would only add zeros and push real rules out of the flop.
+- **Eligibility follows when a rule was really in force** (migration `0010`): a receipt counts for a rule when it falls in `[max(valid_from, activated_at), min(valid_until, archived_at))`, in its segment and, for a rule with time windows, inside one of them in Paris wall-clock time (a copy of `ruleInForceAt`, guarded by tests named in `rule-in-force-at.ts`). A rule never in force in the period is left out; a draft or a rule archived from draft never is.
+- **Eligibility is counted per day, not per receipt, where it can be.** A rule without time windows that is in force for a whole Paris day takes that day's receipt count at once; only the day it starts or stops is checked receipt by receipt, and rules with time windows go through a semi-join on `(pricing_rule_id, iso_weekday)`. Checking every receipt against every rule (1.7 million pairs on the seed) made the refresh 2.9 s; this brings it to 1.0 s.
+- **The CTEs are `materialized`** on purpose: the period lines are read twice (per-rule lines and per-receipt totals), and so are the applied rules (line stats and distinct sales).
 - **Top and flop come from one aggregate**: the reader ranks the same per-rule figures twice with `row_number()` (descending and ascending, nulls last, ties by id), so both lists are measured once and always agree.
-- **Sorting and paging cost nothing**: about 20 rows. The sort column is spliced from a whitelist (`effectiveness-sort-columns.constants.ts`), never from the request.
-
-A first version computed the receipt totals with a lateral subquery per sale: **57,175 buffers and 268 ms** on the same month. Materialising the period lines once and grouping them (`sale_total`) divided the buffers by 19.
+- **Sorting and paging cost nothing**: about 30 rows. The sort column is spliced from a whitelist (`effectiveness-sort-columns.constants.ts`), never from the request.
 
 ### Index before / after: the covering index was not kept
 
-The obvious candidate is a covering index that lets the period lines come from the index alone:
+The obvious candidate for the live part is a covering index that lets the period lines come from the index alone:
 
 ```sql
 create index sale_line_sale_cover_idx on sale_line (sale_id) include (id, quantity, line_total_cents);
 ```
 
-It was created, measured after `vacuum analyze` (before the id-range bound above, against the sequential-scan plan) (so that the visibility map allows index-only scans), then dropped:
+It was created, measured after `vacuum analyze` (so that the visibility map allows index-only scans) against the first, fully live version, then dropped:
 
 | Period            | Without                                                     | With the covering index                                                 |
 | ----------------- | ----------------------------------------------------------- | ----------------------------------------------------------------------- |
 | 7 days            | Seq Scan on `sale_line`, 2,882 buffers, 100 ms              | Index Only Scan (2,243 loops, 0 heap fetches), 7,148 buffers, **57 ms** |
 | 30 days (default) | Seq Scan, 2,961 buffers, 198–257 ms, plain query 125–158 ms | **same plan**: the planner keeps the Seq Scan, plain query 127–139 ms   |
 
-The index only helps short periods, which are already fast, and changes nothing for the default month or longer periods. It would duplicate `sale_line_sale_idx` (3.4 MB) with three more columns and add one more index write per sale line, on the hottest insert path of a store. **Not kept.** It is the first thing to add if analysts mostly read a few days, together with partitioning `sale` and `sale_line` by month, which would shrink the scan for every period.
+With the hybrid, the live part is at most two partial days and the tail since the last refresh, which `sale_line_sale_idx` already serves in about a thousand buffers. The covering index would duplicate it (3.4 MB) with three more columns and add one more index write per sale line, on the hottest insert path of a store. **Not kept.**
 
-No other index is needed: `sale_sold_at_idx` (migration `0004`) serves the period, `sale_line_applied_rule_rule_idx (pricing_rule_id, sale_line_id) include (discount_cents)` (migration `0008`) serves the per-rule reads below, and `rule_daily_stats_mv_rule_day_uq` serves the daily trend.
+The indexes the reports use: `sale_sold_at_idx` (migration `0004`) for the live periods, `sale_line_sale_idx` for their lines, `sale_line_applied_rule_rule_idx (pricing_rule_id, sale_line_id) include (discount_cents)` (migration `0008`) for the per-rule reads below, `rule_daily_stats_mv_day_idx (sales_day)` for the effectiveness over a period and `rule_daily_stats_mv_rule_day_segment_uq (pricing_rule_id, sales_day, segment_code)` for the daily trend (and `refresh ... concurrently`).
 
 ### Why a materialized view for the daily trend
 
@@ -334,15 +319,17 @@ Sort (rows=30)  Buffers: shared hit=18 read=2
 Execution Time: 0.614 ms
 ```
 
+(Measured on the first view, one row per rule and day. Since migration `0011` the view keeps one row per segment as well, so the reader sums up to three rows per day, through `rule_daily_stats_mv_rule_day_segment_uq`; the plan keeps the same shape and size.)
+
 **20 buffers and 0.6 ms instead of about 3,000 buffers and 60–100 ms.** The view holds 993 rows (one per rule and Paris day with sales, 184 kB). A trend is a chart an analyst redraws and compares between rules, and figures as old as the last refresh are fine for it (the response says how old with `refreshedAt`), so a periodic aggregate is the right trade.
 
-The effectiveness report stays live: its period is free (any instant, not whole days) and its usage rate counts receipts of the period, which a daily per-rule aggregate cannot give back. The view keeps only `(day, rule)` pairs with sales; `generate_series` adds the empty days at read time, so the view does not grow with rules that sell nothing.
+The effectiveness report reads the same view since `0011`: see the hybrid above. `generate_series` adds the empty days of the trend at read time, so the view does not grow with rules that sell nothing.
 
 ### Refresh cost
 
-`refresh_rule_daily_stats()` runs `refresh materialized view concurrently` and records the instant in `materialized_view_refresh`: **171–182 ms** on the seed. The seed itself runs a plain `refresh materialized view` (nobody reads during a seed), then `analyze` so the planner knows the view's size. Concurrently means PostgreSQL builds the new content aside and applies the difference through the unique index `(pricing_rule_id, sales_day)`, so readers are never blocked (the integration test reads during an uncommitted refresh). The price is more work than a plain refresh, and the unique index it requires.
+`refresh_rule_daily_stats()` runs `refresh materialized view concurrently` and records the instant in `materialized_view_refresh`: **1.0–1.1 s** on the seed (a plain refresh: 0.9–1.0 s). The seed itself runs a plain `refresh materialized view` (nobody reads during a seed), then `analyze` so the planner knows the view's size. Concurrently means PostgreSQL builds the new content aside and applies the difference through the unique index `rule_daily_stats_mv_rule_day_segment_uq`, so readers are never blocked (the integration test reads during an uncommitted refresh).
 
-The cost grows with the whole history, not with the new day. `POST /reports/refresh` (pricing manager, 2 per minute) triggers it; in production it would be a nightly job. Past a few million lines, the next step is an incremental table fed day by day (recompute only yesterday) instead of a full refresh.
+The first view (lines, units and cents per rule and day) refreshed in 171–182 ms. The hybrid's view also holds the receipts, the basket totals (every line of every receipt) and the eligible receipts per rule, day and segment: the refresh costs about five times more, once, so that every report over a period costs 10 to 80 times less. The cost grows with the whole history, not with the new day. `POST /reports/refresh` (pricing manager, 2 per minute) triggers it; in production it would be a nightly job. Past a few million lines, the next step is an incremental table fed day by day (recompute only the days that changed) instead of a full refresh.
 
 ### Uplift
 
@@ -350,4 +337,4 @@ The cost grows with the whole history, not with the new day. `POST /reports/refr
 
 ### Budget
 
-The HTTP budget is checked end to end on the seeded test database: after two warm-up calls, the median of 10 `GET /reports/rules/effectiveness` must stay under **200 ms for a week** (measured ~45 ms) and **400 ms for November** (measured ~150 ms), the 400 ms past which a wait shows (`report.e2e.test.ts › /reports on the seeded database`). Both keep a real margin; `REPORT_BUDGET_MS` (the week budget, the month gets twice it) raises them on a slow runner.
+The HTTP budget is checked end to end on the seeded test database: after two warm-up calls, the median of 10 `GET /reports/rules/effectiveness` must stay under **200 ms for a week and for November** alike (`REPORT_BUDGET_MS`, `report.e2e.test.ts › /reports on the seeded database`), the time under which an answer feels immediate. The query itself takes about 10 ms of it; `REPORT_BUDGET_MS` raises the budget on a slow runner.

@@ -10,4 +10,6 @@ export const clearTestData = async (pool: Pool): Promise<void> => {
       product, category, audit_log
     restart identity cascade
   `);
+  // The daily view would otherwise keep the figures of the previous test, and reports read it.
+  await pool.query('select refresh_rule_daily_stats()');
 };

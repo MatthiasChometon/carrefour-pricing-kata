@@ -134,6 +134,8 @@ describe('PgRuleReportReader', () => {
       await insertSaleWithLines(pool, '2026-11-30T23:00:00Z', [
         coffeeLine([{ ruleId: tenPercent, discountCents: 45 }]),
       ]);
+      // Back-dated sales: reports read the daily view up to its last refresh.
+      await reader.refreshDailyStats();
     });
 
     it('credits a stacked line to each of its rules, over the half-open period', async () => {
@@ -299,6 +301,7 @@ describe('PgRuleReportReader', () => {
       await insertSaleWithLines(pool, '2026-11-15T10:00:00Z', [
         coffeeLine([{ ruleId: archived, discountCents: 45 }]),
       ]);
+      await reader.refreshDailyStats();
 
       // Act
       const rules = await byId();
@@ -325,6 +328,7 @@ describe('PgRuleReportReader', () => {
         coffeeLine([{ ruleId: evening, discountCents: 45 }]),
       ]); // 17:00
       await insertSaleWithLines(pool, '2026-11-10T18:00:00Z', [coffeeLine([])]); // 19:00
+      await reader.refreshDailyStats();
 
       // Act
       const rules = await byId();
@@ -347,6 +351,251 @@ describe('PgRuleReportReader', () => {
       // Assert: (1185 - 405) / 405 = 1.925925...
       expect(await rateOf(tenPercent)).toBe('1.9259');
       expect(await rateOf(loyaltyThirty)).toBeNull();
+    });
+  });
+
+  describe('when rules were really in force', () => {
+    it('counts eligible receipts only while the rule ran, and leaves out rules that never ran in the period', async () => {
+      // Arrange
+      const ranMidMonth = await rule({
+        name: 'Ran from the 10th to the 20th',
+        status: 'archived',
+        activated_at: '2026-11-10T12:00:00Z',
+        archived_at: '2026-11-20T12:00:00Z',
+      });
+      const neverRan = await rule({
+        name: 'Archived from draft',
+        status: 'archived',
+        activated_at: null,
+      });
+      const stoppedInOctober = await rule({
+        name: 'Stopped in October',
+        status: 'archived',
+        archived_at: '2026-10-15T00:00:00Z',
+      });
+      for (const soldAt of [
+        '2026-11-05T10:00:00Z',
+        '2026-11-10T11:59:59Z',
+        '2026-11-10T12:00:00Z',
+        '2026-11-15T10:00:00Z',
+        '2026-11-20T11:59:59Z',
+        '2026-11-20T12:00:00Z',
+        '2026-11-25T10:00:00Z',
+      ]) {
+        await insertSaleWithLines(pool, soldAt, [coffeeLine([])]);
+      }
+      await reader.refreshDailyStats();
+
+      // Act
+      const rules = await byId();
+
+      // Assert: from 12:00 on the 10th to 11:59:59 on the 20th, the archiving instant excluded.
+      expect(rules.get(ranMidMonth)).toMatchObject({ eligibleSales: 3, usageRate: 0 });
+      expect(rules.has(neverRan)).toBe(false);
+      expect(rules.has(stoppedInOctober)).toBe(false);
+    });
+  });
+
+  describe('view for whole days, live for the rest', () => {
+    let tenPercent: number;
+    let loyaltyThirty: number;
+    let evening: number;
+    let activatedLate: number;
+    let archivedEarly: number;
+    let permanent: number;
+
+    type Figures = Record<string, string | null>;
+    type Compared = { hybrid: Figures[]; live: Figures[] };
+
+    /** Both functions over the same period, rule by rule. */
+    const hybridAndLive = async (
+      from: string,
+      to: string,
+      segment: string | null = null,
+    ): Promise<Compared> => {
+      const read = async (fn: string): Promise<Figures[]> => {
+        const { rows } = await pool.query<Figures>(
+          `select * from ${fn}($1, $2, $3) order by pricing_rule_id`,
+          [from, to, segment],
+        );
+        return rows;
+      };
+      return {
+        hybrid: await read('rule_effectiveness'),
+        live: await read('rule_effectiveness_live'),
+      };
+    };
+
+    const linesOf = (rows: Figures[] | undefined, ruleId: number): number =>
+      Number(rows?.find((row) => row.pricing_rule_id === String(ruleId))?.lines);
+
+    /** Paris wall-clock times sold every day: night, morning, happy hour, late evening. */
+    const SOLD_AT_TIMES = ['00:30', '10:00', '17:30', '23:30'];
+
+    const parisInstant = async (day: string, time: string): Promise<string> => {
+      const { rows } = await pool.query<{ instant: Date }>(
+        `select ($1 || ' ' || $2 || ' Europe/Paris')::timestamptz as instant`,
+        [day, time],
+      );
+      return String(rows[0]?.instant.toISOString());
+    };
+
+    /** Four receipts a day, every other one loyalty, the 17:30 one in the happy hour. */
+    const sellEveryDay = async (firstDay: string, days: number): Promise<void> => {
+      for (let offset = 0; offset < days; offset += 1) {
+        const day = new Date(Date.parse(`${firstDay}T12:00:00Z`) + offset * 86_400_000)
+          .toISOString()
+          .slice(0, 10);
+        for (const [index, time] of SOLD_AT_TIMES.entries()) {
+          const segment = index % 2 === 0 ? 'standard' : 'loyalty';
+          const applied = [{ ruleId: tenPercent, discountCents: 45 }];
+          if (segment === 'loyalty') {
+            applied.push({ ruleId: loyaltyThirty, discountCents: 30 });
+          }
+          if (time === '17:30') {
+            applied.push({ ruleId: evening, discountCents: 20 });
+          }
+          await insertSaleWithLines(
+            pool,
+            await parisInstant(day, time),
+            [coffeeLine(applied, 1 + (offset % 3)), { productId: tea, unitPriceCents: TEA_CENTS }],
+            segment,
+          );
+        }
+      }
+    };
+
+    beforeEach(async () => {
+      const allYear = { valid_from: '2026-01-01T00:00:00Z', valid_until: '2027-01-01T00:00:00Z' };
+      tenPercent = await rule({ name: 'Coffee -10 %', stackable: true, ...allYear });
+      loyaltyThirty = await rule({
+        name: 'Coffee loyalty',
+        segment_code: 'loyalty',
+        stackable: true,
+        ...allYear,
+      });
+      evening = await rule({ name: 'Coffee happy hour', stackable: true, ...allYear });
+      for (let isoWeekday = 1; isoWeekday <= 7; isoWeekday += 1) {
+        await pool.query(
+          `insert into pricing_rule_time_window (pricing_rule_id, iso_weekday, starts_at, ends_at)
+           values ($1, $2, '17:00', '19:00')`,
+          [evening, isoWeekday],
+        );
+      }
+      activatedLate = await rule({
+        name: 'Activated on the 5th at 14:30',
+        ...allYear,
+        activated_at: '2026-11-05T13:30:00Z',
+      });
+      archivedEarly = await rule({
+        name: 'Archived on the 18th at 10:15',
+        status: 'archived',
+        ...allYear,
+        archived_at: '2026-11-18T09:15:00Z',
+      });
+      permanent = await rule({
+        name: 'Permanent',
+        valid_from: '2026-01-01T00:00:00Z',
+        valid_until: null,
+      });
+      // The spring change of time (29 March, 23 hours), the autumn one (25 October, 25 hours),
+      // and November.
+      await sellEveryDay('2026-03-27', 4);
+      await sellEveryDay('2026-10-23', 4);
+      await sellEveryDay('2026-11-01', 30);
+      await reader.refreshDailyStats();
+    });
+
+    it('matches the live figures over periods aligned on Paris days', async () => {
+      // Act
+      const month = await hybridAndLive(
+        '2026-11-01 00:00 Europe/Paris',
+        '2026-12-01 00:00 Europe/Paris',
+      );
+      const loyalMonth = await hybridAndLive(
+        '2026-11-01 00:00 Europe/Paris',
+        '2026-12-01 00:00 Europe/Paris',
+        'loyalty',
+      );
+
+      // Assert
+      expect(month.hybrid).toEqual(month.live);
+      expect(loyalMonth.hybrid).toEqual(loyalMonth.live);
+      expect(linesOf(month.hybrid, tenPercent)).toBe(120);
+      expect(month.hybrid.map((row) => row.pricing_rule_id)).toEqual(
+        [tenPercent, loyaltyThirty, evening, activatedLate, archivedEarly, permanent].map(String),
+      );
+    });
+
+    it('matches the live figures over periods cut in the middle of days', async () => {
+      // Act
+      const midDays = await hybridAndLive('2026-11-03T13:00:00Z', '2026-11-20T08:30:00Z');
+      const withinOneDay = await hybridAndLive('2026-11-10T09:00:00Z', '2026-11-10T20:00:00Z');
+      const acrossActivation = await hybridAndLive('2026-11-05T12:00:00Z', '2026-11-06T12:00:00Z');
+
+      // Assert
+      expect(midDays.hybrid).toEqual(midDays.live);
+      expect(withinOneDay.hybrid).toEqual(withinOneDay.live);
+      expect(acrossActivation.hybrid).toEqual(acrossActivation.live);
+      expect(linesOf(withinOneDay.hybrid, tenPercent)).toBe(2);
+    });
+
+    it('matches the live figures across both changes of time', async () => {
+      // Act: whole Paris days, then mid-day ends, around 29 March and 25 October.
+      const results = [
+        await hybridAndLive('2026-03-29 00:00 Europe/Paris', '2026-03-30 00:00 Europe/Paris'),
+        await hybridAndLive('2026-03-28T12:00:00Z', '2026-03-30T12:00:00Z'),
+        await hybridAndLive('2026-10-25 00:00 Europe/Paris', '2026-10-26 00:00 Europe/Paris'),
+        await hybridAndLive('2026-10-24T12:00:00Z', '2026-10-26T12:00:00Z'),
+      ];
+
+      // Assert
+      for (const { hybrid, live } of results) {
+        expect(hybrid).toEqual(live);
+      }
+      expect(linesOf(results[0]?.hybrid, tenPercent)).toBe(4);
+      expect(linesOf(results[2]?.hybrid, tenPercent)).toBe(4);
+    });
+
+    it('adds the sales made since the last refresh, live', async () => {
+      // Arrange
+      const until = new Date(Date.now() + 3_600_000).toISOString();
+      const before = await hybridAndLive('2026-11-01 00:00 Europe/Paris', until);
+      await insertSaleWithLines(pool, new Date().toISOString(), [
+        coffeeLine([{ ruleId: permanent, discountCents: 45 }]),
+      ]);
+
+      // Act
+      const after = await hybridAndLive('2026-11-01 00:00 Europe/Paris', until);
+
+      // Assert
+      expect(after.hybrid).toEqual(after.live);
+      expect(linesOf(after.hybrid, permanent)).toBe(linesOf(before.hybrid, permanent) + 1);
+    });
+
+    it('cuts the 23-hour day of the spring change of time at Paris midnights', async () => {
+      // Act
+      const { rows } = await pool.query<{ day: string; sales: string }>(
+        `select to_char(sales_day, 'YYYY-MM-DD') as day, sum(sales)::text as sales
+         from rule_daily_stats_mv
+         where pricing_rule_id = $1 and sales_day between '2026-03-28' and '2026-03-30'
+         group by sales_day
+         order by sales_day`,
+        [tenPercent],
+      );
+      const { days } = await reader.dailyStats(tenPercent, '2026-03-28', '2026-03-31');
+
+      // Assert: 00:30 on the 29th is 23:30 UTC on the 28th; 23:30 on the 29th is 21:30 UTC.
+      expect(rows.map(({ day, sales }) => [day, sales])).toEqual([
+        ['2026-03-28', '4'],
+        ['2026-03-29', '4'],
+        ['2026-03-30', '4'],
+      ]);
+      expect(days.map(({ day, lines }) => [day, lines])).toEqual([
+        ['2026-03-28', 4],
+        ['2026-03-29', 4],
+        ['2026-03-30', 4],
+      ]);
     });
   });
 

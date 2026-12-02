@@ -462,9 +462,41 @@ describe('/reports on the seeded database', () => {
     expect([...ranking.top, ...ranking.flop].map((rule) => rule.ruleId)).not.toContain(blackFriday);
   });
 
+  it('counts a seeded rule eligible only while it really ran, and leaves out the rules archived from draft', async () => {
+    const SEPTEMBER = { from: '2026-09-01T00:00:00+02:00', to: '2026-10-01T00:00:00+02:00' };
+    const { rows } = await pool.query<{ id: string; ran: string }>(
+      `select rule.id,
+         (select count(*) from sale
+          where sale.sold_at >= rule.activated_at and sale.sold_at < rule.archived_at) as ran
+       from pricing_rule as rule
+       where rule.name like 'Rentrée scolaire%'`,
+    );
+    const { rows: neverRan } = await pool.query<{ id: string }>(
+      "select id from pricing_rule where status = 'archived' and activated_at is null",
+    );
+    const lu = Number(rows[0]?.id);
+
+    const response = await request(app.getHttpServer())
+      .get('/reports/rules/effectiveness')
+      .query({ ...SEPTEMBER, pageSize: 100 })
+      .set('Authorization', `Bearer ${token}`)
+      .expect(200);
+
+    const { items } = response.body as EffectivenessPageResponse;
+    const luFigures = items.find((rule) => rule.ruleId === lu);
+    expect(neverRan.length).toBe(2);
+    expect(luFigures?.lines).toBeGreaterThan(0);
+    // Activated on 1 September at 08:00, archived on the 8th at 20:00, Paris time.
+    expect(luFigures?.eligibleSales).toBe(Number(rows[0]?.ran));
+    const ranked = items.map((rule) => rule.ruleId);
+    for (const { id } of neverRan) {
+      expect(ranked).not.toContain(Number(id));
+    }
+  });
+
   it.each([
     ['a week', NOVEMBER_WEEK, REPORT_BUDGET_MS],
-    ['a month', NOVEMBER, REPORT_BUDGET_MS * 2],
+    ['a month', NOVEMBER, REPORT_BUDGET_MS],
   ])(
     'answers the effectiveness of %s within its budget (median of 10 warm calls)',
     async (_period, period, budgetMs) => {

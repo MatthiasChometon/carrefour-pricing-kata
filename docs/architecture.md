@@ -345,7 +345,7 @@ sequenceDiagram
     end
 ```
 
-The effectiveness, top and uplift reports are computed live by SQL functions over the requested instants; only the daily trend, whose unit is a whole Paris day, reads the materialized view. The view is refreshed `CONCURRENTLY` by the PL/pgSQL function `refresh_rule_daily_stats()`, so readers are never blocked; the measurements are in [`sql-optimisation.md`](sql-optimisation.md#rule-effectiveness-reports-us2-l6). The web dashboard on top of these routes comes with lot L8.
+The effectiveness and top reports sum the materialized view (one row per Paris day, rule and segment) over the whole days of the period and compute only the partial days and the days since the last refresh live, by the same SQL function that defines the view; the daily trend reads the view alone, and the uplift is computed live. The view is refreshed `CONCURRENTLY` by the PL/pgSQL function `refresh_rule_daily_stats()`, so readers are never blocked; the measurements are in [`sql-optimisation.md`](sql-optimisation.md#rule-effectiveness-reports-us2-l6). The web dashboard on top of these routes comes with lot L8.
 
 ## 7. Pricing engine
 

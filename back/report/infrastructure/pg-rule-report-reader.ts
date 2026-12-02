@@ -102,11 +102,12 @@ export class PgRuleReportReader extends RuleReportReader {
     to: CalendarDay,
   ): Promise<DailyStatsSnapshot> {
     const { rows } = await this.pool.query<DailyStatsRow>(
+      // The view keeps one row per segment of a day: the trend sums them.
       `select to_char(calendar.day, 'YYYY-MM-DD') as day,
-         coalesce(stats.lines, 0) as lines,
-         coalesce(stats.units, 0) as units,
-         coalesce(stats.revenue_cents, 0) as revenue_cents,
-         coalesce(stats.discount_cents, 0) as discount_cents,
+         coalesce(sum(stats.lines), 0) as lines,
+         coalesce(sum(stats.units), 0) as units,
+         coalesce(sum(stats.revenue_cents), 0) as revenue_cents,
+         coalesce(sum(stats.discount_cents), 0) as discount_cents,
          refresh.refreshed_at
        from materialized_view_refresh as refresh
        cross join (
@@ -115,6 +116,7 @@ export class PgRuleReportReader extends RuleReportReader {
        left join rule_daily_stats_mv as stats
          on stats.pricing_rule_id = $1 and stats.sales_day = calendar.day
        where refresh.view_name = $4
+       group by calendar.day, refresh.refreshed_at
        order by calendar.day`,
       [ruleId, from, to, RULE_DAILY_STATS_VIEW],
     );
