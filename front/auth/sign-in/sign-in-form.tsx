@@ -8,7 +8,9 @@ import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
 import { CAPTCHA_FIELD } from './sign-in.schema';
 import { SignInErrorMessage } from './sign-in-error-message';
-import { INITIAL_SIGN_IN_STATE, type SignInState } from './sign-in-state';
+import { INITIAL_SIGN_IN_STATE, isFieldError, type SignInState } from './sign-in-state';
+
+const ERROR_ID = 'sign-in-error';
 
 export type SignInFormProps = {
   action: (previous: SignInState, form: FormData) => Promise<SignInState>;
@@ -37,6 +39,11 @@ export const SignInForm = ({
   }, [state]);
 
   const failed = state.status === 'error';
+  // Only a credential error points at the fields; a captcha or server error is not their fault.
+  const fieldProps =
+    failed && isFieldError(state.error)
+      ? { 'aria-invalid': true, 'aria-describedby': ERROR_ID }
+      : {};
   return (
     <form action={submit} className="grid gap-4">
       <input type="hidden" name="next" value={nextPath} />
@@ -50,7 +57,7 @@ export const SignInForm = ({
           required
           maxLength={254}
           defaultValue={failed ? state.email : ''}
-          aria-invalid={failed}
+          {...fieldProps}
         />
       </div>
       <div className="grid gap-2">
@@ -62,7 +69,7 @@ export const SignInForm = ({
           autoComplete="current-password"
           required
           maxLength={128}
-          aria-invalid={failed}
+          {...fieldProps}
         />
       </div>
       <div aria-label={t('captcha')} role="group">
@@ -73,7 +80,7 @@ export const SignInForm = ({
           {...(nonce === undefined ? {} : { scriptOptions: { nonce } })}
         />
       </div>
-      {failed && <SignInErrorMessage error={state.error} />}
+      {failed && <SignInErrorMessage id={ERROR_ID} error={state.error} />}
       <Button type="submit" disabled={pending} aria-busy={pending}>
         {pending ? t('submitting') : t('submit')}
       </Button>

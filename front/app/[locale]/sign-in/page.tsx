@@ -24,7 +24,7 @@ const SignInPage = async ({
   const nonce = (await headers()).get('x-nonce') ?? undefined;
 
   return (
-    <main id="main" className="grid min-h-dvh place-items-center p-4">
+    <main id="main" tabIndex={-1} className="grid min-h-dvh place-items-center p-4 outline-none">
       <Card className="w-full max-w-sm">
         <CardHeader>
           <CardTitle>

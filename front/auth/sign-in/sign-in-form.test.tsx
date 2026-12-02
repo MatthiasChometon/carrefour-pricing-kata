@@ -65,7 +65,7 @@ describe('SignInForm', () => {
     expect(await screen.findByRole('button', { name: 'Sign in' })).toBeEnabled();
   });
 
-  it('announces a refusal and keeps the e-mail typed', async () => {
+  it('announces a refusal, keeps the e-mail typed and points the fields at the message', async () => {
     renderForm(() =>
       Promise.resolve({
         status: 'error',
@@ -76,7 +76,29 @@ describe('SignInForm', () => {
 
     await fillAndSubmit();
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Invalid e-mail or password.');
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Invalid e-mail or password.');
     expect(screen.getByLabelText('E-mail')).toHaveValue('manager@oneprice.example');
+    for (const label of ['E-mail', 'Password']) {
+      expect(screen.getByLabelText(label)).toHaveAttribute('aria-invalid', 'true');
+      expect(screen.getByLabelText(label)).toHaveAccessibleDescription(
+        'Invalid e-mail or password.',
+      );
+    }
+    expect(alert.id).not.toBe('');
+  });
+
+  it('leaves the fields valid when the refusal is not about them', async () => {
+    renderForm(() =>
+      Promise.resolve({ status: 'error', error: 'unavailable', email: 'manager@oneprice.example' }),
+    );
+
+    await fillAndSubmit();
+
+    await screen.findByRole('alert');
+    for (const label of ['E-mail', 'Password']) {
+      expect(screen.getByLabelText(label)).not.toHaveAttribute('aria-invalid');
+      expect(screen.getByLabelText(label)).not.toHaveAttribute('aria-describedby');
+    }
   });
 });
