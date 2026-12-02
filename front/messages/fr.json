@@ -330,6 +330,7 @@
     "errors": {
       "basketEmpty": "Ajoutez au moins un produit.",
       "basketTooMany": "Un panier contient au plus 100 produits.",
+      "basketInvalidProduct": "Un produit du panier est illisible. Retirez-le puis ajoutez-le de nouveau.",
       "basketDuplicate": "Chaque produit ne peut apparaître qu’une fois.",
       "quantity": "Saisissez une quantité entière de 1 à 999.",
       "atInvalid": "Saisissez une date et une heure."

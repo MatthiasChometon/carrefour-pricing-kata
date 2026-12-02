@@ -330,6 +330,7 @@
     "errors": {
       "basketEmpty": "Add at least one product.",
       "basketTooMany": "A basket holds at most 100 products.",
+      "basketInvalidProduct": "A product of the basket cannot be read. Remove it and add it again.",
       "basketDuplicate": "Each product may appear only once.",
       "quantity": "Enter a whole quantity from 1 to 999.",
       "atInvalid": "Enter a date and time."

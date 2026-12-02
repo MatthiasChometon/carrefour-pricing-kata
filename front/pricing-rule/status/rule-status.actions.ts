@@ -2,6 +2,7 @@
 
 import { callApiAsUser } from '@/auth/authenticated-api';
 import type { ApiResult } from '@/shared/api/api-result';
+import { isPositiveId } from '@/shared/validation/positive-id';
 import { isRuleWriter } from '../is-rule-writer';
 import { ruleStatusError, type RuleStatusOutcome } from './rule-status-error';
 
@@ -10,10 +11,24 @@ const outcomeOf = <T>(result: ApiResult<T>): RuleStatusOutcome =>
 
 const FORBIDDEN: RuleStatusOutcome = { ok: false, error: 'forbidden' };
 
+/** A Server Action is a public endpoint: its arguments are checked, whatever their types say. */
+const INVALID_ID: RuleStatusOutcome = { ok: false, error: 'notFound' };
+const INVALID_VERSION: RuleStatusOutcome = { ok: false, error: 'conflict' };
+
+const idError = (id: unknown): RuleStatusOutcome | undefined =>
+  isPositiveId(id) ? undefined : INVALID_ID;
+
+const argumentsError = (id: unknown, version: unknown): RuleStatusOutcome | undefined =>
+  idError(id) ?? (isPositiveId(version) ? undefined : INVALID_VERSION);
+
 /** Draft → active, at the version the person saw. */
 export const activateRule = async (id: number, version: number): Promise<RuleStatusOutcome> => {
   if (!(await isRuleWriter())) {
     return FORBIDDEN;
+  }
+  const invalid = argumentsError(id, version);
+  if (invalid !== undefined) {
+    return invalid;
   }
   return outcomeOf(
     await callApiAsUser((api) =>
@@ -27,6 +42,10 @@ export const archiveRule = async (id: number, version: number): Promise<RuleStat
   if (!(await isRuleWriter())) {
     return FORBIDDEN;
   }
+  const invalid = argumentsError(id, version);
+  if (invalid !== undefined) {
+    return invalid;
+  }
   return outcomeOf(
     await callApiAsUser((api) =>
       api.POST('/pricing-rules/{id}/archive', { params: { path: { id } }, body: { version } }),
@@ -38,6 +57,10 @@ export const archiveRule = async (id: number, version: number): Promise<RuleStat
 export const deleteRule = async (id: number): Promise<RuleStatusOutcome> => {
   if (!(await isRuleWriter())) {
     return FORBIDDEN;
+  }
+  const invalid = idError(id);
+  if (invalid !== undefined) {
+    return invalid;
   }
   return outcomeOf(
     await callApiAsUser((api) => api.DELETE('/pricing-rules/{id}', { params: { path: { id } } })),

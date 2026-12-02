@@ -2,6 +2,7 @@
 
 import { callApiAsUser } from '@/auth/authenticated-api';
 import type { ApiResult } from '@/shared/api/api-result';
+import { parsePositiveId } from '@/shared/validation/positive-id';
 import { isRuleWriter } from '../is-rule-writer';
 import type { PricingRule } from '../pricing-rule.type';
 import { parseRuleId } from '../rule-id';
@@ -24,8 +25,8 @@ const readEditedRule = (form: FormData): EditedRule | 'new' | undefined => {
     return 'new';
   }
   const id = parseRuleId(text(form, 'ruleId'));
-  const version = Number(text(form, 'version'));
-  if (id === undefined || !Number.isSafeInteger(version) || version < 1) {
+  const version = parsePositiveId(text(form, 'version'));
+  if (id === undefined || version === undefined) {
     return undefined;
   }
   return { id, version, status: text(form, 'ruleStatus') === 'active' ? 'active' : 'draft' };

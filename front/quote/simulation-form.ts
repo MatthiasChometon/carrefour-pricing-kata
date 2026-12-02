@@ -1,4 +1,5 @@
 import { parisWallTimeToInstant } from '@/shared/format/paris-time';
+import { parsePositiveId } from '@/shared/validation/positive-id';
 import type { QuoteRequest } from './quote.type';
 
 /** The API's limits on a basket (QuoteRequestDto). */
@@ -20,7 +21,8 @@ export type SimulationFormValues = {
 
 /** What can be wrong with a basket before it is sent. */
 export type SimulationFieldErrors = {
-  basket?: 'empty' | 'tooMany' | 'duplicate';
+  /** `invalidProduct`: a line's product id is not a whole number from 1 (a forged post). */
+  basket?: 'empty' | 'tooMany' | 'invalidProduct' | 'duplicate';
   /** The positions of the lines whose quantity is not a whole number in 1..999. */
   quantities?: number[];
   at?: 'invalid';
@@ -48,7 +50,12 @@ export const readSimulationForm = (form: FormData): SimulationFormValues => {
 
 const isQuantity = (typed: string): boolean => {
   const quantity = Number(typed.trim());
-  return WHOLE_NUMBER.test(typed.trim()) && quantity >= MIN_QUANTITY && quantity <= MAX_QUANTITY;
+  return (
+    WHOLE_NUMBER.test(typed.trim()) &&
+    Number.isSafeInteger(quantity) &&
+    quantity >= MIN_QUANTITY &&
+    quantity <= MAX_QUANTITY
+  );
 };
 
 const basketError = (
@@ -59,6 +66,9 @@ const basketError = (
   }
   if (lines.length > MAX_BASKET_LINES) {
     return 'tooMany';
+  }
+  if (lines.some((line) => parsePositiveId(line.productId) === undefined)) {
+    return 'invalidProduct';
   }
   return new Set(lines.map((line) => line.productId)).size === lines.length
     ? undefined

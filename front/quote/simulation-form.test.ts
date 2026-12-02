@@ -79,6 +79,16 @@ describe('validateSimulation', () => {
       basket(Array.from({ length: 101 }, (_, index): [string, string] => [String(index + 1), '1'])),
       { basket: 'tooMany' },
     ],
+    ...['', 'abc', 'NaN', '0', '-3', '1.5', '1e3', '9007199254740992'].map(
+      (productId): [string, SimulationFormValues, SimulationFieldErrors] => [
+        `a product id of ${JSON.stringify(productId)}`,
+        basket([
+          ['12', '1'],
+          [productId, '1'],
+        ]),
+        { basket: 'invalidProduct' },
+      ],
+    ),
     [
       'quantities out of 1..999 or not whole',
       basket([

@@ -145,6 +145,9 @@ export const Simulator = ({
           {errors.basket === 'tooMany' && (
             <p className="text-destructive text-sm">{t('errors.basketTooMany')}</p>
           )}
+          {errors.basket === 'invalidProduct' && (
+            <p className="text-destructive text-sm">{t('errors.basketInvalidProduct')}</p>
+          )}
           {errors.basket === 'duplicate' && (
             <p className="text-destructive text-sm">{t('errors.basketDuplicate')}</p>
           )}

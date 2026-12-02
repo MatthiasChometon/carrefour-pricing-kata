@@ -96,6 +96,24 @@ describe('rule writes', () => {
       await expect(archiveRule(7, 2)).resolves.toEqual({ ok: false, error: 'conflict' });
     });
 
+    // A Server Action is a public endpoint: a forged call can send anything.
+    it.each<[string, () => Promise<unknown>, string]>([
+      ['activate an id of 0', () => activateRule(0, 1), 'notFound'],
+      ['archive a decimal id', () => archiveRule(1.5, 1), 'notFound'],
+      ['delete an id sent as text', () => deleteRule('7' as unknown as number), 'notFound'],
+      ['delete an unsafe id', () => deleteRule(Number.MAX_SAFE_INTEGER + 1), 'notFound'],
+      ['activate at version NaN', () => activateRule(7, Number.NaN), 'conflict'],
+      ['archive at version 0', () => archiveRule(7, 0), 'conflict'],
+      [
+        'activate without a version',
+        () => activateRule(7, undefined as unknown as number),
+        'conflict',
+      ],
+    ])('refuses to %s without calling the API', async (_case, act, error) => {
+      await expect(act()).resolves.toEqual({ ok: false, error });
+      expect(callApiAsUser).not.toHaveBeenCalled();
+    });
+
     it('saves a valid rule and hands back its id', async () => {
       callApiAsUser.mockResolvedValue({ ok: true, data: { id: 51 } });
 
