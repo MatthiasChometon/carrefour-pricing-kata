@@ -1,36 +1,31 @@
+import { SqlWhereBuilder } from '../../../shared/infrastructure/database/sql-where/sql-where-builder.ts';
+import type { SqlWhere } from '../../../shared/infrastructure/database/sql-where/sql-where.type.ts';
 import { ruleInForceAt } from '../rule-in-force-at.ts';
 import type { PricingRuleQuery } from '../../domain/listing/pricing-rule-query.type.ts';
-
-export type ListFilters = { where: string; values: unknown[] };
 
 /**
  * The WHERE clause of the rule list, built only from the filters present so that each
  * combination gets its own plan; values always go through placeholders.
  */
-export const toListFilters = (query: PricingRuleQuery): ListFilters => {
-  const values: unknown[] = [];
-  const placeholder = (value: unknown): string => `$${String(values.push(value))}`;
-  const conditions: string[] = [];
+export const toListFilters = (query: PricingRuleQuery): SqlWhere => {
+  const builder = new SqlWhereBuilder();
   if (query.status !== undefined) {
-    conditions.push(`r.status = ${placeholder(query.status)}`);
+    builder.and(`r.status = ${builder.param(query.status)}`);
   }
   if (query.kind !== undefined) {
-    conditions.push(`r.kind = ${placeholder(query.kind)}`);
+    builder.and(`r.kind = ${builder.param(query.kind)}`);
   }
   if (query.productId !== undefined) {
-    conditions.push(`r.product_id = ${placeholder(query.productId)}`);
+    builder.and(`r.product_id = ${builder.param(query.productId)}`);
   }
   if (query.categoryId !== undefined) {
-    conditions.push(`r.category_id = ${placeholder(query.categoryId)}`);
+    builder.and(`r.category_id = ${builder.param(query.categoryId)}`);
   }
   if (query.segmentCode !== undefined) {
-    conditions.push(`r.segment_code = ${placeholder(query.segmentCode)}`);
+    builder.and(`r.segment_code = ${builder.param(query.segmentCode)}`);
   }
   if (query.activeAt !== undefined) {
-    conditions.push(ruleInForceAt('r', placeholder(query.activeAt)));
+    builder.and(ruleInForceAt('r', builder.param(query.activeAt)));
   }
-  return {
-    where: conditions.length === 0 ? '' : `where ${conditions.join(' and ')}`,
-    values,
-  };
+  return builder.build();
 };

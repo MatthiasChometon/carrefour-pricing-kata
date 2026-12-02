@@ -139,14 +139,14 @@ export class PgPricingRuleRepository extends PricingRuleRepository {
   private async countBeyondLastPage(
     query: PricingRuleQuery,
     where: string,
-    values: unknown[],
+    values: readonly unknown[],
   ): Promise<string> {
     if (query.page === 1) {
       return '0';
     }
     const { rows } = await this.pool.query<{ total: string }>(
       `select count(*) as total from pricing_rule r ${where}`,
-      values,
+      [...values],
     );
     return rows[0]?.total ?? '0';
   }
