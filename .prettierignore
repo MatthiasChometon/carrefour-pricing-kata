@@ -3,3 +3,5 @@ dist
 coverage
 .next
 node_modules
+# Kata statement, kept exactly as delivered
+Instruction.md
