@@ -4,8 +4,8 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { describe, expect, it } from 'vitest';
-import { DomainError } from '../../../domain/domain-error.ts';
 import type { DomainErrorKind } from '../../../domain/domain-error-kind.type.ts';
+import { DomainError } from '../../../domain/domain-error.ts';
 import { shouldReport } from './should-report.ts';
 
 class ExampleDomainError extends DomainError {

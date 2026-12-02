@@ -8,8 +8,8 @@ import { problemOf } from '../shared/infrastructure/testing/response-body.ts';
 import { createTestPool } from '../shared/infrastructure/testing/test-pool.ts';
 import type { AccessToken } from './domain/access-token.type.ts';
 import { TokenIssuer } from './domain/token-issuer.ts';
-import { TEST_CAPTCHA_TOKEN, UNAVAILABLE_CAPTCHA_TOKEN } from './testing/fake-captcha-verifier.ts';
 import { type TestUser, clearAppUsers, insertAppUser } from './testing/app-user.builder.ts';
+import { TEST_CAPTCHA_TOKEN, UNAVAILABLE_CAPTCHA_TOKEN } from './testing/fake-captcha-verifier.ts';
 import { ProbeModule } from '../shared/application/testing/probe.module.ts';
 
 const PROBLEM_JSON = /^application\/problem\+json/;

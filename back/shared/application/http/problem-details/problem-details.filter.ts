@@ -1,12 +1,12 @@
 import { type ArgumentsHost, Catch, type ExceptionFilter, Logger } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { STATUS_CODES } from 'node:http';
+import { DomainError } from '../../../domain/domain-error.ts';
 import type { ErrorReporter } from '../error-reporting/error-reporter.ts';
 import { shouldReport } from '../error-reporting/should-report.ts';
 import { readRequestId } from '../request-id/read-request-id.ts';
 import type { ProblemDetails } from './problem-details.type.ts';
 import { STATUS_INTERNAL_SERVER_ERROR, STATUS_UNAUTHORIZED } from './status-codes.constants.ts';
-import { DomainError } from '../../../domain/domain-error.ts';
 import { toProblem } from './to-problem.ts';
 import { UNAVAILABLE_RETRY_AFTER_SECONDS } from './unavailable-retry-after.constants.ts';
 import { withoutReservedMembers } from './without-reserved-members.ts';

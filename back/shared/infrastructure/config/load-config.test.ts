@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { InvalidConfigError } from './invalid-config.error.ts';
 import { CLOUDFLARE_IP_RANGES } from './cloudflare-ip-ranges.constants.ts';
+import { InvalidConfigError } from './invalid-config.error.ts';
 import { loadConfig } from './load-config.ts';
 
 const validEnvironment = {

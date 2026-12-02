@@ -1,5 +1,5 @@
-import { join } from 'node:path';
 import * as Sentry from '@sentry/nestjs';
+import { join } from 'node:path';
 import { loadConfig } from './shared/infrastructure/config/load-config.ts';
 import { loadEnvFileIfPresent } from './shared/infrastructure/config/load-env-file.ts';
 import { buildSentryOptions } from './shared/infrastructure/observability/sentry-options.ts';
