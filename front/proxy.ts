@@ -8,6 +8,7 @@ import { publicEnv } from '@/shared/env/public-env';
 import { serverEnv } from '@/shared/env/server-env';
 import { buildCsp } from '@/security/content-security-policy';
 import { createNonce } from '@/security/create-nonce';
+import { normalizeForwardedFor } from '@/security/forwarded-for';
 import { sentryIngestOrigin } from '@/security/sentry-ingest-origin';
 
 const handleI18nRouting = createMiddleware(routing);
@@ -15,7 +16,8 @@ const handleI18nRouting = createMiddleware(routing);
 const INGEST_ORIGIN = sentryIngestOrigin(publicEnv.NEXT_PUBLIC_SENTRY_DSN);
 
 /**
- * Runs before every page: a fresh CSP nonce, the sign-in gate (a verified token only), then next-intl's locale routing. The nonce travels to the render
+ * Runs before every page: a fresh CSP nonce, the client address the app may trust, the sign-in
+ * gate (a verified token only), then next-intl's locale routing. The nonce travels to the render
  * through the request headers (`x-nonce`).
  */
 const proxy = async (request: NextRequest): Promise<NextResponse> => {
@@ -41,6 +43,7 @@ const proxy = async (request: NextRequest): Promise<NextResponse> => {
   if (decision.kind === 'redirect') {
     response = NextResponse.redirect(new URL(decision.to, request.url));
   } else {
+    normalizeForwardedFor(request.headers, env.TRUSTED_PROXY_HOPS);
     request.headers.set('x-nonce', nonce);
     request.headers.set('content-security-policy', csp);
     response = handleI18nRouting(request);
