@@ -12,7 +12,7 @@ import { Money } from '../money/money.ts';
 import { RuleConflictResolver } from './rule-conflict-resolver.ts';
 
 /** Four units at 2.50 €: a 10.00 € line. */
-const LINE = new BasketLine(Money.ofCents(250), 4);
+const LINE = BasketLine.of(Money.ofCents(250), 4);
 
 const resolver = new RuleConflictResolver();
 

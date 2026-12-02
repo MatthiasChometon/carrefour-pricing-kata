@@ -7,13 +7,13 @@ import type { QuoteDiscount } from '../domain/discount/quote-discount.ts';
 import { Money } from '../domain/money/money.ts';
 
 export const percentage = (basisPoints: number): QuoteDiscount =>
-  new PercentageQuoteDiscount(basisPoints);
+  PercentageQuoteDiscount.of(basisPoints);
 
 export const fixedAmount = (amountOffCents: number): QuoteDiscount =>
-  new FixedAmountQuoteDiscount(Money.ofCents(amountOffCents));
+  FixedAmountQuoteDiscount.of(Money.ofCents(amountOffCents));
 
 export const buyXGetY = (buyQuantity: number, getQuantity: number): QuoteDiscount =>
-  new BuyXGetYQuoteDiscount(buyQuantity, getQuantity);
+  BuyXGetYQuoteDiscount.of(buyQuantity, getQuantity);
 
 /** A stackable 10 % rule of priority 100, unless told otherwise. */
 export const buildCandidate = (overrides: Partial<CandidateRule> = {}): CandidateRule => ({

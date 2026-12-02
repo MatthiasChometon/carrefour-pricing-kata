@@ -2,10 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { buyXGetY, fixedAmount, percentage } from '../../testing/candidate.builder.ts';
 import { Money } from '../money/money.ts';
 import { BasketLine } from './basket-line.ts';
+import { BuyXGetYQuoteDiscount } from './buy-x-get-y-quote-discount.ts';
+import { FixedAmountQuoteDiscount } from './fixed-amount-quote-discount.ts';
+import { PercentageQuoteDiscount } from './percentage-quote-discount.ts';
 import type { QuoteDiscount } from './quote-discount.ts';
 
 const line = (unitPriceCents: number, quantity: number): BasketLine =>
-  new BasketLine(Money.ofCents(unitPriceCents), quantity);
+  BasketLine.of(Money.ofCents(unitPriceCents), quantity);
 
 /** What `discount` takes off `basketLine` with `amountLeftCents` still to pay, in cents. */
 const discountAmount = (
@@ -111,5 +114,19 @@ describe('QuoteDiscount.takenFrom', () => {
 
       expect(taken).toBe(100);
     });
+  });
+});
+
+describe('the factories of a quote', () => {
+  it.each([
+    { case: 'a percentage of 0 basis points', build: () => PercentageQuoteDiscount.of(0) },
+    { case: 'a percentage above 100 %', build: () => PercentageQuoteDiscount.of(10_001) },
+    { case: 'a fractional basis point', build: () => PercentageQuoteDiscount.of(12.5) },
+    { case: 'a fixed amount of 0', build: () => FixedAmountQuoteDiscount.of(Money.ZERO) },
+    { case: 'a buy quantity of 0', build: () => BuyXGetYQuoteDiscount.of(0, 1) },
+    { case: 'a fractional get quantity', build: () => BuyXGetYQuoteDiscount.of(2, 0.5) },
+    { case: 'a basket line of 0 units', build: () => BasketLine.of(Money.ofCents(250), 0) },
+  ])('refuse $case', ({ build }) => {
+    expect(build).toThrow(RangeError);
   });
 });

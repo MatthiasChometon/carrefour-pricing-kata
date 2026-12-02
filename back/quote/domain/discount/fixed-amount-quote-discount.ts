@@ -6,8 +6,16 @@ import { QuoteDiscount } from './quote-discount.ts';
 export class FixedAmountQuoteDiscount extends QuoteDiscount {
   readonly kind = 'fixed_amount';
 
-  constructor(readonly amountOff: Money) {
+  private constructor(readonly amountOff: Money) {
     super();
+  }
+
+  /** Throws a `RangeError` unless the amount is at least 1 cent. */
+  static of(amountOff: Money): FixedAmountQuoteDiscount {
+    if (!amountOff.isPositive()) {
+      throw new RangeError('A fixed amount off is at least 1 cent, not 0.');
+    }
+    return new FixedAmountQuoteDiscount(amountOff);
   }
 
   protected uncappedAmount(line: BasketLine): Money {

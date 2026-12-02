@@ -24,7 +24,7 @@ export class BasketPricer {
   }
 
   private priceLine(product: QuotableProduct, quantity: number): QuoteLine {
-    const line = new BasketLine(product.unitPrice, quantity);
+    const line = BasketLine.of(product.unitPrice, quantity);
     const appliedRules = this.resolver.resolve(line, product.candidates);
     const discount = Money.sum(appliedRules.map((rule) => rule.discount));
     return {

@@ -13,14 +13,13 @@ import type { CandidateRow } from './candidate-row.type.ts';
 
 /** One reader per kind; the check constraints of the table set the fields of each kind. */
 const DISCOUNT_READERS: { [K in QuoteDiscountKind]: (row: CandidateRow) => QuoteDiscount } = {
-  percentage: (row) =>
-    new PercentageQuoteDiscount(requiredColumn(row.basis_points, 'basis_points')),
+  percentage: (row) => PercentageQuoteDiscount.of(requiredColumn(row.basis_points, 'basis_points')),
   fixed_amount: (row) =>
-    new FixedAmountQuoteDiscount(
+    FixedAmountQuoteDiscount.of(
       Money.ofCents(requiredColumn(row.amount_off_cents, 'amount_off_cents')),
     ),
   buy_x_get_y: (row) =>
-    new BuyXGetYQuoteDiscount(
+    BuyXGetYQuoteDiscount.of(
       requiredColumn(row.buy_quantity, 'buy_quantity'),
       requiredColumn(row.get_quantity, 'get_quantity'),
     ),
