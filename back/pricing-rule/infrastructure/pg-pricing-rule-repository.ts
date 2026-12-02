@@ -4,6 +4,8 @@ import type { PricingRulePage } from '../domain/listing/pricing-rule-page.type.t
 import type { PricingRuleQuery } from '../domain/listing/pricing-rule-query.type.ts';
 import { PricingRuleRepository } from '../domain/pricing-rule-repository.ts';
 import type { PricingRule } from '../domain/rule/pricing-rule.ts';
+import { wholeNumber } from '../../shared/infrastructure/database/rows/parse-column.ts';
+import { requiredColumn } from '../../shared/infrastructure/database/rows/required-column.ts';
 import { toListFilters } from './listing/list-filters.ts';
 import { SORT_COLUMNS, SORT_DIRECTIONS } from './listing/pricing-rule-sort-columns.constants.ts';
 import { findPricingRule, mustFindPricingRule } from './rows/find-pricing-rule.ts';
@@ -32,7 +34,7 @@ export class PgPricingRuleRepository extends PricingRuleRepository {
     const { rows } = await this.pool.query<{ id: string }>(
       `select nextval(pg_get_serial_sequence('pricing_rule', 'id')) as id`,
     );
-    return Number(rows[0]?.id);
+    return wholeNumber(requiredColumn(rows[0]?.id ?? null, 'id'), 'id');
   }
 
   async findById(id: number): Promise<PricingRule | undefined> {

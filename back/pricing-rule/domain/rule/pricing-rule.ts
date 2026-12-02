@@ -138,22 +138,29 @@ export class PricingRule {
   /**
    * Applies a partial update read at `patch.version` and returns the fields it really changed. In
    * this order: an archived rule never changes, the patch must be based on the current version,
-   * the merged definition is checked like a new one, then an active rule only lets its wording,
-   * priority and end of validity change (and never to an end already past). A patch that changes
-   * nothing (an echo of the stored rule) records no event: there is nothing to write.
+   * an active rule only lets its wording, priority and end of validity change, whatever the new
+   * values (and never to an end already past), then the merged definition is checked like a new
+   * one. A patch that changes nothing (an echo of the stored rule) records no event: there is
+   * nothing to write.
    */
   patch({ version, ...changes }: PricingRulePatch, now: Date): PricingRuleChange[] {
     if (this.status === 'archived') {
       throw new ArchivedRuleImmutableError(this.id);
     }
     this.assertVersion(version);
-    const candidate = PricingRuleDefinition.of({ ...this.definition.toInput(), ...changes });
+    const merged = { ...this.definition.toInput(), ...changes };
+    if (this.status === 'active') {
+      const unchecked = PricingRuleDefinition.unchecked(merged);
+      this.assertActiveRuleChanges(
+        changedFieldsOf(this.definition, unchecked),
+        unchecked.validity,
+        now,
+      );
+    }
+    const candidate = PricingRuleDefinition.of(merged);
     const changedFields = changedFieldsOf(this.definition, candidate);
     if (changedFields.length === 0) {
       return changedFields;
-    }
-    if (this.status === 'active') {
-      this.assertActiveRuleChanges(changedFields, candidate.validity, now);
     }
     this.definition = candidate;
     this.record({

@@ -207,6 +207,24 @@ describe('PricingRule.patch', () => {
     expect(() => patched(rule, { version: 3, ...changes })).toThrow(PricingRuleFrozenError);
   });
 
+  it.each([
+    ['a percentage above 100 %', { discount: { kind: 'percentage', percentageOff: 150 } }],
+    ['two targets', { target: { productId: 2, categoryId: 3 } }],
+    [
+      'overlapping windows',
+      {
+        windows: [
+          { isoWeekday: 1, startsAt: '08:00', endsAt: '10:00' },
+          { isoWeekday: 1, startsAt: '09:00', endsAt: '11:00' },
+        ],
+      },
+    ],
+  ] as const)('refuses as frozen, before checking it, %s on an active rule', (_case, changes) => {
+    const rule = buildPricingRule({ status: 'active', version: 3 });
+
+    expect(() => patched(rule, { version: 3, ...changes })).toThrow(PricingRuleFrozenError);
+  });
+
   it('refuses to end an active rule in the past', () => {
     const rule = buildPricingRule({ status: 'active', version: 3 });
 

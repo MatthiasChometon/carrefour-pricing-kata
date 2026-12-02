@@ -50,6 +50,17 @@ export class PricingRuleDefinition {
     });
   }
 
+  /**
+   * Client data not checked yet, built only to find which fields a patch changes before it is
+   * validated: an active rule refuses a change of a frozen field whatever its value.
+   */
+  static unchecked(input: PricingRuleDefinitionInput): PricingRuleDefinition {
+    return PricingRuleDefinition.restore({
+      ...input,
+      target: RuleTarget.unchecked(input.target).toValue(),
+    });
+  }
+
   /** From storage, trusted: the table constraints hold the same rules. */
   static restore(stored: StoredDefinition): PricingRuleDefinition {
     return new PricingRuleDefinition({

@@ -459,13 +459,13 @@ classDiagram
 
 **Domain events.**
 
-| Event                  | Recorded by          | Payload besides `ruleId`, `occurredAt`           |
-| ---------------------- | -------------------- | ------------------------------------------------ |
-| `PricingRuleCreated`   | `PricingRule.create` | `kind`                                           |
-| `PricingRuleUpdated`   | `patch`              | `changedFields` (empty when the patch echoed it) |
-| `PricingRuleActivated` | `activate`           | —                                                |
-| `PricingRuleArchived`  | `archive`            | —                                                |
-| `PricingRuleDeleted`   | `delete`             | —                                                |
+| Event                  | Recorded by          | Payload besides `ruleId`, `occurredAt`                      |
+| ---------------------- | -------------------- | ----------------------------------------------------------- |
+| `PricingRuleCreated`   | `PricingRule.create` | `kind`                                                      |
+| `PricingRuleUpdated`   | `patch`              | `changedFields`, never empty: a no-op patch records nothing |
+| `PricingRuleActivated` | `activate`           | —                                                           |
+| `PricingRuleArchived`  | `archive`            | —                                                           |
+| `PricingRuleDeleted`   | `delete`             | —                                                           |
 
 They are published in process, after the commit, through the `DomainEventPublisher` port; the only adapter, `LoggingDomainEventPublisher`, writes one structured pino line per event. No broker and no outbox: nothing outside the API reacts to a rule change yet, and the `audit_log` trigger stays the audit trail ([ADR 0022](adr/0022-object-oriented-domain-model.md)).
 

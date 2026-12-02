@@ -162,3 +162,35 @@ describe('PricingRuleDefinition.of', () => {
     expect(violationOf(buildDefinitionInput(overrides))).toBe(violation);
   });
 });
+
+describe('PricingRuleDefinition.of, with several broken rules', () => {
+  it.each([
+    [
+      'validity first',
+      {
+        validUntil: new Date('2026-09-01T00:00:00Z'),
+        priority: 5000,
+        name: ' ',
+      },
+      'period_reversed',
+    ],
+    ['then priority', { priority: 5000, name: ' ' }, 'priority_out_of_range'],
+    [
+      'then the name, before the discount',
+      { name: ' ', discount: { kind: 'percentage', percentageOff: 0 } },
+      'name_blank',
+    ],
+    [
+      'then the discount, before the target',
+      {
+        discount: { kind: 'percentage', percentageOff: 0 },
+        target: { productId: 1, categoryId: 2 },
+      },
+      'percentage_out_of_range',
+    ],
+  ] as const)('reports the first one, %s', (_case, overrides, code) => {
+    expect(() => PricingRuleDefinition.of(buildDefinitionInput(overrides))).toThrow(
+      new InvalidPricingRuleError(code),
+    );
+  });
+});
