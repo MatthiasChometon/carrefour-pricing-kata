@@ -15,7 +15,9 @@ export type StackServer = {
 /**
  * The real API, built (`back/dist`), on the dedicated database, with NODE_ENV=test: production
  * refuses TURNSTILE_ENABLED=false. The login then accepts any captcha token, so the run
- * stays hermetic while the browser stub supplies one (ADR 0020).
+ * stays hermetic while the browser stub supplies one (ADR 0020). The load-test rate-limit profile
+ * (also NODE_ENV=test only) lifts the global per-IP limit that every browser of the run, all on
+ * 127.0.0.1, would share; the login limits stay in force.
  */
 const apiServer = (settings: StackSettings): StackServer => ({
   name: 'api',
@@ -30,6 +32,7 @@ const apiServer = (settings: StackSettings): StackServer => ({
     LOG_LEVEL: 'warn',
     TURNSTILE_ENABLED: 'false',
     SWAGGER_ENABLED: 'false',
+    RATE_LIMIT_PROFILE: 'load-test',
   },
   readyUrl: `${settings.apiOrigin}/health/live`,
 });

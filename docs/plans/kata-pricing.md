@@ -86,7 +86,7 @@ Good Price team, head-office tool “OnePrice”: a **pricing manager** sets up 
   - [ ] Lighthouse CI budgets (LCP ≤ 2.5 s, CLS ≤ 0.1, TBT ≤ 200 ms; desktop gates, mobile warns); CI job `e2e`; `docs/testing.md`.
   - [ ] Once L8 merges: turn the `test.fixme` of `business-screens.e2e.test.ts` into specs, add their visual baselines and Lighthouse URLs.
   - [ ] Front soft 404: loading boundary moved into `app/[locale]/(app)/`, so `[...rest]` answers a real 404 (`test.fail` dropped).
-  - [ ] After L10 merges: run the e2e API with `RATE_LIMIT_PROFILE=load-test` instead of rationing logins.
+  - [x] After L10 merges: the e2e API runs with `RATE_LIMIT_PROFILE=load-test` (global per-IP limit lifted); that profile keeps the login limits by design, so specs still ration sign-ins.
 - [ ] L10 — k6 + budgets, full docker compose, final security pass.
 - [ ] L11 — README, acceptance criteria linked to tests, `docs/`, debrief notes; one full run of every long test.
 - [ ] L12 — BigQuery bonus if time allows; final push to GitLab.

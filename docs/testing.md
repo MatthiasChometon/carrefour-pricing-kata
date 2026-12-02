@@ -44,7 +44,7 @@ The front runs as in production (`NODE_ENV=production`, Secure cookie). The API 
 What the specs rely on:
 
 - **Sessions**: the `setup` project signs the pricing manager and the data analyst in once through the real form; specs reuse the cookies saved in `e2e/.auth/`.
-- **Login rate limits** (ADR 0011): 5 attempts per minute per account and 20 per client IP. Every browser signs in from 127.0.0.1, so the 20 are shared by the whole run: specs sign in sparingly and each failed-login visual spec uses its own e-mail. Follow-up: once the L10 branch merges, its `RATE_LIMIT_PROFILE=load-test` (allowed only with `NODE_ENV=test`) can lift these limits for the e2e API too; do not add a second knob.
+- **Login rate limits** (ADR 0011): 5 attempts per minute per account and 20 per client IP. Every browser signs in from 127.0.0.1, so the 20 are shared by the whole run: specs sign in sparingly and each failed-login visual spec uses its own e-mail. The e2e API runs with `RATE_LIMIT_PROFILE=load-test` (allowed only with `NODE_ENV=test`), which lifts the global limit of 100 requests per minute per IP and route; it leaves the login limits in force by design, so this constraint stays.
 - **Hermetic network**: every request leaving the stack is aborted; Cloudflare Turnstile is replaced by a local stub that solves at once.
 - **Accessible locators only**: `getByRole`, `getByLabel`, `getByText` (lint rule `playwright/no-raw-locators`), web-first assertions, no fixed waits.
 - **axe on every page**: an automatic fixture scans the page each passing test ends on (WCAG 2.2 AA tags); `accessibility.e2e.test.ts` walks every page in light and dark.
