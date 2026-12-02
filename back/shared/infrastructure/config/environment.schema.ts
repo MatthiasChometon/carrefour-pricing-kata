@@ -14,7 +14,7 @@ const origin = z.url().refine((value) => new URL(value).origin === value, {
 const timeoutMs = z.coerce.number().int().min(100).max(ONE_MINUTE_IN_MS).default(5_000);
 
 const cidr = z.string().refine((value) => parseCidr(value) !== undefined, {
-  error: 'must be IP ranges in CIDR notation, such as 173.245.48.0/20,2400:cb00::/32',
+  error: 'must be IP ranges in CIDR notation (IPv4 /8 to /32, IPv6 /16 to /128, no zone id)',
 });
 
 /** A dotenv line `NAME=` sets an empty string: it means "not set", like a missing line. */
