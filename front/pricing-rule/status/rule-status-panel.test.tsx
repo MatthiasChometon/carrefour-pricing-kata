@@ -69,6 +69,18 @@ describe('RuleStatusPanel', () => {
     expect(routerMock.refresh).toHaveBeenCalled();
   });
 
+  it('turns the edit link into a disabled button while a change runs', async () => {
+    vi.mocked(activateRule).mockReturnValue(new Promise(() => undefined));
+    renderWithIntl(<RuleStatusPanel id={7} version={3} status="draft" canWrite />);
+    const user = userEvent.setup();
+
+    await user.click(screen.getByRole('button', { name: 'Activate' }));
+    await user.click(screen.getByRole('button', { name: 'Activate' }));
+
+    expect(screen.queryByRole('link', { name: 'Edit' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Edit' })).toBeDisabled();
+  });
+
   it('does nothing when the confirmation is cancelled', async () => {
     renderWithIntl(<RuleStatusPanel id={7} version={3} status="active" canWrite />);
     const user = userEvent.setup();

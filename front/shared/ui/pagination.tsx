@@ -7,7 +7,10 @@ import { cn } from './cn';
 
 type Href = { pathname: string; query: Record<string, string> };
 
-/** Previous and next page links; the current position is spoken as "page X of Y". */
+/**
+ * Previous and next page links; the current position is spoken as "page X of Y". At either end
+ * the missing link keeps its place as plain text hidden from assistive technologies.
+ */
 export const Pagination = ({
   page,
   pageCount,
@@ -31,21 +34,19 @@ export const Pagination = ({
           {t('previous')}
         </Link>
       ) : (
-        <span aria-disabled="true" className={disabled}>
+        <span aria-hidden="true" className={disabled}>
           <ChevronLeft aria-hidden="true" />
           {t('previous')}
         </span>
       )}
-      <p className="text-muted-foreground text-sm" aria-current="page">
-        {t('position', { page, pageCount })}
-      </p>
+      <p className="text-muted-foreground text-sm">{t('position', { page, pageCount })}</p>
       {page < pageCount ? (
         <Link href={hrefOf(page + 1)} className={link} rel="next">
           {t('next')}
           <ChevronRight aria-hidden="true" />
         </Link>
       ) : (
-        <span aria-disabled="true" className={disabled}>
+        <span aria-hidden="true" className={disabled}>
           {t('next')}
           <ChevronRight aria-hidden="true" />
         </span>

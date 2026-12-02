@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 import { useOptimistic, useRef, useTransition } from 'react';
 import { toast } from 'sonner';
 import { Link, useRouter } from '@/i18n/navigation';
-import { buttonVariants } from '@/shared/ui/button';
+import { Button, buttonVariants } from '@/shared/ui/button';
 import { RuleStatusBadge } from '../display/rule-status-badge';
 import type { PricingRuleStatus } from '../pricing-rule.type';
 import { ConfirmActionButton } from './confirm-action-button';
@@ -69,16 +69,22 @@ export const RuleStatusPanel = ({ id, version, status, canWrite }: Props): React
       </p>
       {canWrite ? (
         <div className="flex flex-wrap gap-2">
-          {shownStatus !== 'archived' && (
-            <Link
-              href={`/rules/${String(id)}/edit`}
-              className={buttonVariants({ variant: 'outline' })}
-              aria-disabled={pending}
-            >
-              <Pencil aria-hidden="true" />
-              {t('detail.edit')}
-            </Link>
-          )}
+          {shownStatus !== 'archived' &&
+            (pending ? (
+              // A link cannot be disabled: while a change runs, a disabled button stands in for it.
+              <Button variant="outline" disabled>
+                <Pencil aria-hidden="true" />
+                {t('detail.edit')}
+              </Button>
+            ) : (
+              <Link
+                href={`/rules/${String(id)}/edit`}
+                className={buttonVariants({ variant: 'outline' })}
+              >
+                <Pencil aria-hidden="true" />
+                {t('detail.edit')}
+              </Link>
+            ))}
           {shownStatus === 'draft' && (
             <ConfirmActionButton
               label={t('actions.activate')}

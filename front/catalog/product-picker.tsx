@@ -19,7 +19,8 @@ type Search =
 
 /**
  * Searches the catalogue as the person types (debounced; an older answer never overwrites a newer
- * one) and lists the matches as buttons. The count of matches is announced politely.
+ * one) and lists the matches as buttons. The count of matches is announced politely. Choosing a
+ * match empties the list, so focus goes back to the search field rather than to the page body.
  */
 export const ProductPicker = ({
   onChoose,
@@ -37,6 +38,7 @@ export const ProductPicker = ({
   const [search, setSearch] = useState<Search>({ status: 'idle' });
   const latest = useRef(0);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const input = useRef<HTMLInputElement>(null);
 
   useEffect(
     () => (): void => {
@@ -77,6 +79,7 @@ export const ProductPicker = ({
     <div className="grid gap-1.5">
       <Label htmlFor={id}>{t('search')}</Label>
       <Input
+        ref={input}
         id={id}
         type="search"
         autoComplete="off"
@@ -107,6 +110,7 @@ export const ProductPicker = ({
                 onClick={() => {
                   onChoose(product);
                   searchFor('');
+                  input.current?.focus();
                 }}
               >
                 <span>{product.label}</span>
