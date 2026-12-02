@@ -10,12 +10,12 @@ import {
   IsPositive,
   Max,
   IsString,
-  MaxLength,
   Min,
   ValidateIf,
   ValidateNested,
 } from 'class-validator';
 import { IsInstant } from '../../../shared/application/http/validation/is-instant.decorator.ts';
+import { MaxCharacters } from '../../../shared/application/http/validation/max-characters.decorator.ts';
 import {
   MAX_CATEGORY_ID,
   MAX_DESCRIPTION_LENGTH,
@@ -41,7 +41,7 @@ export class UpdatePricingRuleBaseDto {
   @ApiPropertyOptional({ example: 'Coffee -15 % on Saturday evenings', maxLength: MAX_NAME_LENGTH })
   @ValidateIf(isPresent)
   @IsString()
-  @MaxLength(MAX_NAME_LENGTH)
+  @MaxCharacters(MAX_NAME_LENGTH)
   readonly name?: string;
 
   @ApiPropertyOptional({
@@ -52,7 +52,7 @@ export class UpdatePricingRuleBaseDto {
   })
   @IsOptional()
   @IsString()
-  @MaxLength(MAX_DESCRIPTION_LENGTH)
+  @MaxCharacters(MAX_DESCRIPTION_LENGTH)
   readonly description?: string | null;
 
   @ApiPropertyOptional({
