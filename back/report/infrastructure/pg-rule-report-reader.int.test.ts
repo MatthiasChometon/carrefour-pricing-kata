@@ -6,7 +6,8 @@ import {
   insertPricingRule,
   type PricingRuleRow,
 } from '../../pricing-rule/testing/public.ts';
-import { clearTestData, createTestPool } from '../../shared/infrastructure/testing/test-pool.ts';
+import { createTestPool } from '../../shared/infrastructure/testing/test-pool.ts';
+import { clearTestData } from '../../testing/clear-test-data.ts';
 import type { EffectivenessQuery } from '../domain/effectiveness/effectiveness-query.type.ts';
 import type { RuleEffectiveness } from '../domain/effectiveness/rule-effectiveness.type.ts';
 import { insertSaleWithLines } from '../testing/sales.builder.ts';

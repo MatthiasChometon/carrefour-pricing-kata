@@ -8,7 +8,8 @@ import { insertCategory, insertProduct, validEan } from '../catalog/testing/publ
 import { createTestApp } from '../testing/create-test-app.ts';
 import { buildPricingRule, insertPricingRule } from '../pricing-rule/testing/public.ts';
 import { problemOf } from '../shared/infrastructure/testing/response-body.ts';
-import { clearTestData, createTestPool } from '../shared/infrastructure/testing/test-pool.ts';
+import { createTestPool } from '../shared/infrastructure/testing/test-pool.ts';
+import { clearTestData } from '../testing/clear-test-data.ts';
 import type { ExportSummaryResponse } from './application/report-response.type.ts';
 import { ReportExporter } from './domain/report-exporter.ts';
 import { InMemoryReportExporter } from './testing/in-memory-report-exporter.ts';

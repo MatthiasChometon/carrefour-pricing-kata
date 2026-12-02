@@ -12,7 +12,8 @@ import {
   insertPricingRule,
   type PricingRuleRow,
 } from '../../pricing-rule/testing/public.ts';
-import { clearTestData, createTestPool } from '../../shared/infrastructure/testing/test-pool.ts';
+import { createTestPool } from '../../shared/infrastructure/testing/test-pool.ts';
+import { clearTestData } from '../../testing/clear-test-data.ts';
 import type { CandidateQuery } from '../domain/candidates/candidate-query.type.ts';
 import { QUOTE_NOW } from '../testing/test-clock.ts';
 import { insertTimeWindow } from '../testing/time-window.builder.ts';

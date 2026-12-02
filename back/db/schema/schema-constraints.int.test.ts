@@ -11,7 +11,8 @@ import {
   insertPricingRule,
   type PricingRuleRow,
 } from '../../pricing-rule/testing/public.ts';
-import { clearTestData, createTestPool } from '../../shared/infrastructure/testing/test-pool.ts';
+import { createTestPool } from '../../shared/infrastructure/testing/test-pool.ts';
+import { clearTestData } from '../../testing/clear-test-data.ts';
 
 describe('schema constraints', () => {
   let pool: Pool;

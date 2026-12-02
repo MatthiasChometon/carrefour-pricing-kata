@@ -12,7 +12,8 @@ import {
   type PricingRuleRow,
 } from '../pricing-rule/testing/public.ts';
 import { problemOf } from '../shared/infrastructure/testing/response-body.ts';
-import { clearTestData, createTestPool } from '../shared/infrastructure/testing/test-pool.ts';
+import { createTestPool } from '../shared/infrastructure/testing/test-pool.ts';
+import { clearTestData } from '../testing/clear-test-data.ts';
 import type { QuoteLineResponse, QuoteResponse } from './application/quote-response.type.ts';
 import { insertTimeWindow } from './testing/time-window.builder.ts';
 

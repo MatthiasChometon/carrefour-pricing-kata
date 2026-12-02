@@ -3,7 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { ConstraintProblems } from '../../application/http/problem-details/constraint-problems/constraint-problems.ts';
 import type { ProblemDraft } from '../../application/http/problem-details/problem-document/problem-details.type.ts';
 import { toProblem as mapToProblem } from '../../application/http/problem-details/to-problem/to-problem.ts';
-import { clearTestData, createTestPool } from '../testing/test-pool.ts';
+import { createTestPool, truncateTables } from '../testing/test-pool.ts';
 
 /** Raw SQL on purpose: shared imports no slice, not even its test builders. */
 const insertCategory = (pool: Pool, code: string): Promise<unknown> =>
@@ -30,7 +30,7 @@ describe('real PostgreSQL errors as HTTP problems', () => {
   });
 
   beforeEach(async () => {
-    await clearTestData(pool);
+    await truncateTables(pool, ['product', 'category']);
   });
 
   afterAll(async () => {
