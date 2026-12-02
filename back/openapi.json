@@ -2643,13 +2643,14 @@
             "description": "Higher wins between competing rules.",
             "minimum": 0,
             "maximum": 1000,
-            "default": 0,
-            "example": 50
+            "example": 50,
+            "default": 0
           },
           "stackable": {
             "type": "boolean",
-            "default": false,
-            "example": false
+            "description": "Whether it adds up with the other rules of the line instead of competing.",
+            "example": false,
+            "default": false
           },
           "timeWindows": {
             "description": "Weekly slots (Europe/Paris) the rule is limited to; none means at any time.",
@@ -2727,13 +2728,14 @@
             "description": "Higher wins between competing rules.",
             "minimum": 0,
             "maximum": 1000,
-            "default": 0,
-            "example": 50
+            "example": 50,
+            "default": 0
           },
           "stackable": {
             "type": "boolean",
-            "default": false,
-            "example": false
+            "description": "Whether it adds up with the other rules of the line instead of competing.",
+            "example": false,
+            "default": false
           },
           "timeWindows": {
             "description": "Weekly slots (Europe/Paris) the rule is limited to; none means at any time.",
@@ -2811,13 +2813,14 @@
             "description": "Higher wins between competing rules.",
             "minimum": 0,
             "maximum": 1000,
-            "default": 0,
-            "example": 50
+            "example": 50,
+            "default": 0
           },
           "stackable": {
             "type": "boolean",
-            "default": false,
-            "example": false
+            "description": "Whether it adds up with the other rules of the line instead of competing.",
+            "example": false,
+            "default": false
           },
           "timeWindows": {
             "description": "Weekly slots (Europe/Paris) the rule is limited to; none means at any time.",
@@ -2854,19 +2857,14 @@
       "UpdatePricingRuleBaseDto": {
         "type": "object",
         "properties": {
-          "version": {
-            "type": "number",
-            "description": "The version last read; 409 if the rule changed since.",
-            "example": 1
-          },
           "name": {
             "type": "string",
-            "example": "Coffee -15 % on Saturday evenings",
+            "example": "Coffee -10 % on Saturday evenings",
             "maxLength": 120
           },
           "description": {
             "type": "string",
-            "example": "Loyalty week, extended",
+            "example": "Loyalty week",
             "maxLength": 1000,
             "nullable": true
           },
@@ -2874,46 +2872,56 @@
             "type": "number",
             "nullable": true,
             "maximum": 9007199254740991,
-            "description": "Retargets the rule to this product.",
+            "description": "Targeted product; exactly one of productId and categoryId.",
             "example": 12
           },
           "categoryId": {
             "type": "number",
             "nullable": true,
             "maximum": 32767,
-            "description": "Retargets the rule to this category.",
+            "description": "Targeted category; exactly one of productId and categoryId.",
             "example": 3
           },
           "segmentCode": {
             "type": "string",
-            "example": "pass",
+            "description": "Restricts the rule to one customer segment; absent means every customer.",
+            "example": "loyalty",
             "nullable": true
           },
           "validFrom": {
             "type": "string",
+            "description": "Start of validity, inclusive.",
             "example": "2026-10-01T00:00:00+02:00"
           },
           "validUntil": {
             "type": "string",
-            "example": "2026-11-15T00:00:00+01:00",
+            "description": "End of validity, exclusive; absent means open-ended.",
+            "example": "2026-11-01T00:00:00+01:00",
             "nullable": true
           },
           "priority": {
             "type": "number",
+            "description": "Higher wins between competing rules.",
             "minimum": 0,
             "maximum": 1000,
-            "example": 80
+            "example": 50
           },
           "stackable": {
             "type": "boolean",
-            "example": true
+            "description": "Whether it adds up with the other rules of the line instead of competing.",
+            "example": false
           },
           "timeWindows": {
-            "description": "Replaces every window; [] clears.",
+            "description": "Weekly slots (Europe/Paris) the rule is limited to; none means at any time.",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/TimeWindowDto"
             }
+          },
+          "version": {
+            "type": "number",
+            "description": "The version last read; 409 if the rule changed since.",
+            "example": 1
           }
         },
         "required": [
@@ -2923,19 +2931,14 @@
       "UpdatePercentageRuleDto": {
         "type": "object",
         "properties": {
-          "version": {
-            "type": "number",
-            "description": "The version last read; 409 if the rule changed since.",
-            "example": 1
-          },
           "name": {
             "type": "string",
-            "example": "Coffee -15 % on Saturday evenings",
+            "example": "Coffee -10 % on Saturday evenings",
             "maxLength": 120
           },
           "description": {
             "type": "string",
-            "example": "Loyalty week, extended",
+            "example": "Loyalty week",
             "maxLength": 1000,
             "nullable": true
           },
@@ -2943,46 +2946,56 @@
             "type": "number",
             "nullable": true,
             "maximum": 9007199254740991,
-            "description": "Retargets the rule to this product.",
+            "description": "Targeted product; exactly one of productId and categoryId.",
             "example": 12
           },
           "categoryId": {
             "type": "number",
             "nullable": true,
             "maximum": 32767,
-            "description": "Retargets the rule to this category.",
+            "description": "Targeted category; exactly one of productId and categoryId.",
             "example": 3
           },
           "segmentCode": {
             "type": "string",
-            "example": "pass",
+            "description": "Restricts the rule to one customer segment; absent means every customer.",
+            "example": "loyalty",
             "nullable": true
           },
           "validFrom": {
             "type": "string",
+            "description": "Start of validity, inclusive.",
             "example": "2026-10-01T00:00:00+02:00"
           },
           "validUntil": {
             "type": "string",
-            "example": "2026-11-15T00:00:00+01:00",
+            "description": "End of validity, exclusive; absent means open-ended.",
+            "example": "2026-11-01T00:00:00+01:00",
             "nullable": true
           },
           "priority": {
             "type": "number",
+            "description": "Higher wins between competing rules.",
             "minimum": 0,
             "maximum": 1000,
-            "example": 80
+            "example": 50
           },
           "stackable": {
             "type": "boolean",
-            "example": true
+            "description": "Whether it adds up with the other rules of the line instead of competing.",
+            "example": false
           },
           "timeWindows": {
-            "description": "Replaces every window; [] clears.",
+            "description": "Weekly slots (Europe/Paris) the rule is limited to; none means at any time.",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/TimeWindowDto"
             }
+          },
+          "version": {
+            "type": "number",
+            "description": "The version last read; 409 if the rule changed since.",
+            "example": 1
           },
           "kind": {
             "type": "string",
@@ -3004,19 +3017,14 @@
       "UpdateFixedAmountRuleDto": {
         "type": "object",
         "properties": {
-          "version": {
-            "type": "number",
-            "description": "The version last read; 409 if the rule changed since.",
-            "example": 1
-          },
           "name": {
             "type": "string",
-            "example": "Coffee -15 % on Saturday evenings",
+            "example": "Coffee -10 % on Saturday evenings",
             "maxLength": 120
           },
           "description": {
             "type": "string",
-            "example": "Loyalty week, extended",
+            "example": "Loyalty week",
             "maxLength": 1000,
             "nullable": true
           },
@@ -3024,46 +3032,56 @@
             "type": "number",
             "nullable": true,
             "maximum": 9007199254740991,
-            "description": "Retargets the rule to this product.",
+            "description": "Targeted product; exactly one of productId and categoryId.",
             "example": 12
           },
           "categoryId": {
             "type": "number",
             "nullable": true,
             "maximum": 32767,
-            "description": "Retargets the rule to this category.",
+            "description": "Targeted category; exactly one of productId and categoryId.",
             "example": 3
           },
           "segmentCode": {
             "type": "string",
-            "example": "pass",
+            "description": "Restricts the rule to one customer segment; absent means every customer.",
+            "example": "loyalty",
             "nullable": true
           },
           "validFrom": {
             "type": "string",
+            "description": "Start of validity, inclusive.",
             "example": "2026-10-01T00:00:00+02:00"
           },
           "validUntil": {
             "type": "string",
-            "example": "2026-11-15T00:00:00+01:00",
+            "description": "End of validity, exclusive; absent means open-ended.",
+            "example": "2026-11-01T00:00:00+01:00",
             "nullable": true
           },
           "priority": {
             "type": "number",
+            "description": "Higher wins between competing rules.",
             "minimum": 0,
             "maximum": 1000,
-            "example": 80
+            "example": 50
           },
           "stackable": {
             "type": "boolean",
-            "example": true
+            "description": "Whether it adds up with the other rules of the line instead of competing.",
+            "example": false
           },
           "timeWindows": {
-            "description": "Replaces every window; [] clears.",
+            "description": "Weekly slots (Europe/Paris) the rule is limited to; none means at any time.",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/TimeWindowDto"
             }
+          },
+          "version": {
+            "type": "number",
+            "description": "The version last read; 409 if the rule changed since.",
+            "example": 1
           },
           "kind": {
             "type": "string",
@@ -3085,19 +3103,14 @@
       "UpdateBuyXGetYRuleDto": {
         "type": "object",
         "properties": {
-          "version": {
-            "type": "number",
-            "description": "The version last read; 409 if the rule changed since.",
-            "example": 1
-          },
           "name": {
             "type": "string",
-            "example": "Coffee -15 % on Saturday evenings",
+            "example": "Coffee -10 % on Saturday evenings",
             "maxLength": 120
           },
           "description": {
             "type": "string",
-            "example": "Loyalty week, extended",
+            "example": "Loyalty week",
             "maxLength": 1000,
             "nullable": true
           },
@@ -3105,46 +3118,56 @@
             "type": "number",
             "nullable": true,
             "maximum": 9007199254740991,
-            "description": "Retargets the rule to this product.",
+            "description": "Targeted product; exactly one of productId and categoryId.",
             "example": 12
           },
           "categoryId": {
             "type": "number",
             "nullable": true,
             "maximum": 32767,
-            "description": "Retargets the rule to this category.",
+            "description": "Targeted category; exactly one of productId and categoryId.",
             "example": 3
           },
           "segmentCode": {
             "type": "string",
-            "example": "pass",
+            "description": "Restricts the rule to one customer segment; absent means every customer.",
+            "example": "loyalty",
             "nullable": true
           },
           "validFrom": {
             "type": "string",
+            "description": "Start of validity, inclusive.",
             "example": "2026-10-01T00:00:00+02:00"
           },
           "validUntil": {
             "type": "string",
-            "example": "2026-11-15T00:00:00+01:00",
+            "description": "End of validity, exclusive; absent means open-ended.",
+            "example": "2026-11-01T00:00:00+01:00",
             "nullable": true
           },
           "priority": {
             "type": "number",
+            "description": "Higher wins between competing rules.",
             "minimum": 0,
             "maximum": 1000,
-            "example": 80
+            "example": 50
           },
           "stackable": {
             "type": "boolean",
-            "example": true
+            "description": "Whether it adds up with the other rules of the line instead of competing.",
+            "example": false
           },
           "timeWindows": {
-            "description": "Replaces every window; [] clears.",
+            "description": "Weekly slots (Europe/Paris) the rule is limited to; none means at any time.",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/TimeWindowDto"
             }
+          },
+          "version": {
+            "type": "number",
+            "description": "The version last read; 409 if the rule changed since.",
+            "example": 1
           },
           "kind": {
             "type": "string",
