@@ -110,13 +110,15 @@ export class PgPricingRuleRepository extends PricingRuleRepository {
           `delete from pricing_rule r
            where r.id = $1
              and r.status = 'draft'
-             and not exists (select 1 from sale_line s where s.pricing_rule_id = r.id)`,
+             and not exists (
+               select 1 from sale_line_applied_rule a where a.pricing_rule_id = r.id
+             )`,
           [id],
         );
         return rowCount === 1;
       });
     } catch (error) {
-      // A sale line inserted after the NOT EXISTS check: the rule is used, so it stays.
+      // A rule applied to a sale line after the NOT EXISTS check: the rule is used, so it stays.
       if (isForeignKeyViolation(error)) {
         return false;
       }

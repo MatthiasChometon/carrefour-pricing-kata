@@ -32,10 +32,16 @@ describe('seed', () => {
   const fingerprint = async (): Promise<string | undefined> => {
     const { rows } = await pool.query<{ fingerprint: string }>(`
       select md5(string_agg(
-        concat_ws(',', sale_id, product_id, quantity, discount_cents, pricing_rule_id), ';'
-        order by id
+        concat_ws(',', line.sale_id, line.product_id, line.quantity, line.discount_cents,
+          applied.rules), ';'
+        order by line.id
       )) as fingerprint
-      from sale_line
+      from sale_line as line
+      left join lateral (
+        select string_agg(concat(pricing_rule_id, ':', discount_cents), '+' order by rank) as rules
+        from sale_line_applied_rule
+        where sale_line_id = line.id
+      ) as applied on true
     `);
     return rows[0]?.fingerprint;
   };
@@ -51,21 +57,21 @@ describe('seed', () => {
     `);
 
     const volumes = rows[0];
-    expect(volumes).toMatchObject({ categories: 12, rules: 30, sales: 40_000 });
+    expect(volumes).toMatchObject({ categories: 12, rules: 33, sales: 60_000 });
     expect(volumes?.products).toBeGreaterThanOrEqual(1_500);
     expect(volumes?.products).toBeLessThanOrEqual(2_500);
-    expect(volumes?.lines).toBeGreaterThanOrEqual(150_000);
-    expect(volumes?.lines).toBeLessThanOrEqual(250_000);
+    expect(volumes?.lines).toBeGreaterThanOrEqual(250_000);
+    expect(volumes?.lines).toBeLessThanOrEqual(350_000);
   });
 
   it('only discounts lines with an active rule that was valid at checkout time', async () => {
     const invalid = await countRows(`
       select count(*)
-      from sale_line
+      from sale_line_applied_rule as applied
+      join sale_line on sale_line.id = applied.sale_line_id
       join sale on sale.id = sale_line.sale_id
-      left join pricing_rule as rule on rule.id = sale_line.pricing_rule_id
-      where (sale_line.discount_cents > 0) <> (sale_line.pricing_rule_id is not null)
-        or rule.status <> 'active'
+      join pricing_rule as rule on rule.id = applied.pricing_rule_id
+      where rule.status <> 'active'
         or sale.sold_at < rule.valid_from
         or sale.sold_at >= rule.valid_until
         or rule.segment_code <> sale.segment_code
@@ -74,18 +80,65 @@ describe('seed', () => {
     expect(invalid).toBe(0);
   });
 
+  it('makes every line discount the sum of the discounts of its applied rules', async () => {
+    const mismatched = await countRows(`
+      select count(*)
+      from sale_line as line
+      left join (
+        select sale_line_id, sum(discount_cents) as applied_cents
+        from sale_line_applied_rule
+        group by sale_line_id
+      ) as applied on applied.sale_line_id = line.id
+      where line.discount_cents <> coalesce(applied.applied_cents, 0)
+    `);
+
+    expect(mismatched).toBe(0);
+  });
+
+  it('stacks several rules on some lines, and leaves some active rules unused', async () => {
+    const stackedLines = await countRows(
+      'select count(*) from sale_line_applied_rule where rank = 2',
+    );
+    const unusedActiveRules = await countRows(`
+      select count(*)
+      from pricing_rule as rule
+      where rule.status = 'active'
+        and not exists (select from sale_line_applied_rule where pricing_rule_id = rule.id)
+    `);
+
+    expect(stackedLines).toBeGreaterThan(100);
+    expect(unusedActiveRules).toBeGreaterThanOrEqual(1);
+  });
+
+  it('keeps the summer before the first promotion as an undiscounted reference period', async () => {
+    const discountedBeforeSeptember = await countRows(`
+      select count(*)
+      from sale_line_applied_rule as applied
+      join sale_line on sale_line.id = applied.sale_line_id
+      join sale on sale.id = sale_line.sale_id
+      where sale.sold_at < timestamptz '2026-09-01 00:00 Europe/Paris'
+    `);
+    const summerSales = await countRows(`
+      select count(*) from sale where sold_at < timestamptz '2026-09-01 00:00 Europe/Paris'
+    `);
+
+    expect(discountedBeforeSeptember).toBe(0);
+    expect(summerSales).toBeGreaterThan(25_000);
+  });
+
   it('applies time-windowed rules only inside their Europe/Paris window', async () => {
     const outsideWindow = await countRows(`
       select count(*)
-      from sale_line
+      from sale_line_applied_rule as applied
+      join sale_line on sale_line.id = applied.sale_line_id
       join sale on sale.id = sale_line.sale_id
       where exists (
           select from pricing_rule_time_window
-          where pricing_rule_id = sale_line.pricing_rule_id
+          where pricing_rule_id = applied.pricing_rule_id
         )
         and not exists (
           select from pricing_rule_time_window as time_window
-          where time_window.pricing_rule_id = sale_line.pricing_rule_id
+          where time_window.pricing_rule_id = applied.pricing_rule_id
             and time_window.iso_weekday = extract(isodow from sale.sold_at at time zone 'Europe/Paris')
             and (sale.sold_at at time zone 'Europe/Paris')::time >= time_window.starts_at
             and (sale.sold_at at time zone 'Europe/Paris')::time < time_window.ends_at
@@ -98,8 +151,8 @@ describe('seed', () => {
   it('never discounts with a draft or archived rule', async () => {
     const discountedByInactive = await countRows(`
       select count(*)
-      from sale_line
-      join pricing_rule on pricing_rule.id = sale_line.pricing_rule_id
+      from sale_line_applied_rule as applied
+      join pricing_rule on pricing_rule.id = applied.pricing_rule_id
       where pricing_rule.status <> 'active'
     `);
 

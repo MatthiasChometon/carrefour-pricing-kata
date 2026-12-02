@@ -1,4 +1,4 @@
--- 30 hand-written promotions; every validity instant is a Europe/Paris wall-clock time.
+-- 33 hand-written promotions; every validity instant is a Europe/Paris wall-clock time.
 select set_config('oneprice.actor', 'seed', true);
 
 create temp table rule_spec on commit drop as
@@ -76,6 +76,15 @@ from (values
   ('Evian 6 x 1,5 L : -1,20 €', 'Prix permanent, sans date de fin.',
     'fixed_amount', null, 120, null, null, 'Eau minérale Evian 6 x 1,5 L', null, null,
     '2026-09-01', null, 35, false, 'active'),
+  ('Pâtes : -5 % pour tous', 'Se cumule avec les autres offres cumulables sur les pâtes.',
+    'percentage', 5.00, null, null, null, null, 'pasta-rice', null,
+    '2026-09-01', '2026-12-01', 15, true, 'active'),
+  ('Surgelés : -5 % pour tous', 'Se cumule avec l''avantage Carrefour Pass.',
+    'percentage', 5.00, null, null, null, null, 'frozen', null,
+    '2026-10-01', '2026-12-01', 15, true, 'active'),
+  ('Galette des rois : -20 % en boulangerie', 'Programmée pour janvier.',
+    'percentage', 20.00, null, null, null, null, 'bakery', null,
+    '2027-01-04', '2027-01-18', 50, false, 'active'),
   ('Black Friday : -30 % sur l''entretien', 'En attente de validation par la direction.',
     'percentage', 30.00, null, null, null, null, 'detergents', null,
     '2026-11-27', '2026-12-01', 200, false, 'draft'),

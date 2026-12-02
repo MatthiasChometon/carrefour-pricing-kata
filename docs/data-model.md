@@ -13,7 +13,8 @@ erDiagram
   category ||--o{ pricing_rule : "is targeted by"
   product ||--o{ pricing_rule : "is targeted by"
   pricing_rule ||--o{ pricing_rule_time_window : "is restricted to"
-  pricing_rule ||--o{ sale_line : "discounted"
+  pricing_rule ||--o{ sale_line_applied_rule : "is applied in"
+  sale_line ||--o{ sale_line_applied_rule : "is discounted by"
   sale ||--|{ sale_line : contains
   product ||--o{ sale_line : "is sold in"
 
@@ -73,9 +74,14 @@ erDiagram
     bigint product_id FK
     integer quantity "> 0"
     integer unit_base_price_cents "> 0"
-    integer discount_cents ">= 0"
-    bigint pricing_rule_id FK "null = no rule"
+    integer discount_cents ">= 0, sum of the applied rules"
     integer line_total_cents "generated, >= 0"
+  }
+  sale_line_applied_rule {
+    bigint sale_line_id PK, FK
+    bigint pricing_rule_id PK, FK
+    smallint rank UK "1 = applied first"
+    integer discount_cents "> 0, what this rule took"
   }
   audit_log {
     bigint id PK
@@ -142,17 +148,17 @@ erDiagram
 
 ## Indexes and the query each one serves
 
-| Index                                                                    | Query                                                                                                                         |
-| ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
-| `product_category_idx (category_id)`                                     | Products of a category; also the FK check when a category is deleted.                                                         |
-| `pricing_rule_active_product_idx (product_id) where status = 'active'`   | Price engine: active rules targeting the basket's products. Draft and archived rules never enter the index, so it stays tiny. |
-| `pricing_rule_active_category_idx (category_id) where status = 'active'` | Price engine: active rules targeting the basket's categories.                                                                 |
-| `pricing_rule_list_idx (status, priority desc, id)`                      | Paginated rule list filtered by status, ordered by priority then id (stable order, keyset-friendly).                          |
-| `sale_sold_at_idx (sold_at)`                                             | Reports over a period. A BRIN index would be smaller on append-only data; a B-tree is kept while the volume is ~40 k rows.    |
-| `sale_line_sale_idx (sale_id)`                                           | Lines of a receipt and the `sale ⋈ sale_line` join; FK check on receipt deletion.                                             |
-| `sale_line_product_idx (product_id)`                                     | Per-product revenue and units; FK check on product deletion.                                                                  |
-| `sale_line_rule_idx (pricing_rule_id) where pricing_rule_id is not null` | Per-rule effectiveness. About 75 % of lines have no rule and are left out of the index.                                       |
-| `audit_log_row_idx (table_name, row_id, occurred_at desc)`               | History of one row, newest first.                                                                                             |
+| Index                                                                                      | Query                                                                                                                         |
+| ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| `product_category_idx (category_id)`                                                       | Products of a category; also the FK check when a category is deleted.                                                         |
+| `pricing_rule_active_product_idx (product_id) where status = 'active'`                     | Price engine: active rules targeting the basket's products. Draft and archived rules never enter the index, so it stays tiny. |
+| `pricing_rule_active_category_idx (category_id) where status = 'active'`                   | Price engine: active rules targeting the basket's categories.                                                                 |
+| `pricing_rule_list_idx (status, priority desc, id)`                                        | Paginated rule list filtered by status, ordered by priority then id (stable order, keyset-friendly).                          |
+| `sale_sold_at_idx (sold_at)`                                                               | Reports over a period. A BRIN index would be smaller on append-only data; a B-tree is kept while the volume is ~40 k rows.    |
+| `sale_line_sale_idx (sale_id)`                                                             | Lines of a receipt and the `sale ⋈ sale_line` join; FK check on receipt deletion.                                             |
+| `sale_line_product_idx (product_id)`                                                       | Per-product revenue and units; FK check on product deletion.                                                                  |
+| `sale_line_applied_rule_rule_idx (pricing_rule_id, sale_line_id) include (discount_cents)` | Per-rule reports and the "never sold" delete guard (ADR 0012), both index-only. Only discounted lines have rows (about 18 %). |
+| `audit_log_row_idx (table_name, row_id, occurred_at desc)`                                 | History of one row, newest first.                                                                                             |
 
 Deliberate gaps: `pricing_rule.product_id` / `category_id` only have **partial** indexes, so deleting
 a product scans `pricing_rule` for non-active rules — acceptable because the rule table holds
@@ -194,22 +200,30 @@ run with plain `node` (Node 24 type stripping) and read `DATABASE_URL` from `bac
 ## Seed
 
 [`back/db/seed`](../back/db/seed) produces a realistic and **deterministic** data set in about
-6 seconds: 12 categories, 2,160 products (French labels, valid EAN-13 starting with 3, prices from
-0.69 € to 29.59 € growing with the pack size), 30 hand-written rules (loyalty −30 % on coffee,
+7 seconds: 12 categories, 2,160 products (French labels, valid EAN-13 starting with 3, prices from
+0.69 € to 29.59 € growing with the pack size), 33 hand-written rules (loyalty −30 % on coffee,
 2-for-1 yogurts, −1 € on detergents, weekend and 17:00–19:00 happy-hour windows, overlapping
-priorities, stackable, draft and archived rules), 40,000 receipts in 8 Lyon-area stores between
-2026-09-01 and 2026-11-30, and about 200,000 lines.
+priorities, stackable rules that chain, draft and archived rules, an active rule planned for
+January 2027), 60,000 receipts in 8 Lyon-area stores between 2026-06-01 and 2026-11-30, about
+300,000 lines and 55,000 applied rules, about 1,200 of them stacked second on a line.
+
+- **Built for the US2 reports.** No promotion is active before 2026-09-01: June to August is an
+  undiscounted reference period for the uplift report. Several rules are never applied (drafts,
+  archived rules, a January rule, a Friday-evening rule on a rarely bought product), so the
+  reports show zeros. Segments are mixed (55 % standard, 35 % loyalty, 10 % pass).
 
 - `setseed()` and no `now()`: two runs produce byte-identical data (a test checks it). `random()`
   is always drawn over an ordered subquery fenced with `offset 0`, so the values never depend on
   the execution plan.
-- A line carries a rule only when an **active** rule matched it at checkout time — target,
-  segment, validity, Europe/Paris time window — choosing the highest priority, then the biggest
-  discount, then the lowest id. Discounts: percentage `round(qty × price × pct / 100)`, fixed
-  `least(amount × qty, qty × price)`, buy X get Y `floor(qty / (X + Y)) × Y × price`.
-- Bulk-load technique from the PostgreSQL manual: the `sale_line` foreign keys are dropped and
-  re-added around the 200,000-row insert (one validation pass instead of 600,000 trigger calls:
-  21 s → 5 s). Statistics are refreshed with `analyze` at the end so the first `EXPLAIN ANALYZE`
+- A line is priced like `POST /quotes` would have priced it ([ADR 0013](adr/0013-quote-rounding-and-stacking.md)):
+  the **active** rules that matched at checkout time — target, segment, validity, Europe/Paris
+  time window — are ranked, and the outcome kept is a non-stackable rule alone or the chain of
+  the stackable ones (a recursive CTE computes each link on the amount left). Each applied rule is
+  a `sale_line_applied_rule` row; `sale_line.discount_cents` is their sum (a test checks it).
+- Bulk-load technique from the PostgreSQL manual: the `sale_line` and `sale_line_applied_rule`
+  foreign keys are dropped and re-added around the insert (one validation pass instead of
+  row-by-row trigger calls). Line ids are numbered in the seed (`overriding system value`, then
+  `setval`) so that applied rules refer to their line without a round trip. Statistics are refreshed with `analyze` at the end so the first `EXPLAIN ANALYZE`
   is meaningful.
 - `0007_app_users.sql` upserts two **demo-only** API accounts (see the README). `0001_clear`
   leaves `app_user` alone and the upsert is keyed on the e-mail, so re-seeding never wipes nor

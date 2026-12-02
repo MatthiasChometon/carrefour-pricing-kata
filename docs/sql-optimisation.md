@@ -99,20 +99,22 @@ With 22 windows the planner still picks a sequential scan, which is correct for 
 ```sql
 delete from pricing_rule r
 where r.id = $1 and r.status = 'draft'
-  and not exists (select 1 from sale_line s where s.pricing_rule_id = r.id)
+  and not exists (select 1 from sale_line_applied_rule a where a.pricing_rule_id = r.id)
 ```
 
-The `not exists` runs against 200,196 sale lines. It is served by the partial index `sale_line_rule_idx (pricing_rule_id) where pricing_rule_id is not null` from migration `0004`:
+Since migration `0008` ([ADR 0014](adr/0014-one-row-per-applied-rule.md)) the `not exists` reads `sale_line_applied_rule` (about 55,000 rows on the seed). It is served by `sale_line_applied_rule_rule_idx (pricing_rule_id, sale_line_id) include (discount_cents)`. On an unused draft (seed rule 28), the probe finds nothing in 6 buffers:
 
 ```
-Nested Loop Anti Join (actual time=0.018..0.019 rows=0 loops=1)
-  ->  Seq Scan on pricing_rule r  Filter: ((id = 3) AND (status = 'draft'))
-  ->  Index Only Scan using sale_line_rule_idx on sale_line s  Index Cond: (pricing_rule_id = 3)
-        Heap Fetches: 0
-Execution Time: 0.076 ms
+Delete on pricing_rule r (actual rows=0 loops=1)
+  ->  Nested Loop Anti Join (actual rows=1 loops=1)
+        ->  Seq Scan on pricing_rule r  Filter: ((id = 28) AND (status = 'draft'))
+        ->  Index Scan using sale_line_applied_rule_rule_idx on sale_line_applied_rule a (actual rows=0 loops=1)
+              Index Cond: (pricing_rule_id = 28)
+              Buffers: shared hit=6
+Execution Time: 5.106 ms   (of which the audit trigger and the two FK triggers)
 ```
 
-It is an index-only anti-join, so no sale line is read from the heap. Without that index, the guard would scan the 200,000-line table on every delete.
+A draft that was applied 10,447 times (rule 7 set back to draft inside a rolled-back transaction) is refused in 1.5 ms: the planner picks a bitmap scan of the 98 index pages for that rule, cheap enough not to force an index-only plan. Without the index, the guard would scan the whole table on every delete.
 
 ## Quote candidates (L5)
 
