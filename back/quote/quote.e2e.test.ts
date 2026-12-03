@@ -11,10 +11,12 @@ import {
   insertPricingRule,
   type PricingRuleRow,
 } from '../pricing-rule/testing/public.ts';
+import { CLOCK } from '../shared/infrastructure/clock/clock.token.ts';
 import { problemOf } from '../shared/infrastructure/testing/response-body.ts';
 import { createTestPool } from '../shared/infrastructure/testing/test-pool.ts';
 import { clearTestData } from '../testing/clear-test-data.ts';
 import type { QuoteLineResponse, QuoteResponse } from './application/quote-response.type.ts';
+import { QUOTE_NOW, quoteClock } from './testing/test-clock.ts';
 import { insertTimeWindow } from './testing/time-window.builder.ts';
 
 const PROBLEM_JSON = /^application\/problem\+json/;
@@ -75,11 +77,14 @@ describe('/quotes', () => {
   });
 
   // A fresh app per test: the in-memory throttler starts empty, so no test spends another's quota.
+  // Its clock is stopped at QUOTE_NOW, the instant a quote without `at` is priced at.
   beforeEach(async () => {
     await clearTestData(pool);
     drinks = await insertCategory(pool, 'drinks');
     bakery = await insertCategory(pool, 'bakery');
-    app = await createTestApp();
+    app = await createTestApp({
+      override: (builder) => builder.overrideProvider(CLOCK).useValue(quoteClock),
+    });
     tokens.set('pricing_manager', await issueTestToken(app, { id: '7', role: 'pricing_manager' }));
     tokens.set('data_analyst', await issueTestToken(app, { id: '8', role: 'data_analyst' }));
   });
@@ -241,13 +246,10 @@ describe('/quotes', () => {
 
     it('prices at the present instant when none is given', async () => {
       const coffee = await product(drinks, 1, 400);
-      const before = Date.now();
 
       const response = await post({ lines: [{ productId: coffee, quantity: 1 }] }).expect(200);
 
-      const at = Date.parse((response.body as QuoteResponse).at);
-      expect(at).toBeGreaterThanOrEqual(before);
-      expect(at).toBeLessThanOrEqual(Date.now());
+      expect((response.body as QuoteResponse).at).toBe(QUOTE_NOW.toISOString());
     });
 
     it('lets a data analyst simulate a basket too', async () => {
