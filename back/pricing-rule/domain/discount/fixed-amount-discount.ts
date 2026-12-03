@@ -29,4 +29,18 @@ export class FixedAmountDiscount extends Discount {
   equals(other: Discount): boolean {
     return other instanceof FixedAmountDiscount && other.amountOffCents === this.amountOffCents;
   }
+
+  /** At least a cent off each unit, capped at the price: something off any line that costs. */
+  takesSomethingOffEveryLine(): boolean {
+    return true;
+  }
+
+  canTakeAllOf(unitPriceCents: number): boolean {
+    return this.amountOffCents >= unitPriceCents;
+  }
+
+  /** Every product price would have to be known: never claimed. */
+  takesAllOfEveryLine(): boolean {
+    return false;
+  }
 }

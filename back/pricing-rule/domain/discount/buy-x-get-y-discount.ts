@@ -36,6 +36,20 @@ export class BuyXGetYDiscount extends Discount {
       other.getQuantity === this.getQuantity
     );
   }
+
+  /** Nothing off a line with fewer than X + Y units. */
+  takesSomethingOffEveryLine(): boolean {
+    return false;
+  }
+
+  /** At least the X units bought are paid for. */
+  canTakeAllOf(): boolean {
+    return false;
+  }
+
+  takesAllOfEveryLine(): boolean {
+    return false;
+  }
 }
 
 const isWholeAtLeastOne = (quantity: number): boolean =>
