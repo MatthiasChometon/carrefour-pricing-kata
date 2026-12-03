@@ -560,7 +560,7 @@ export interface components {
              * @example false
              */
             fullyShadowed: boolean;
-            /** @description The active rules that may, each on its own, beat it on at least one product, segment and moment where it is in force, highest priority first, then by id; several rules that beat it only together are not listed. Empty for an archived or ended rule. */
+            /** @description The active rules that may, each on its own, beat it on at least one product, segment and moment where it is in force, highest priority first, then by id. Two stackable rules are compared on one line only: the fewest units the rule takes something off (one, or X+Y for a buy-X-get-Y rule) of the cheapest product they share; a stackable rule that beats it only on a larger line, and several rules that beat it only together, are not listed. Empty for an archived or ended rule. */
             shadowedBy: components["schemas"]["ShadowingRuleDto"][];
         };
         CreatePercentageRuleDto: {
