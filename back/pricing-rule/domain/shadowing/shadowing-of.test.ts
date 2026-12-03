@@ -324,6 +324,15 @@ const cases: Case[] = [
     shadowedBy: [],
   },
   {
+    case: 'exactly eight days whose only Sunday 02:00-03:00 is the skipped spring hour: no meeting',
+    subject: {
+      ...parisDay('2027-03-26T23:00:00Z', '2027-04-03T23:00:00Z'),
+      windows: [window(SUNDAY, '02:00', '03:00')],
+    },
+    candidates: [{ priority: 20, ...parisDay('2027-03-26T23:00:00Z', '2027-04-03T23:00:00Z') }],
+    shadowedBy: [],
+  },
+  {
     case: 'a window in the hour the autumn change repeats is in force',
     subject: {
       ...parisDay('2026-10-24T22:00:00Z', '2026-10-25T23:00:00Z'),

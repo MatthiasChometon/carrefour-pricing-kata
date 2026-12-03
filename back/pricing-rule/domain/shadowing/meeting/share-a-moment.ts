@@ -6,8 +6,13 @@ import { commonWeeklySlots } from './weekly-slots.ts';
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
-/** Longer than a week whatever the change of time: every Paris weekday fits in it whole. */
-const WHOLE_WEEK_AT_LEAST = 8 * DAY;
+/**
+ * Every weekly slot, up to a day long, comes round whole at least twice in a period this long
+ * (14 days, plus up to a day to reach its first start and an hour for a change of time). Only
+ * one of those can fall in the hour the spring change skips, the only wall-clock time Paris ever
+ * misses, so the other one is a moment both rules are in force: the shortcut is exact.
+ */
+const TWO_WHOLE_WEEKS_AT_LEAST = 16 * DAY;
 
 /** Epoch milliseconds, `untilMs` exclusive and undefined when open-ended. */
 type Period = { fromMs: number; untilMs: number | undefined };
@@ -28,7 +33,7 @@ export const shareAMoment = (left: PricingRule, right: PricingRule, now: Date): 
     return false;
   }
   const { fromMs, untilMs } = period;
-  if (untilMs === undefined || untilMs - fromMs >= WHOLE_WEEK_AT_LEAST) {
+  if (untilMs === undefined || untilMs - fromMs >= TWO_WHOLE_WEEKS_AT_LEAST) {
     return true;
   }
   return someHourMeetsASlot(fromMs, untilMs, slots);
