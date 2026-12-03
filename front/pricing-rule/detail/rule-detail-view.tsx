@@ -7,25 +7,29 @@ import type { RuleCatalog } from '../display/rule-catalog.type';
 import { RuleDiscountText } from '../display/rule-discount-text';
 import { RuleTargetText } from '../display/rule-target-text';
 import { TimeWindowsTable } from '../display/time-windows-table';
-import type { PricingRuleDetail } from '../data/pricing-rule.type';
+import type { ApiResult } from '@/shared/api/api-result';
+import type { PricingRuleDetail, RuleHistoryPage } from '../data/pricing-rule.type';
 import { RuleStatusPanel } from '../status/rule-status-panel';
 import { PageMain } from '@/shared/ui/page/page-main';
+import { RuleHistorySection } from './history/rule-history-section';
 import { RuleShadowingAlert } from './shadowing/rule-shadowing-alert';
 
 const DATE_TIME = { dateStyle: 'full', timeStyle: 'short' } as const;
 
 /**
- * Everything a rule says, in words, with the status actions a pricing manager may take, and the active
- * rules that can keep it off a line.
+ * Everything a rule says, in words, with the status actions a pricing manager may take, the active
+ * rules that can keep it off a line, and who changed it.
  */
 export const RuleDetailView = ({
   rule,
   catalog,
   canWrite,
+  history,
 }: {
   rule: PricingRuleDetail;
   catalog: RuleCatalog;
   canWrite: boolean;
+  history: ApiResult<RuleHistoryPage>;
 }): React.JSX.Element => {
   const t = useTranslations('Rules.detail');
   const tSegment = useTranslations('Segments');
@@ -92,6 +96,11 @@ export const RuleDetailView = ({
             <h2 className="font-medium">{t('windows')}</h2>
             <TimeWindowsTable windows={rule.timeWindows} />
           </section>
+        </CardContent>
+      </Card>
+      <Card>
+        <CardContent>
+          <RuleHistorySection ruleId={rule.id} history={history} segments={catalog.segments} />
         </CardContent>
       </Card>
     </PageMain>
