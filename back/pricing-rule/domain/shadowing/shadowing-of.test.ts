@@ -177,6 +177,23 @@ const cases: Case[] = [
     shadowedBy: [[2, 'higher_priority', false]],
   },
   {
+    case: 'one witness line only: a buy 1 get 1 that leaves a 5 % 0 cent of 2 units at 0.09 € is not listed',
+    subject: {
+      stackable: true,
+      cheapestPriceCents: 9,
+      discount: { kind: 'percentage', percentageOff: 5 },
+    },
+    candidates: [
+      {
+        priority: 20,
+        stackable: true,
+        cheapestPriceCents: 9,
+        discount: { kind: 'buy_x_get_y', buyQuantity: 1, getQuantity: 1 },
+      },
+    ],
+    shadowedBy: [],
+  },
+  {
     case: 'single rivals only: two stackable fixed amounts that take the line only together are not listed',
     subject: { stackable: true },
     candidates: [

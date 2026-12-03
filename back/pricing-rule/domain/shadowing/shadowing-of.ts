@@ -16,7 +16,8 @@ const NOT_SHADOWED: RuleShadowing = { fullyShadowed: false, shadowedBy: [] };
  *   or by a stackable rule when the shared `resolveLine` does not apply the subject next to it on
  *   the witness line (`leavesNothingTo`).
  * Single rivals only: several stackable rules that leave the subject nothing only together (two
- * fixed amounts) are not listed. Only rules that meet the subject (same product, segment and
+ * fixed amounts) are not listed. One witness line only: a stackable rival that leaves the subject
+ * nothing only on a larger line (a buy 1 get 1 next to a 5 % at 0.09 €) is not listed either. Only rules that meet the subject (same product, segment and
  * instant, from `now` on) count. An archived subject, or one whose validity has ended, applies to
  * nothing: nothing shadows it.
  */
