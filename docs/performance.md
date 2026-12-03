@@ -62,7 +62,7 @@ The API allows 100 requests per minute per client IP and per route (ADR 0011). E
 
 ## Results — 2026-12-02
 
-Stack built from this branch, seeded with the demo data: 2,160 products and about 200,000 sale lines from June to November 2026. Exit code 0 means every threshold held.
+Stack built from this branch, seeded with the demo data ([seed](data-model.md#seed): 2,160 products, 300,170 sale lines from June to November 2026). Exit code 0 means every threshold held.
 
 | Run                                          | Requests | RPS  | Errors | p95 all | p99 all | Slowest endpoint at p95 | Exit                |
 | -------------------------------------------- | -------- | ---- | ------ | ------- | ------- | ----------------------- | ------------------- |

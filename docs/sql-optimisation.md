@@ -23,6 +23,8 @@ limit $n offset $m
 
 ### On the seeded database (30 rules, 22 time windows, 200,196 sale lines)
 
+The seed as it was on the day of this measurement; it has grown since ([current figures](data-model.md#seed)), which leaves a one-page scan of a table of a few dozen rules unchanged.
+
 Default page:
 
 ```
@@ -69,7 +71,7 @@ What this shows:
 
 ### Decision: no new index migration
 
-There is **no migration `0007`**. The rules table is a small, slowly changing reference table: 30 seeded rules, and a retailer's promotion catalogue stays in the hundreds. At that size every list query is a one-page scan under 2 ms. An extra index would cost a write on every create, patch and transition and save nothing measurable.
+**No index migration was added for the list.** The rules table is a small, slowly changing reference table: a few dozen seeded rules, and a retailer's rule catalogue stays in the hundreds. At that size every list query is a one-page scan under 2 ms. An extra index would cost a write on every create, patch and transition and save nothing measurable.
 
 Indexes worth adding if the volume ever reaches tens of thousands of rules, in order:
 
