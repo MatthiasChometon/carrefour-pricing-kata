@@ -175,7 +175,9 @@ role; reads are open to both roles.
 **Price engine** (`POST /quotes`, a back-office simulator): the candidate rules come from one SQL
 query whatever the basket size (product or category, segment, validity, Paris time windows across
 DST). Each non-stackable rule alone and the chain of the stackable ones are compared as whole
-outcomes: the highest leader priority wins, then the largest discount, then the lowest id. Money is
+outcomes: the highest leader priority wins, even when it gives a smaller discount; at equal priority
+the largest discount, then the lowest id. Every rule is evaluated per line, so a category "buy 2 get
+1" counts the units of one product: 3 juices get one free, 2 juices and a soda get nothing. Money is
 integer cents end to end, percentages in basis points rounded half up
 ([ADR 0013](docs/adr/0013-quote-rounding-and-stacking.md)). The segment defaults to `standard`.
 
