@@ -1,7 +1,7 @@
 {
   "Metadata": {
     "title": "OnePrice",
-    "description": "Back-office des règles de prix de l’équipe Good Price"
+    "description": "Back-office des règles de prix"
   },
   "Shell": {
     "appName": "OnePrice",
