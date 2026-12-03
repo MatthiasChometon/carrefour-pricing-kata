@@ -43,9 +43,9 @@ back end and the SQL against `Instruction.md`.
 
 ### Lot C — small fixes
 
-- [ ] C1 Buy X get Y is evaluated per product line: written in ADR 0013 (amended note), Swagger of
+- [x] C1 Buy X get Y is evaluated per product line: written in ADR 0013 (amended note), Swagger of
       `POST /quotes`, the README and the glossary
-- [ ] C2 `quote.e2e.test.ts` and `pg-rule-report-reader.int.test.ts` use the injected test clock
+- [x] C2 `quote.e2e.test.ts` and `pg-rule-report-reader.int.test.ts` use the injected test clock
 - [ ] C3 Review LGTM, CI green, merged
 
 ### Close
