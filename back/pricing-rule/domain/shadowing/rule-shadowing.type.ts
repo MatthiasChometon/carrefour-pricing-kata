@@ -14,8 +14,10 @@ export type ShadowingRule = {
 /**
  * The active rules that can keep a rule off a line it applies to, highest priority first, then
  * by id. `fullyShadowed` is true only when one of them does so everywhere: the rule will never
- * apply while they stay as they are. False does not prove it will apply somewhere: rules that
- * only together cover all of it, or amounts the prices decide, are reported one by one instead.
+ * apply while the active rules and the catalogue stay as they are (another stackable rule
+ * activated, or a cheaper product, can change it). False does not prove it will apply somewhere:
+ * rules that only together cover all of it, or amounts the prices decide, are reported one by one
+ * instead.
  */
 export type RuleShadowing = {
   fullyShadowed: boolean;

@@ -187,7 +187,7 @@
     },
     "shadowing": {
       "fullyShadowedTitle": "This rule will never apply",
-      "fullyShadowedDescription": "An active rule beats it on every line it can apply to, for as long as they both stay as they are.",
+      "fullyShadowedDescription": "An active rule beats it on every line it can apply to, while the active rules and the catalogue stay as they are.",
       "mayBeShadowedTitle": "Other active rules may apply instead of this one",
       "mayBeShadowedDescription": "On some products, customers, moments or amounts, one of these active rules may win over it.",
       "higherPriority": "higher priority ({priority})",

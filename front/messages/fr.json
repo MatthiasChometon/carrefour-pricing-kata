@@ -187,7 +187,7 @@
     },
     "shadowing": {
       "fullyShadowedTitle": "Cette règle ne s’appliquera jamais",
-      "fullyShadowedDescription": "Une règle active l’emporte sur elle sur toutes les lignes où elle peut s’appliquer, tant qu’aucune des deux ne change.",
+      "fullyShadowedDescription": "Une règle active l’emporte sur elle sur toutes les lignes où elle peut s’appliquer, tant que les règles actives et le catalogue ne changent pas.",
       "mayBeShadowedTitle": "D’autres règles actives peuvent s’appliquer à sa place",
       "mayBeShadowedDescription": "Sur certains produits, clients, moments ou montants, l’une de ces règles actives peut l’emporter sur elle.",
       "higherPriority": "priorité plus haute ({priority})",
