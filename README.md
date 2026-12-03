@@ -183,14 +183,14 @@ integer cents end to end, percentages in basis points rounded half up
 
 The analyst can query the database directly; the API routes call the same objects.
 
-| Object                                                                  | Kind              | Answers                                                                                    |
-| ----------------------------------------------------------------------- | ----------------- | ------------------------------------------------------------------------------------------ |
-| `rule_effectiveness(from, to, segment)`                                 | function          | Per rule: lines, units, revenue, discount, sales, average basket, usage rate over a period |
-| `pricing_rule_effectiveness_v`                                          | view              | The same, all time, with the rule's name, kind and status                                  |
-| `rule_daily_stats_mv`                                                   | materialized view | Daily totals per Europe/Paris day, rule and segment, refreshed concurrently                |
-| `refresh_rule_daily_stats()`                                            | function          | Refreshes the materialized view (`POST /reports/refresh`, `pnpm db:seed`)                  |
-| `rule_uplift(rule, from, to, reference_from, reference_to)`             | function          | Revenue of the targeted products against a reference period                                |
-| `rule_activity`, `rule_effectiveness_live`, `rule_effectiveness_summed` | functions         | The building blocks: per-line activity, the live part and the summed part of the hybrid    |
+| Object                                                                  | Kind              | Answers                                                                                                       |
+| ----------------------------------------------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------- |
+| `rule_effectiveness(from, to, segment)`                                 | function          | Per rule: lines, units, raw and attributed revenue, discount, sales, average basket, usage rate over a period |
+| `pricing_rule_effectiveness_v`                                          | view              | The same, all time, with the rule's name, kind and status                                                     |
+| `rule_daily_stats_mv`                                                   | materialized view | Daily totals per Europe/Paris day, rule and segment, refreshed concurrently                                   |
+| `refresh_rule_daily_stats()`                                            | function          | Refreshes the materialized view (`POST /reports/refresh`, `pnpm db:seed`)                                     |
+| `rule_uplift(rule, from, to, reference_from, reference_to)`             | function          | Revenue of the targeted products against a reference period                                                   |
+| `rule_activity`, `rule_effectiveness_live`, `rule_effectiveness_summed` | functions         | The building blocks: per-line activity, the live part and the summed part of the hybrid                       |
 
 ```sh
 docker compose exec postgres psql -U oneprice -d oneprice -c "
@@ -202,8 +202,8 @@ docker compose exec postgres psql -U oneprice -d oneprice -c "
 
 | Route                                                         | What it answers                                                                                         |
 | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `GET /reports/rules/effectiveness?from&to&segmentCode&kind&…` | The effectiveness table, sorted on revenue, discount, units or usage, paged                             |
-| `GET /reports/rules/top?metric&limit&from&to`                 | The best and worst rules on a metric                                                                    |
+| `GET /reports/rules/effectiveness?from&to&segmentCode&kind&…` | The effectiveness table, sorted on raw or attributed revenue, discount, units or usage, paged           |
+| `GET /reports/rules/top?metric&limit&from&to`                 | The best and worst rules on a metric, the attributed revenue by default                                 |
 | `GET /reports/rules/{id}/daily?from&to`                       | Daily trend from the materialized view, zeros included, with `refreshedAt`                              |
 | `GET /reports/rules/{id}/uplift?from&to&referenceFrom&…`      | Uplift against the period just before by default (a correlation, not a causal effect)                   |
 | `POST /reports/refresh`                                       | Refreshes the materialized view (`pricing_manager`, `204`)                                              |
@@ -214,7 +214,16 @@ rounded to 4 places. The effectiveness report sums the materialized view over th
 period and computes only the partial days and the days since the last refresh live: about 10 ms in
 SQL on the [seed](docs/data-model.md#seed) for a week to six months. Reports answer with a weak
 ETag (`304` when nothing changed). A stacked line credits each of its rules with its own discount
-([ADR 0014](docs/adr/0014-one-row-per-applied-rule.md)).
+([ADR 0014](docs/adr/0014-one-row-per-applied-rule.md)). Its total counts whole in each rule's raw
+`revenueCents`, and is split between them in `attributedRevenueCents`, pro rata of their discounts and
+exact in cents, so attributed revenues add up to the revenue of the discounted lines; the top/flop
+ranks on them unless told otherwise ([ADR 0027](docs/adr/0027-attributed-revenue-and-uplift-limits.md)).
+
+The uplift compares two periods of the same number of Paris days (the API refuses others), so the
+totals compare as they are. It is a correlation, not the effect of the rule: season, weekdays and
+holidays, stock-outs, price changes and other rules on the same products move it too; it counts every
+line of the targeted products, not only those the rule discounted, and does not check that the rule
+was in force during the period nor out of force during the reference.
 
 ## Migrations as the strategy demo
 
@@ -230,7 +239,8 @@ the checksums); a change of mind is a new file. Two changes of mind are kept on 
   inconsistent row aborts the whole file.
 - **replace a released object**: the reports of `0009` are redefined by `0011` (materialized view
   - live hybrid) and `0012` (refresh watermark), then `0014` points them at published views, each
-    time with `create or replace` and the same signatures, so the API never noticed.
+    time with `create or replace` and the same signatures, so the API never noticed. `0016` adds a
+    column, which `create or replace` cannot: it drops and recreates them in its one transaction.
 
 Both are tested on real data (`back/db/schema/*-backfill.int.test.ts`).
 
