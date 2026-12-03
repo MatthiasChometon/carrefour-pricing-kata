@@ -147,6 +147,7 @@ flowchart LR
             ruc["CreatePricingRule, GetPricingRule,<br/>ListPricingRules, UpdatePricingRule,<br/>ChangePricingRuleStatus, DeletePricingRule,<br/>GetRuleShadowing, GetRuleHistory"]
             rr["PgPricingRuleRepository"]
             rpub["public.ts<br/><i>offerInForceAt, rule kinds</i>"]
+            rdpub["domain/public.ts<br/><i>ranking: resolveLine</i>"]
         end
         subgraph quote["quote"]
             qc["QuoteController<br/><i>POST /quotes</i>"]
@@ -190,6 +191,7 @@ flowchart LR
     rpr --> pool
     pool --> db
     qr -. "offerInForceAt" .-> rpub
+    quc -. "resolveLine" .-> rdpub
     rc & qc & rpc & cc -. "@Roles" .-> apub
 
     classDef app fill:#dbeafe,stroke:#1d4ed8,color:#0f172a
@@ -197,12 +199,12 @@ flowchart LR
     classDef infra fill:#e5e7eb,stroke:#4b5563,color:#0f172a
     classDef database fill:#438dd5,stroke:#2e6295,color:#fff
     class rc,qc,rpc,cc,ac,guard,filter,apub app
-    class ruc,quc,rpuc,cuc,auc,kernel dom
+    class ruc,quc,rpuc,cuc,auc,kernel,rdpub dom
     class rr,qr,rpr,cr,pool,config,rpub,sqlw infra
     class db database
 ```
 
-_Colours match the layers of §5.3: **blue** = application (HTTP edge), **yellow** = domain (pure business code), **grey** = infrastructure (PostgreSQL adapters). Dotted arrows are the only imports between slices: each goes through the other slice's `public.ts` ([ADR 0021](adr/0021-slice-public-entry-points.md))._
+_Colours match the layers of §5.3: **blue** = application (HTTP edge), **yellow** = domain (pure business code), **grey** = infrastructure (PostgreSQL adapters). Dotted arrows are the only imports between slices in production code: each goes through an entry point of the other slice, its `public.ts` ([ADR 0021](adr/0021-slice-public-entry-points.md)) or, for `quote`'s domain, the domain-only `pricing-rule/domain/public.ts` that publishes the ranking ([ADR 0028](adr/0028-rule-shadowing-and-history.md))._
 
 | Slice          | Responsibility                                                                                                                                                               | Endpoints                                                                                                                                                                                                                                                                                                                                                      |
 | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -252,7 +254,7 @@ flowchart TB
     class repo infra
 ```
 
-- **Arrows point inwards only.** `domain/` imports nothing from `application/`, `infrastructure/`, NestJS, Express or `pg`, and of another slice only its `public.ts` ([ADR 0028](adr/0028-rule-shadowing-and-history.md)); `application/` never imports `infrastructure/`. Both rules are **ESLint errors** (`no-restricted-imports` in [`back/eslint.config.mts`](../back/eslint.config.mts)), so CI fails if a layer leaks. A third rule (`@typescript-eslint/no-restricted-imports`) keeps the slice boundaries of §5.2.
+- **Arrows point inwards only.** `domain/` imports nothing from `application/`, `infrastructure/`, NestJS, Express or `pg`, and of another slice only `pricing-rule/domain/public.ts`, the ranking of ADR 0013 and nothing else ([ADR 0028](adr/0028-rule-shadowing-and-history.md)); `application/` never imports `infrastructure/`. Both rules are **ESLint errors** (`no-restricted-imports` in [`back/eslint.config.mts`](../back/eslint.config.mts)), so CI fails if a layer leaks. A third rule (`@typescript-eslint/no-restricted-imports`) keeps the slice boundaries of §5.2.
 - Use cases and entities carry **no decorators**: they are plain classes/functions, unit-tested without Nest or a database. The `module.ts` of the slice wires them with `useFactory` providers; the port (an abstract class) doubles as the injection token.
 
 ### 5.4 Components of the back-office (level 3)
@@ -311,7 +313,7 @@ flowchart LR
     report["<b>Effectiveness</b><br/>report<br/><i>read models</i>"]
     auth["<b>Identity</b><br/>auth<br/><i>roles</i>"]
 
-    rule -- "published views pricing_rule_offer, pricing_rule_offer_window<br/>+ offerInForceAt (public.ts)" --> quote
+    rule -- "published views pricing_rule_offer, pricing_rule_offer_window<br/>+ offerInForceAt (public.ts), ranking resolveLine (domain/public.ts)" --> quote
     catalog -- "published views catalog_product,<br/>catalog_customer_segment" --> quote
     rule -. "rule kinds (public.ts, contract test only)" .-> report
     rule -- "published views pricing_rule_reported,<br/>pricing_rule_offer_window" --> report
