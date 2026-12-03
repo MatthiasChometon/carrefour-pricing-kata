@@ -1,19 +1,20 @@
 -- Attributed revenue per rule (ADR 0027). revenue_cents credits a stacked line's whole total to
 -- every rule applied to it (ADR 0014), so the rules that stack look as if they sold more, and the
--- per-rule revenues do not add up to the store revenue. attributed_revenue_cents splits the total
--- of each discounted line between its rules, pro rata of what each one took off
--- (sale_line_applied_rule.discount_cents), exactly in cents: each rule gets the floor of its
--- share, and the cents left over go one by one to the largest remainders, ties to the lowest rule
--- id. The attributed revenues of a line add up to its line_total_cents, so over a period they add
--- up to the revenue of the discounted lines. revenue_cents stays as it was.
+-- per-rule revenues add up to more than the revenue of the discounted lines.
+-- attributed_revenue_cents splits the total of each discounted line between its rules, pro rata of
+-- what each one took off (sale_line_applied_rule.discount_cents), exactly in cents: each rule gets
+-- the floor of its share, and the cents left over go one by one to the largest remainders, ties to
+-- the lowest rule id. The attributed revenues of a line add up to its line_total_cents, so over a
+-- period they add up to the revenue of the discounted lines. revenue_cents stays as it was.
 --
 -- A new column changes the row type of rule_activity and of the effectiveness functions, which
--- `create or replace` cannot do: they are dropped and created again with the bodies of 0014,
--- plus the new column. The materialized view stores a call to rule_activity, and
--- pricing_rule_effectiveness_v one to rule_effectiveness, so both are recreated too, the view
--- with its indexes and a fresh refresh instant. Everything runs in the migration's transaction:
--- readers wait for the commit (the refresh inside takes about a second on the seed) instead of
--- failing. rule_uplift and refresh_rule_daily_stats keep their bodies.
+-- `create or replace` cannot do: they are dropped and created again with their current bodies (0011
+-- for rule_effectiveness and rule_effectiveness_live, 0014 for the rest), plus the new column. The
+-- materialized view stores a call to rule_activity, and pricing_rule_effectiveness_v one to
+-- rule_effectiveness, so both are recreated too, the view created with data, its indexes and a
+-- fresh refresh instant. Everything runs in the migration's transaction: readers wait for the
+-- commit (filling the view takes about a second on the seed) instead of failing. rule_uplift and
+-- refresh_rule_daily_stats keep their bodies.
 
 drop view pricing_rule_effectiveness_v;
 drop function rule_effectiveness(timestamptz, timestamptz, text);
@@ -93,7 +94,7 @@ as $$
     select period_sale.sales_day, rule_line.pricing_rule_id, period_sale.segment_code,
       count(*) as lines, sum(rule_line.quantity) as units,
       sum(rule_line.line_total_cents) as revenue_cents,
-      sum(rule_line.attributed_revenue_cents) as attributed_revenue_cents,
+      sum(rule_line.attributed_revenue_cents)::bigint as attributed_revenue_cents,
       sum(rule_line.discount_cents) as discount_cents
     from rule_line
     join period_sale on period_sale.id = rule_line.sale_id
