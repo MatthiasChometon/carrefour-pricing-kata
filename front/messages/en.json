@@ -414,7 +414,7 @@
       "appliedRules": "Rules applied, in order"
     },
     "explanation": {
-      "noRule": "No rule in force targets this product for these customers at this instant: the shelf price applies.",
+      "noRule": "No rule in force takes anything off this line for these customers at this instant: the shelf price applies.",
       "single": "Only “{name}” applied and took {amount} off. When several rules could apply, the one with the highest priority wins; at equal priority, the one that takes the most off.",
       "chain": "{count} stackable rules combined for {amount} off, in priority order, each one on what the previous ones left. Together they beat every rule that does not stack.",
       "free": "The discounts cover the whole line."
