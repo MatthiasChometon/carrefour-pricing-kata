@@ -5,7 +5,7 @@
 
 ## Context
 
-The front-end is a bonus of the kata. The Good Price job description asks for React, accessible interfaces built with UI libraries, front-end tests and attention to Core Web Vitals. MUI is the most common React component library and a natural default.
+The front-end is a bonus of the kata. The front is expected in React: accessible, built on a UI library, tested and watched on Core Web Vitals. MUI is the most common React component library and a natural default.
 
 ## Decision
 
