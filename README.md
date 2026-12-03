@@ -160,17 +160,18 @@ draft can be deleted, everything else is archived so that past sales keep pointi
 used ([ADR 0012](docs/adr/0012-delete-only-unused-drafts.md)). Writes need the `pricing_manager`
 role; reads are open to both roles.
 
-| Route                                                | What it does                                                                             |
-| ---------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `POST /pricing-rules`                                | Creates a draft (`201` + `Location`); `422` with the field errors of an invalid rule     |
-| `GET /pricing-rules?status&kind&segmentCode&…`       | Lists the rules, filtered, sorted and paged                                              |
-| `GET /pricing-rules/{id}`                            | One rule, with its time windows and `version`                                            |
-| `PATCH /pricing-rules/{id}`                          | Changes the fields sent; the body's `version` must match (`409 stale_version` otherwise) |
-| `DELETE /pricing-rules/{id}`                         | Deletes an unused draft (`204`), `409 pricing_rule_not_deletable` otherwise              |
-| `POST /pricing-rules/{id}/activate`, `/archive`      | Lifecycle transitions; the pricing fields of an active rule are frozen                   |
-| `POST /quotes`                                       | Prices a basket at an instant and explains which rule won each line; stores nothing      |
-| `GET /products`, `/categories`, `/customer-segments` | The catalogue a rule targets                                                             |
-| `POST /auth/token`                                   | Issues a 15-minute bearer token for a demo user                                          |
+| Route                                                | What it does                                                                                                                                            |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /pricing-rules`                                | Creates a draft (`201` + `Location`); `422` with the field errors of an invalid rule                                                                    |
+| `GET /pricing-rules?status&kind&segmentCode&…`       | Lists the rules, filtered, sorted and paged                                                                                                             |
+| `GET /pricing-rules/{id}`                            | One rule, with its time windows, `version` and the active rules that can beat it (`shadowing`)                                                          |
+| `PATCH /pricing-rules/{id}`                          | Changes the fields sent; the body's `version` must match (`409 stale_version` otherwise)                                                                |
+| `DELETE /pricing-rules/{id}`                         | Deletes an unused draft (`204`), `409 pricing_rule_not_deletable` otherwise                                                                             |
+| `POST /pricing-rules/{id}/activate`, `/archive`      | Lifecycle transitions; the pricing fields of an active rule are frozen. Activation returns the `shadowing` too, and never refuses a shadowed rule       |
+| `GET /pricing-rules/{id}/history?page&pageSize`      | Who changed the rule or its time windows, when, and each field before and after, newest first ([ADR 0028](docs/adr/0028-rule-shadowing-and-history.md)) |
+| `POST /quotes`                                       | Prices a basket at an instant and explains which rule won each line; stores nothing                                                                     |
+| `GET /products`, `/categories`, `/customer-segments` | The catalogue a rule targets                                                                                                                            |
+| `POST /auth/token`                                   | Issues a 15-minute bearer token for a demo user                                                                                                         |
 
 **Price engine** (`POST /quotes`, a back-office simulator): the candidate rules come from one SQL
 query whatever the basket size (product or category, segment, validity, Paris time windows across
