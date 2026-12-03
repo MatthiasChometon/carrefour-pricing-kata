@@ -19,7 +19,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint --flag unstable_native_nodejs_ts_config .",
     "test": "vitest run",
-    "test:e2e": "vitest run --config vitest.config.e2e.mts",
+    "test:integration": "vitest run --config vitest.config.e2e.mts",
     "db:migrate": "node db/migrate.ts",
     "db:seed": "node db/seed.ts",
     "db:reset": "node db/reset.ts",

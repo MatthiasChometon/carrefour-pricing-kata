@@ -1,6 +1,6 @@
 # 0012 — Hard-delete only unused drafts, archive everything else
 
-- Status: Accepted, amended by [0014](0014-one-row-per-applied-rule.md) (the guard reads `sale_line_applied_rule`)
+- Status: Accepted, amended by [0014](0014-one-row-per-applied-rule.md) (the guard reads `sale_line_applied_rule`) and by [0026](0026-report-reads-published-views.md) (since migration 0015 it reads the `report_rule_usage` view that `report` publishes)
 - Date: 2026-12-02
 
 ## Context
@@ -23,7 +23,7 @@ A pricing rule goes through `draft → active → archived` (US1). Pricing manag
 Deleting is not the only way to rewrite history: patching what an active rule does would make past discounts point at a rule that no longer explains them. So the same principle (archive, then create) applies to patches:
 
 - **A draft stays fully editable.**
-- **An active rule only accepts `name`, `description`, `priority` and `validUntil`.** These change neither which lines the rule matches nor how much it takes off, and ending a promotion early is a normal need. A new `validUntil` must stay after `validFrom` and after now (`422 validity_end_past`); an unchanged one is not checked again, so a rule already past its end can still be renamed.
+- **An active rule only accepts `name`, `description`, `priority` and `validUntil`.** These change neither which lines the rule matches nor how much it takes off, and ending a rule early is a normal need. A new `validUntil` must stay after `validFrom` and after now (`422 validity_end_past`); an unchanged one is not checked again, so a rule already past its end can still be renamed.
 - **Any other field whose value differs from the stored rule** (`kind` and its values, the target, the segment, `stackable`, `validFrom`, `timeWindows`) answers `409 pricing_rule_frozen`, with a detail saying to archive the rule and create a new one. The check compares values, not the fields sent: a client that sends back the whole rule it read with only the name edited gets `200`. The discount and the target are compared field by field, the windows as a set (order does not matter), dates by instant.
 - **An archived rule accepts nothing** (`409 archived_rule_immutable`).
 
@@ -39,5 +39,5 @@ Deleting is not the only way to rewrite history: patching what an active rule do
 - Mistakes made in a draft can be cleaned up without polluting the list with archived junk.
 - A draft is not supposed to price anything, so the "used by a sale" case only happens with imported or replayed sales. It is still covered by an integration test and an e2e test.
 - Clients must offer two actions (delete a draft, archive the rest). The `409` detail tells them which one to use.
-- Changing the discount of a running promotion takes two steps (archive, create). In exchange, a rule id always means one discount, which is what the reports rely on.
+- Changing the discount of a running rule takes two steps (archive, create). In exchange, a rule id always means one discount, which is what the reports rely on.
 - Clients send the version on transitions, as they already do on patches.

@@ -110,7 +110,10 @@ export class PgPricingRuleRepository extends PricingRuleRepository {
     });
   }
 
-  /** Guards: still at the version the rule was read at, still a draft, no sale line uses it. */
+  /**
+   * Guards: still at the version the rule was read at, still a draft, no sale line uses it (read
+   * through report_rule_usage, the view report publishes, never its tables).
+   */
   async delete(rule: PricingRule, actor: string): Promise<boolean> {
     try {
       return await inAuditedTransaction(this.pool, actor, async (client) => {
@@ -120,7 +123,7 @@ export class PgPricingRuleRepository extends PricingRuleRepository {
              and r.version = $2
              and r.status = 'draft'
              and not exists (
-               select 1 from sale_line_applied_rule a where a.pricing_rule_id = r.id
+               select 1 from report_rule_usage u where u.pricing_rule_id = r.id
              )`,
           [rule.id, rule.version],
         );

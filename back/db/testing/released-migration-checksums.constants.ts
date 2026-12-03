@@ -22,4 +22,5 @@ export const RELEASED_MIGRATION_CHECKSUMS: Readonly<Record<string, string>> = {
     '5cab643ec1431d0e72a3ef32d72244877e13c59bec47c9bb5341416360c2b89f',
   '0013_published_read_models': '05b05e86e1c9b34d223be73e361fd401236fe1cb493183a099c912c669af645c',
   '0014_report_published_view': '04ccc223df651359e86b1cf4c3460dc795dfd37e0e3e4f69d1f8189258a7a05a',
+  '0015_report_rule_usage_view': 'd79a2bc3d60cf98f9d0aba72c183ce4a5b9d0be1a8793f5cb19850bc64a7bd4d',
 };

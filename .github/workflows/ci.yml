@@ -56,7 +56,7 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm db:migrate
-      - run: pnpm --filter @oneprice/back test:e2e
+      - run: pnpm --filter @oneprice/back test:integration
       - run: pnpm build
         env:
           # Server-only setting of the front, used as a canary by the bundle check below.

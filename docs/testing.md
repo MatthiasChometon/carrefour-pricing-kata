@@ -14,17 +14,27 @@ How OnePrice is tested, from the fastest checks to the slowest, and how to run e
 | Accessibility            | axe-core in Playwright                  | every spec's last page + `accessibility`      | WCAG 2.0 / 2.1 / 2.2, levels A and AA              |
 | Visual regression        | Playwright screenshots                  | `e2e/specs/non-functional/visual.e2e.test.ts` | Linux baselines in the pinned Playwright image     |
 | Web performance          | Lighthouse CI + Playwright Event Timing | `e2e/lighthouse/`, `interaction-latency`      | Production build                                   |
-| Load                     | k6 (lot L10)                            | `devops/load/`                                | The API, with p95 budgets                          |
+| Load                     | k6                                      | `devops/load/`                                | The API, with p95 budgets                          |
 
 Most of the confidence comes from the back's use-case and HTTP tests (business rules, SQL, security). The browser suite checks what only a browser sees: navigation, sessions, headers, accessibility, rendering and speed. The package layout is explained in [ADR 0020](adr/0020-end-to-end-package.md).
 
 ## Back and front unit tests
 
 ```bash
-pnpm db:up                           # dev Postgres on 127.0.0.1:5440
-pnpm test                            # back + front Vitest
-pnpm --filter @oneprice/back test:e2e
+pnpm test                                       # back + front unit and component tests: no database, no Docker
+pnpm db:up                                      # PostgreSQL on 127.0.0.1:5440, for the next one only
+pnpm --filter @oneprice/back test:integration   # *.int.test.ts + *.e2e.test.ts on oneprice_test
 ```
+
+`test:integration` drops and recreates its own database on every run (`TEST_DATABASE_NAME`,
+`oneprice_test` by default), never the development one.
+
+**Wall-clock budgets.** Two HTTP tests time the hottest reads on the seeded database: a 20-line
+quote under 100 ms and a week or a month of effectiveness under 200 ms, each the **median of 10
+warm calls**, so one slow call (a GC pause, a busy runner) does not fail the run while a real
+regression does. They guard the immediate-answer UX limits, not the user-facing p95: that one is held by the
+k6 thresholds ([`performance.md`](performance.md)). A slow machine can raise them with
+`QUOTE_BUDGET_MS` and `REPORT_BUDGET_MS`; CI keeps the defaults.
 
 ## Browser end-to-end (`e2e/`)
 

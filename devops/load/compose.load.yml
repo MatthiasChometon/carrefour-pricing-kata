@@ -1,5 +1,6 @@
 # Load-test overlay of docker-compose.yml and devops/compose.non-prod.yml, used by `pnpm load:*`
-# (`pnpm load:compose` is the three-file `docker compose`, `pnpm load:k6` runs a scenario).
+# (`pnpm load:compose` is the three-file `docker compose` under its own project name, `oneprice-load`,
+# so its seed never touches the development database; `pnpm load:k6` runs a scenario).
 #
 # The API runs with RATE_LIMIT_PROFILE=load-test so that the global limit of 100 requests per minute
 # and per IP (ADR 0011) does not turn the run into a measure of the throttler: every k6 request

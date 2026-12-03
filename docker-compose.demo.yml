@@ -1,6 +1,7 @@
 # Local demo overlay: the full stack (database, demo data, API, web) without a Cloudflare account.
-#   pnpm demo:up   (docker compose -f docker-compose.yml -f devops/compose.non-prod.yml
+#   pnpm demo:up   (docker compose -p oneprice-demo -f docker-compose.yml -f devops/compose.non-prod.yml
 #                   -f docker-compose.demo.yml --profile seed up -d --build --wait)
+# Its own compose project, oneprice-demo, keeps its database apart: the seed never wipes dev data.
 # No .env is needed: every value below has a demo-only default.
 #
 # The production-like stack (docker-compose.yml alone) refuses Cloudflare's Turnstile test keys.

@@ -1,6 +1,6 @@
 # Performance
 
-Load tests of the API with [k6](https://grafana.com/docs/k6/), run against the compose stack ([ADR 0018](adr/0018-container-images-and-load-test-profile.md)). The scripts live in [`devops/load/`](../devops/load/). The commands are in the [README](../README.md#load-tests).
+Load tests of the API with [k6](https://grafana.com/docs/k6/), run against the compose stack ([ADR 0018](adr/0018-container-images-and-load-test-profile.md)). The scripts live in [`devops/load/`](../devops/load/). The commands are in the [README](../README.md#tests).
 
 ## Scope: the API, not the BFF
 
@@ -62,7 +62,7 @@ The API allows 100 requests per minute per client IP and per route (ADR 0011). E
 
 ## Results — 2026-12-02
 
-Stack built from this branch, seeded with the demo data: 2,160 products and about 200,000 sale lines from June to November 2026. Exit code 0 means every threshold held.
+Stack built from this branch, seeded with the demo data ([seed](data-model.md#seed): 2,160 products, 300,170 sale lines from June to November 2026). Exit code 0 means every threshold held.
 
 | Run                                          | Requests | RPS  | Errors | p95 all | p99 all | Slowest endpoint at p95 | Exit                |
 | -------------------------------------------- | -------- | ---- | ------ | ------- | ------- | ----------------------- | ------------------- |

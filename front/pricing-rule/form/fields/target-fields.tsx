@@ -17,11 +17,14 @@ export const TargetFields = ({
   categories,
   segments,
   errorOf,
+  onProductChange,
 }: {
   values: RuleFormValues;
   categories: readonly Category[];
   segments: readonly CustomerSegment[];
   errorOf: (field: RuleField) => string | undefined;
+  /** The product hidden input changes without a change event: the form is told here. */
+  onProductChange: () => void;
 }): React.JSX.Element => {
   const t = useTranslations('Rules.form');
   const tPicker = useTranslations('ProductPicker');
@@ -66,6 +69,7 @@ export const TargetFields = ({
             describedBy={productError === undefined ? undefined : 'rule-productId-error'}
             onChoose={(chosen) => {
               setProduct({ id: String(chosen.id), label: chosen.label });
+              onProductChange();
             }}
           />
           {productError !== undefined && (
@@ -81,6 +85,7 @@ export const TargetFields = ({
               className="w-fit"
               onClick={() => {
                 setProduct({ id: '', label: '' });
+                onProductChange();
               }}
             >
               {tPicker('change')}

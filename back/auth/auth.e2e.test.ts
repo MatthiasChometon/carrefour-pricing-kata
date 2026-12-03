@@ -230,6 +230,30 @@ describe('authentication and authorisation', () => {
         .expect('content-type', PROBLEM_JSON);
     });
 
+    it('refuses a body that is not JSON with 415', async () => {
+      await request(app.getHttpServer())
+        .post('/test-probe/payload')
+        .auth(await tokenFor('data_analyst'), { type: 'bearer' })
+        .set('content-type', 'text/plain')
+        .send('label=ok')
+        .expect(415)
+        .expect('content-type', PROBLEM_JSON);
+    });
+
+    it('refuses a __proto__ member with 400', async () => {
+      const response = await request(app.getHttpServer())
+        .post('/test-probe/payload')
+        .auth(await tokenFor('data_analyst'), { type: 'bearer' })
+        .set('content-type', 'application/json')
+        .send('{"label":"ok","quantity":2,"__proto__":{"isAdmin":true}}')
+        .expect(400)
+        .expect('content-type', PROBLEM_JSON);
+
+      expect(problemOf(response).detail).toBe(
+        'The request body must not contain a "__proto__" member.',
+      );
+    });
+
     it('refuses a JSON body above 128 KiB with 413', async () => {
       await request(app.getHttpServer())
         .post('/test-probe/payload')

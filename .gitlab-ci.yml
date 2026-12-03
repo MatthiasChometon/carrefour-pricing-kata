@@ -92,7 +92,7 @@ unit:
         - back/reports/junit.xml
         - front/reports/junit.xml
 
-back-e2e:
+back-integration:
   stage: test
   needs: []
   extends: .postgres
@@ -100,8 +100,8 @@ back-e2e:
     DATABASE_URL: postgres://$POSTGRES_USER:$POSTGRES_PASSWORD@postgres:5432/$POSTGRES_DB
   script:
     - pnpm db:migrate
-    # The back's `test:e2e` script, with a JUnit report.
-    - pnpm --filter @oneprice/back test:e2e --reporter=default --reporter=junit --outputFile.junit=reports/junit.xml
+    # The back's `test:integration` script (integration and HTTP e2e tests), with a JUnit report.
+    - pnpm --filter @oneprice/back test:integration --reporter=default --reporter=junit --outputFile.junit=reports/junit.xml
   artifacts:
     when: always
     expire_in: 7 days

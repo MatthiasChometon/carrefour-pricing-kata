@@ -11,10 +11,15 @@ import { GeneralFields } from './fields/general-fields';
 import { RankingFields } from './fields/ranking-fields';
 import { ScheduleFields } from './fields/schedule-fields';
 import { TargetFields } from './fields/target-fields';
-import { useRuleFieldErrors } from './fields/use-rule-field-errors';
+import { editedField } from './field-errors/edited-field';
+import { useRuleFieldErrors } from './field-errors/use-rule-field-errors';
+import { useStandingErrors } from './field-errors/use-standing-errors';
 import { RuleFormAlert } from './rule-form-alert';
 import { useRuleFormSubmit, type SaveAction } from './saving/use-rule-form-submit';
+import type { RuleFieldErrors } from './values/rule-form.schema';
 import type { RuleFormValues } from './values/rule-form-values';
+
+const NO_ERRORS: RuleFieldErrors = {};
 
 /** A new rule, or an existing one at the version and status it was read with. */
 export type RuleFormMode =
@@ -34,7 +39,8 @@ const EditedRuleFields = ({ mode }: { mode: RuleFormMode }): React.JSX.Element =
 
 /**
  * Creates or edits a rule. The browser runs the same schema as the Server Action before sending;
- * the API's refusals come back onto the fields. An active rule shows its frozen fields read-only.
+ * the API's refusals come back onto the fields, each one until its field is edited. An active rule
+ * shows its frozen fields read-only.
  */
 export const RuleForm = ({
   mode,
@@ -54,13 +60,26 @@ export const RuleForm = ({
     useRuleFormSubmit(action, mode.kind === 'create');
   const values = state.status === 'refused' ? state.values : initialValues;
   const [kind, setKind] = useState(values.kind);
-  const errorOf = useRuleFieldErrors(
-    browserErrors ?? (state.status === 'refused' ? state.fieldErrors : {}),
+  const { standing, markEdited } = useStandingErrors(
+    browserErrors ?? (state.status === 'refused' ? state.fieldErrors : NO_ERRORS),
   );
+  const errorOf = useRuleFieldErrors(standing);
   const frozen = mode.kind === 'edit' && mode.status === 'active';
 
   return (
-    <form ref={formRef} action={formAction} noValidate className="grid gap-8" onSubmit={onSubmit}>
+    <form
+      ref={formRef}
+      action={formAction}
+      noValidate
+      className="grid gap-8"
+      onSubmit={onSubmit}
+      onChange={(event) => {
+        const field = editedField(event.target);
+        if (field !== undefined) {
+          markEdited(field);
+        }
+      }}
+    >
       <EditedRuleFields mode={mode} />
       {browserErrors === undefined && state.status === 'refused' && (
         <RuleFormAlert ref={alertRef} error={state.formError} reference={state.reference} />
@@ -78,6 +97,9 @@ export const RuleForm = ({
               categories={categories}
               segments={segments}
               errorOf={errorOf}
+              onProductChange={() => {
+                markEdited('productId');
+              }}
             />
           </>
         )}

@@ -1,6 +1,6 @@
 # Plan — Carrefour “Pricing Node.js SQL” kata
 
-Sources: the kata statement (`Instruction.md`, v1.1), the job description (Good Price team, OnePrice / OptiPrice projects), the invitation e-mail of 2026-12-01.
+Sources: the kata statement (`Instruction.md`, v1.1), the job description (Digital Factory Merchandise team), the invitation e-mail of 2026-12-01.
 Deadline: **2026-12-04**, delivered to the GitLab repository given by the kata.
 
 ## How the requirements are merged
@@ -18,7 +18,7 @@ Deadline: **2026-12-04**, delivered to the GitLab repository given by the kata.
 
 ### Business context (kept consistent end to end)
 
-Good Price team, head-office tool “OnePrice”: a **pricing manager** sets up promotional rules applied at the checkout; a **data analyst** measures how effective they are.
+Head-office tool “OnePrice”: a **pricing manager** sets up pricing rules applied at the checkout; a **data analyst** measures how effective they are.
 
 - `product` (EAN, label, category, recommended selling price in cents).
 - `customer_segment`: `standard`, `loyalty` (Carrefour card), `pass` (Carrefour Pass holders).
@@ -77,7 +77,7 @@ Good Price team, head-office tool “OnePrice”: a **pricing manager** sets up 
 - [x] L5 — Price engine `quotes`: SQL candidate selection, conflict resolution in the domain, time windows, segments, e2e.
 - [x] L6 — US2 reports: views + materialized view + refresh function, endpoints, documented `EXPLAIN ANALYZE`.
 - [x] L7 — Front foundation: Next 16 + shadcn/ui + i18n + BFF auth + OpenAPI types.
-  - [x] When LS merges (API checks `captchaToken`): the front's `CAPTCHA_ENABLED` flag is removed, the token is always sent.
+  - [x] Once the security lot merged (API checks `captchaToken`): the front's `CAPTCHA_ENABLED` flag is removed, the token is always sent.
 - [x] L8 — Front screens: rules list/form/archive, simulator, dashboard, four states, a11y.
 - [x] L9 — Front tests: components, Playwright E2E, visual, axe, Lighthouse.
   - [x] `e2e/` package (ADR 0020): production stack on a dedicated seeded database, Turnstile stub, hermetic network, sessions per role.
@@ -90,6 +90,17 @@ Good Price team, head-office tool “OnePrice”: a **pricing manager** sets up 
 - [x] L10 — k6 + budgets, full docker compose, final security pass.
   - [ ] Separate database roles (API read/write, analyst read-only): left open, see `docs/security.md`.
   - [ ] Faster uplift report (the bottleneck at ~80 journeys/s, `docs/performance.md`).
-- [ ] L11 — README, acceptance criteria linked to tests, `docs/`, debrief notes; one full run of every long test.
-- [ ] L12 — BigQuery bonus if time allows _(done: ADR 0019)_; final push to GitLab.
+- [x] L11 — README, acceptance criteria linked to tests, `docs/`, debrief notes; one full run of every long test (PR #18).
+- [ ] L12 — BigQuery bonus and final push to GitLab.
+  - [x] BigQuery export ([ADR 0019](../adr/0019-bigquery-export.md), PR #12).
+  - [ ] Final push of the history to the GitLab repository of the kata.
   - [x] `.gitlab-ci.yml` equivalent to the GitHub workflow (quality, tests, front e2e, manual `containers` on dind), optional CI/CD variables in the README.
+
+## Lots after the plan (reviews of the finished kata)
+
+- [x] #18 — Final heavy test campaign over the long suites.
+- [x] #19 — Front feature boundaries ([ADR 0025](../adr/0025-front-feature-boundaries.md)), e2e conventions, devops cleanup.
+- [x] #20 — Explicit object-oriented domain model for `pricing-rule` and `quote` ([ADR 0022](../adr/0022-object-oriented-domain-model.md), [ADR 0023](../adr/0023-published-read-models.md)).
+- [x] #21 — Slices own their config, constraint problems, test tables and vocabulary ([ADR 0024](../adr/0024-back-architecture-fixes.md)).
+- [x] #22 — `report` reads the views other slices publish ([ADR 0026](../adr/0026-report-reads-published-views.md), migration 0014).
+- [ ] Docs and global coherence: README rewrite, docs checked against the code, manual-test remarks closed, `report_rule_usage` (migration 0015).
