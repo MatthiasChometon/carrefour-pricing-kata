@@ -442,7 +442,7 @@ describe('/reports on the seeded database', () => {
 
   it('never ranks a draft, such as the seeded Black Friday rule awaiting approval', async () => {
     const { rows } = await pool.query<{ id: string }>(
-      "select id from pricing_rule where name like 'Black Friday%' and status = 'draft'",
+      "select id from pricing_rule_reported where name like 'Black Friday%' and status = 'draft'",
     );
     const blackFriday = Number(rows[0]?.id);
 
@@ -468,11 +468,11 @@ describe('/reports on the seeded database', () => {
       `select rule.id,
          (select count(*) from sale
           where sale.sold_at >= rule.activated_at and sale.sold_at < rule.archived_at) as ran
-       from pricing_rule as rule
+       from pricing_rule_reported as rule
        where rule.name like 'Rentrée scolaire%'`,
     );
     const { rows: neverRan } = await pool.query<{ id: string }>(
-      "select id from pricing_rule where status = 'archived' and activated_at is null",
+      "select id from pricing_rule_reported where status = 'archived' and activated_at is null",
     );
     const lu = Number(rows[0]?.id);
 

@@ -22,7 +22,10 @@ import { toRuleEffectiveness } from './row-mapping/effectiveness/to-rule-effecti
 import { toUpliftFigures } from './row-mapping/uplift/to-uplift-figures.ts';
 import type { UpliftRow } from './row-mapping/uplift/uplift-row.type.ts';
 
-/** Reads the SQL objects of migrations 0009 to 0012: the figures are defined there, not here. */
+/**
+ * Reads the SQL objects of migrations 0009 to 0012, which 0014 redefined over published views: the
+ * figures are defined there, not here.
+ */
 export class PgRuleReportReader extends RuleReportReader {
   constructor(private readonly pool: Pool) {
     super();

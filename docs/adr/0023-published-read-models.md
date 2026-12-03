@@ -1,6 +1,6 @@
 # 0023 — Slices read each other through published read models
 
-- Status: Accepted
+- Status: Accepted, amended by [0026](0026-report-reads-published-views.md) (`report` reads published views too: the exception below is closed)
 - Date: 2026-12-02
 
 ## Context
