@@ -19,7 +19,10 @@ export const generateMetadata = async ({
   };
 };
 
-/** One rule, with the status actions of a pricing manager and the page of its history the URL asks for. */
+/**
+ * One rule, with the status actions of a pricing manager and the page of its history the URL asks
+ * for.
+ */
 const RulePage = async ({
   params,
   searchParams,
