@@ -29,25 +29,25 @@ back end and the SQL against `Instruction.md`.
       its limits are in Swagger, the `rule_uplift` comment, the README and ADR 0027
 - [x] A5 Front: attributed revenue shown on the reports page (table, top/flop), i18n en/fr
 - [x] A7 Docs: ADR 0027, sql-optimisation (plan of the new SQL), debrief entry, README US2 section
-- [ ] A8 Review LGTM, CI green, merged
+- [x] A8 Review LGTM, CI green, merged
 
 ### Lot B — pricing rules
 
-- [ ] B1 Domain: which active rules shadow a rule (same rules as the quote conflict resolver,
+- [x] B1 Domain: which active rules shadow a rule (same rules as the quote conflict resolver,
       ADR 0013), with tests
-- [ ] B2 API: shadowing warnings on rule detail and in the activate response; OpenAPI
-- [ ] B3 API: `GET /pricing-rules/:id/history` from the audit log (who, when, what changed), paginated
-- [ ] B4 Front: warning banner and history section on the rule detail page, i18n en/fr
-- [ ] B5 Docs: ADR 0028, architecture, debrief, README US1 section
-- [ ] B6 Review LGTM, CI green, merged (after lots C and A, regenerated OpenAPI and client)
+- [x] B2 API: shadowing warnings on rule detail and in the activate response; OpenAPI
+- [x] B3 API: `GET /pricing-rules/:id/history` from the audit log (who, when, what changed), paginated
+- [x] B4 Front: warning banner and history section on the rule detail page, i18n en/fr
+- [x] B5 Docs: ADR 0028, architecture, debrief, README US1 section
+- [x] B6 Review LGTM, CI green, merged (after lots C and A, regenerated OpenAPI and client)
 
 ### Lot C — small fixes
 
 - [x] C1 Buy X get Y is evaluated per product line: written in ADR 0013 (amended note), Swagger of
       `POST /quotes`, the README and the glossary
 - [x] C2 `quote.e2e.test.ts` and `pg-rule-report-reader.int.test.ts` use the injected test clock
-- [ ] C3 Review LGTM, CI green, merged
+- [x] C3 Review LGTM, CI green, merged
 
 ### Close
 
-- [ ] Z1 main green after the three merges, plan ticked, demo checked by hand
+- [x] Z1 main green after the three merges, plan ticked, demo checked by hand

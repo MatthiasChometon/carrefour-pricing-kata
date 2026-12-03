@@ -60,6 +60,24 @@ Found and fixed (branch `fix/rule-title-after-save`):
 | After renaming a rule, its page shows the new name but the tab title keeps the old one until a reload. | The form refreshes the router after opening the saved rule: the prefetched copy is gone. | `front/pricing-rule/form/rule-form.test.tsx`, "sends the typed values and the hidden version, then opens the saved rule afresh" |
 | The simulator result reads "For Standard customers customers" / "Pour les clients Clients standard".   | The sentence no longer repeats the segment's own noun.                                   | Visual baselines of the simulator updated.                                                                                      |
 
+## Final pass on 2026-12-03, before submission
+
+On `main` at `6f8e552` (attributed revenue, rule shadowing and history, buy X get Y scope merged), demo stack rebuilt: migration 0016 applied on the existing demo database.
+
+- API, 37 calls of the earlier pass: all as expected.
+- Attributed revenue: present on every rule, never above the raw revenue, sortable; top/flop ranks on it by default. Over November it adds up to €183,301.45, the revenue of the discounted lines summed straight from `sale_line` in SQL.
+- Shadowing and history, 16 calls: a draft under an active rule of higher priority reads `fullyShadowed` with that rule in `shadowedBy`, activation returns the same warning, the quote applies only the stronger rule, archiving the stronger rule lifts the warning; history paginated, `404` on an unknown rule, `401` without a token, `400` on `pageSize=0`, a rename shown as `from` and `to`. All as expected.
+- Screens, both roles, EN and FR, light and dark, 1280 and 360 px: sign-in, 404, rule list (filters, sort, pages), the three rule kinds with their validation, life cycle with confirmations, edit conflict in two tabs, simulator, reports, warning banner and history on the rule page. No horizontal scroll, no raw key, no console error.
+
+Found and fixed (branch `fix/session-expired-redirect`):
+
+| Bug                                                                                                                           | Fix                                                        | Non-regression test                                |
+| ----------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- | -------------------------------------------------- |
+| On the container stack, a refused session is redirected to `http://0.0.0.0:3000/.../sign-in`, which the browser cannot reach. | The handler answers with a relative `Location`.            | `front/app/[locale]/session-expired/route.test.ts` |
+| The simulator says no rule targets the product when a buy X get Y in force on it has too few units on the line.               | The text says no rule took anything off the line (EN, FR). | None: wording only.                                |
+
+Left as remarks: an unknown rule id shows the not-found page with HTTP `200` (the page is rendered, not routed); the simulator's quantity fields are all labelled "Quantity" without the product name.
+
 ## Cases
 
 API rows give the case name as steps; expected and actual are HTTP statuses, or `(discount, total, rule ids)` per line for pricing.
