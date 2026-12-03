@@ -203,8 +203,12 @@ export class PricingRuleController {
     @Body() body: ChangePricingRuleStatusDto,
     @Actor() actor: string,
   ): Promise<PricingRuleDetailResponse> {
+    // Read before the write: a failing read then leaves the rule a draft, never an activation
+    // already committed but answered by an error. Only the status of the rule changes, which the
+    // warning does not read (ADR 0028).
+    const shadowing = await this.getShadowing.execute(id);
     const rule = await this.changeStatus.execute(id, 'active', body.version, actor);
-    return toPricingRuleDetailResponse(rule, await this.getShadowing.execute(id));
+    return toPricingRuleDetailResponse(rule, shadowing);
   }
 
   @Post(':id/archive')

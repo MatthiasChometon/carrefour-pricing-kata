@@ -6,6 +6,7 @@ import { issueTestToken } from '../auth/testing/public.ts';
 import type { Role } from '../auth/public.ts';
 import { insertCategory, insertProduct } from '../catalog/testing/public.ts';
 import { createTestApp } from '../testing/create-test-app.ts';
+import { ShadowingSceneFinder } from './domain/shadowing/scene/shadowing-scene-finder.ts';
 import { createTestPool } from '../shared/infrastructure/testing/test-pool.ts';
 import { clearTestData } from '../testing/clear-test-data.ts';
 
@@ -202,5 +203,43 @@ describe('/pricing-rules/:id shadowing', () => {
       shadowedBy: [{ id: loyalty.id, everywhere: false }],
     });
     expect(await appliedAt(FRIDAY_HAPPY_HOUR)).toEqual([coffee.id]);
+  });
+
+  it('leaves the rule a draft when the warning cannot be read, so a retry can activate it', async () => {
+    // Arrange
+    const created = await request(server())
+      .post('/pricing-rules')
+      .set('Authorization', as('pricing_manager'))
+      .send(percentageRule())
+      .expect(201);
+    const { id, version } = created.body as RuleDetail;
+    const failing = await createTestApp({
+      override: (builder) =>
+        builder.overrideProvider(ShadowingSceneFinder).useValue({
+          find: () => Promise.reject(new Error('scene query failed')),
+        }),
+    });
+
+    try {
+      // Act
+      await request(failing.getHttpServer())
+        .post(`/pricing-rules/${String(id)}/activate`)
+        .set('Authorization', as('pricing_manager'))
+        .send({ version })
+        .expect(500);
+    } finally {
+      await failing.close();
+    }
+
+    // Assert
+    const { rows } = await pool.query('select status, version from pricing_rule where id = $1', [
+      id,
+    ]);
+    expect(rows).toEqual([{ status: 'draft', version }]);
+    await request(server())
+      .post(`/pricing-rules/${String(id)}/activate`)
+      .set('Authorization', as('pricing_manager'))
+      .send({ version })
+      .expect(200);
   });
 });
