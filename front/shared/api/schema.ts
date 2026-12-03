@@ -132,6 +132,22 @@ export interface paths {
         patch: operations["PricingRuleController_update"];
         trace?: never;
     };
+    "/pricing-rules/{id}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PricingRuleController_history"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/pricing-rules/{id}/activate": {
         parameters: {
             query?: never;
@@ -516,6 +532,36 @@ export interface components {
             buyQuantity: number;
             /** @example 1 */
             getQuantity: number;
+        };
+        ShadowingRuleDto: {
+            /** @example 12 */
+            id: number;
+            /** @example Drinks -20 % */
+            name: string;
+            /** @example 80 */
+            priority: number;
+            /** @example false */
+            stackable: boolean;
+            /**
+             * @description `higher_priority`: it ranks first. `same_priority`: it wins when it takes more off, or as much with a lower id (ADR 0013).
+             * @example higher_priority
+             * @enum {string}
+             */
+            reason: "higher_priority" | "same_priority";
+            /**
+             * @description It keeps the rule off every line the rule can apply to, from now on; otherwise only off some products, segments, moments or amounts.
+             * @example true
+             */
+            everywhere: boolean;
+        };
+        RuleShadowingDto: {
+            /**
+             * @description An active rule beats it everywhere it applies: it will never apply while the active rules and the catalogue stay as they are. False does not prove it will apply: see `shadowedBy`.
+             * @example false
+             */
+            fullyShadowed: boolean;
+            /** @description The active rules that may, each on its own, beat it on at least one product, segment and moment where it is in force, highest priority first, then by id. Two stackable rules are compared on one line only: the fewest units the rule takes something off (one, or X+Y for a buy-X-get-Y rule) of the cheapest product they share; a stackable rule that beats it only on a larger line, and several rules that beat it only together, are not listed. Empty for an archived or ended rule. */
+            shadowedBy: components["schemas"]["ShadowingRuleDto"][];
         };
         CreatePercentageRuleDto: {
             /** @example Coffee -10 % on Saturday evenings */
@@ -902,6 +948,58 @@ export interface components {
             /**
              * @description Rules matching the filters, all pages together.
              * @example 30
+             */
+            total: number;
+        };
+        FieldChangeDto: {
+            /**
+             * @description The field as the rule or its time window shows it, e.g. `status`, `validUntil`, `startsAt`.
+             * @example status
+             */
+            field: string;
+            /**
+             * @description Its value before; `null` on a creation, or when it had none.
+             * @example draft
+             */
+            from: (string | number | boolean) | null;
+            /**
+             * @description Its value after; `null` on a deletion, or when it has none.
+             * @example active
+             */
+            to: (string | number | boolean) | null;
+        };
+        RuleHistoryEntryDto: {
+            /** @example 2026-09-16T08:00:00.000Z */
+            at: string;
+            /**
+             * @description Id of the user who made it, or the script that did (`seed`); `null` when none was named.
+             * @example 7
+             */
+            actor: string | null;
+            /**
+             * @example updated
+             * @enum {string}
+             */
+            action: "created" | "updated" | "deleted";
+            /**
+             * @description The rule itself, or one of its time windows.
+             * @example rule
+             * @enum {string}
+             */
+            subject: "rule" | "time_window";
+            /** @description The fields whose value differs, in the order of the rule. Columns the store sets (version, createdAt, updatedAt) are left out. */
+            changes: components["schemas"]["FieldChangeDto"][];
+        };
+        RuleHistoryPageDto: {
+            /** @description Newest first. */
+            items: components["schemas"]["RuleHistoryEntryDto"][];
+            /** @example 1 */
+            page: number;
+            /** @example 20 */
+            pageSize: number;
+            /**
+             * @description Entries, all pages together.
+             * @example 3
              */
             total: number;
         };
@@ -1664,12 +1762,19 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description The rule and the active rules that can keep it off a line (ADR 0028). */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PercentageRuleResponseDto"] | components["schemas"]["FixedAmountRuleResponseDto"] | components["schemas"]["BuyXGetYRuleResponseDto"];
+                    "application/json": (components["schemas"]["PercentageRuleResponseDto"] & {
+                        shadowing: components["schemas"]["RuleShadowingDto"];
+                    }) | (components["schemas"]["FixedAmountRuleResponseDto"] & {
+                        shadowing: components["schemas"]["RuleShadowingDto"];
+                    }) | (components["schemas"]["BuyXGetYRuleResponseDto"] & {
+                        shadowing: components["schemas"]["RuleShadowingDto"];
+                    });
                 };
             };
             /** @description Invalid id. */
@@ -1882,6 +1987,76 @@ export interface operations {
             };
         };
     };
+    PricingRuleController_history: {
+        parameters: {
+            query?: {
+                page?: number;
+                pageSize?: number;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Who created and changed the rule and its time windows, newest first. A deleted draft keeps its history, its deletion first (ADR 0028). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleHistoryPageDto"];
+                };
+            };
+            /** @description Invalid id or page. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description Missing or invalid token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description Requires: pricing_manager, data_analyst. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description No such rule, now or before. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description Too many requests. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
     PricingRuleController_activate: {
         parameters: {
             query?: never;
@@ -1897,13 +2072,19 @@ export interface operations {
             };
         };
         responses: {
-            /** @description The rule, now active. */
+            /** @description The rule, now active, and the active rules that can keep it off a line (ADR 0028): a warning, never a refusal. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PercentageRuleResponseDto"] | components["schemas"]["FixedAmountRuleResponseDto"] | components["schemas"]["BuyXGetYRuleResponseDto"];
+                    "application/json": (components["schemas"]["PercentageRuleResponseDto"] & {
+                        shadowing: components["schemas"]["RuleShadowingDto"];
+                    }) | (components["schemas"]["FixedAmountRuleResponseDto"] & {
+                        shadowing: components["schemas"]["RuleShadowingDto"];
+                    }) | (components["schemas"]["BuyXGetYRuleResponseDto"] & {
+                        shadowing: components["schemas"]["RuleShadowingDto"];
+                    });
                 };
             };
             /** @description Invalid id or version. */

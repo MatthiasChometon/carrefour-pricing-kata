@@ -12,4 +12,27 @@ export abstract class Discount {
 
   /** Same kind and same values. */
   abstract equals(other: Discount): boolean;
+
+  /**
+   * What a quote takes off a line of `quantity` units at `unitPriceCents` when `amountLeftCents`
+   * is still to pay (ADR 0013): the same amounts and rounding as `quote`, never more than left.
+   */
+  takenFrom(unitPriceCents: number, quantity: number, amountLeftCents: number): number {
+    return Math.min(
+      this.uncappedAmount(unitPriceCents, quantity, amountLeftCents),
+      amountLeftCents,
+    );
+  }
+
+  /** The smallest quantity of a line this discount takes something off. */
+  abstract smallestQuantityTakenFrom(): number;
+
+  /** Takes the whole of every line, so a stackable rule chained after it finds nothing left. */
+  abstract takesAllOfEveryLine(): boolean;
+
+  protected abstract uncappedAmount(
+    unitPriceCents: number,
+    quantity: number,
+    amountLeftCents: number,
+  ): number;
 }

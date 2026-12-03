@@ -4,6 +4,7 @@ import { CreateBuyXGetYRuleDto } from '../dto/create/create-buy-x-get-y-rule.dto
 import { CreateFixedAmountRuleDto } from '../dto/create/create-fixed-amount-rule.dto.ts';
 import { CreatePercentageRuleDto } from '../dto/create/create-percentage-rule.dto.ts';
 import { RESPONSE_VARIANTS } from '../dto/response/pricing-rule-response-schema.ts';
+import { RuleShadowingDto } from '../dto/response/shadowing/rule-shadowing.dto.ts';
 import { UpdateBuyXGetYRuleDto } from '../dto/update/update-buy-x-get-y-rule.dto.ts';
 import { UpdateFixedAmountRuleDto } from '../dto/update/update-fixed-amount-rule.dto.ts';
 import { UpdatePercentageRuleDto } from '../dto/update/update-percentage-rule.dto.ts';
@@ -12,6 +13,7 @@ import { byKind } from './by-kind.ts';
 import type { DiscriminatedSchema } from './discriminated-schema.type.ts';
 
 export { PRICING_RULE_SCHEMA } from '../dto/response/pricing-rule-response-schema.ts';
+export { PRICING_RULE_DETAIL_SCHEMA } from '../dto/response/shadowing/pricing-rule-detail-schema.ts';
 
 export const CREATE_PRICING_RULE_SCHEMA = byKind({
   percentage: CreatePercentageRuleDto,
@@ -32,6 +34,7 @@ export const UPDATE_PRICING_RULE_SCHEMA: DiscriminatedSchema = {
 /** Every class only referenced through `$ref`, to register with ApiExtraModels. */
 export const PRICING_RULE_EXTRA_MODELS: Type[] = [
   ...Object.values(RESPONSE_VARIANTS),
+  RuleShadowingDto,
   CreatePercentageRuleDto,
   CreateFixedAmountRuleDto,
   CreateBuyXGetYRuleDto,

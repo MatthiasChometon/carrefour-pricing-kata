@@ -1,4 +1,5 @@
 import type { PricingRuleKind } from '../../domain/discount/pricing-rule-kind.ts';
+import type { RuleShadowing } from '../../domain/shadowing/rule-shadowing.type.ts';
 import type { PricingRuleStatus } from '../../domain/status/pricing-rule-status.ts';
 import type { TimeWindowValue } from '../../domain/scope/time-window-value.type.ts';
 
@@ -27,6 +28,9 @@ type DiscountFields =
 
 /** A rule as the API shows it: flat, `kind` plus the fields of that kind only. */
 export type PricingRuleResponse = CommonFields & DiscountFields;
+
+/** One rule with the active rules that can keep it off a line (ADR 0028). */
+export type PricingRuleDetailResponse = PricingRuleResponse & { shadowing: RuleShadowing };
 
 export type PricingRulePageResponse = {
   items: PricingRuleResponse[];

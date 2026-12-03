@@ -205,6 +205,62 @@ L5 added **no index migration** (migration `0008` came later, with L6, for `sale
 
 The HTTP budget is checked end to end: after two warm-up calls, the median of 10 `POST /quotes` of 20 lines must stay under 100 ms (`quote.e2e.test.ts › time budget`).
 
+## Rule shadowing and history (ADR 0028)
+
+Measured on the e2e database (`oneprice_e2e_prh`: 33 rules, 27 active, 2,160 products, 55 audit rows), then with about 50,000 synthetic rules (40,932 active) inserted in a transaction, analysed and rolled back, as above.
+
+### The shadowing scene
+
+`SHADOWING_SCENE_QUERY` reads the rule and the active rules that can meet it, with the cheapest base price each targets. A `subject` CTE reads the rule by `pricing_rule_pkey` and computes once its category, the ids of that category's products and their cheapest price. The rivals come in a second branch, `union all` the subject row:
+
+```sql
+select r.* from pricing_rule r cross join subject
+where r.status = 'active' and r.id <> $1 and (r.valid_until is null or r.valid_until > $2)
+  and (r.category_id = subject.category_id or r.product_id = any(subject.product_ids))
+```
+
+A first version joined the subject and its rivals with `on r.id = subject.id or (r.status = 'active' and ...)`: that `OR` cannot use a partial index, so even with `enable_seqscan = off` the plan was an `Index Scan using pricing_rule_pkey` over the whole table, with the `OR` as a filter. Split in two branches, each one is served by an index. On the e2e database the planner rightly reads the 33-row table sequentially; with `enable_seqscan = off`, the rivals of a product rule:
+
+```
+->  Bitmap Heap Scan on pricing_rule r_2 (rows=1 loops=1)  Buffers: shared hit=3
+      Recheck Cond: ((category_id = subject_1.category_id AND status = 'active') OR (product_id = ANY (subject_1.product_ids) AND status = 'active'))
+      Rows Removed by Filter: 2
+      ->  BitmapOr
+            ->  Bitmap Index Scan on pricing_rule_active_category_idx (rows=2)
+            ->  Bitmap Index Scan on pricing_rule_active_product_idx (rows=1)
+SubPlan 4  ->  Index Scan using pricing_rule_time_window_pk on pricing_rule_time_window w (loops=2)
+Execution Time: 0.762 ms
+```
+
+At 50,000 rules the default planner picks the same `BitmapOr` on its own:
+
+```
+Sort (rows=2398)
+  ->  Bitmap Heap Scan on pricing_rule r_2 (rows=2397 loops=1)
+        Rows Removed by Filter: 1011
+        ->  BitmapOr
+              ->  Bitmap Index Scan on pricing_rule_active_category_idx (rows=1769)
+              ->  Bitmap Index Scan on pricing_rule_active_product_idx (rows=1639)
+  SubPlan 4  ->  Aggregate (loops=2398)  ->  Seq Scan on pricing_rule_time_window w (rows=0 loops=2398)
+Execution Time: 21.062 ms     (product rule; 18.140 ms for a category rule)
+```
+
+The rows removed are the rule itself and rivals whose validity has ended. The time windows are read once per row, by a sequential scan of the 22-row window table (the synthetic rules have no windows); on the small database, with `enable_seqscan = off`, it is `pricing_rule_time_window_pk`. An earlier version computed the cheapest price of the category in the select list, once per rival: about 67 ms of a 99 ms run at this volume; computed once in the CTE, the query runs in about 18–26 ms. 2,400 rivals of one rule is far beyond the real volume (27 active rules in all); no index was added.
+
+### The history
+
+`RULE_HISTORY_QUERY` checks that the rule exists (`pricing_rule_pkey`), counts its audit rows and reads one page of them, newest first, all through `audit_log_row_idx` (`table_name`, `row_id`). Rule 13, 8 entries, at 50,000 rules and 50,050 audit rows:
+
+```
+InitPlan 1  ->  Index Only Scan using pricing_rule_pkey on pricing_rule r (rows=1)
+InitPlan 2  ->  Aggregate  ->  Index Only Scan using audit_log_row_idx on audit_log a (rows=8)
+InitPlan 3  ->  Aggregate  ->  Limit (rows=8)  ->  Sort  ->  Index Scan using audit_log_row_idx on audit_log a_1 (rows=8)
+Planning Time: 0.629 ms
+Execution Time: 0.336 ms
+```
+
+On the e2e database the two `audit_log` reads are a `Bitmap Index Scan on audit_log_row_idx` instead, 0.42 ms. The sort is on the rows of one rule only (8 here), so no index on `occurred_at` was added.
+
 ## Rule effectiveness reports (US2, L6)
 
 The SQL objects live in migrations `0009_rule_effectiveness_reports.sql` (first, live version) and `0011_rule_effectiveness_hybrid.sql` (the hybrid read below), redefined by `0014` and by `0016_rule_attributed_revenue.sql` (the attributed revenue, [below](#attributed-revenue-migration-0016)); the reader is `back/report/infrastructure/reading/pg-rule-report-reader.ts`. Measured on the seeded database: **60,000 sales, 300,170 sale lines, 54,986 applied rules, 33 rules**, June to November 2026. Every effectiveness figure is the page query of the reader (`rule-stats.sql.ts`, a page of 20 with its total), prepared like `pg` does it, warm cache. `EXPLAIN ANALYZE` adds its own overhead on this Docker for Windows host, so the wall-clock time of the plain execution (`\timing`) is given next to it.

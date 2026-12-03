@@ -1,3 +1,4 @@
+import { percentageOfCents } from '../ranking/percentage-of-cents.ts';
 import { InvalidPricingRuleError } from '../rule/violations/invalid-pricing-rule.error.ts';
 import { Discount } from './discount.ts';
 import type { PercentageDiscountValue } from './discount-value.type.ts';
@@ -37,5 +38,22 @@ export class PercentageDiscount extends Discount {
 
   equals(other: Discount): boolean {
     return other instanceof PercentageDiscount && other.percentageOff === this.percentageOff;
+  }
+
+  smallestQuantityTakenFrom(): number {
+    return 1;
+  }
+
+  takesAllOfEveryLine(): boolean {
+    return this.percentageOff === MAX_PERCENTAGE;
+  }
+
+  /** In basis points of the amount left, as `quote` reads it from the published offers. */
+  protected uncappedAmount(
+    _unitPriceCents: number,
+    _quantity: number,
+    amountLeftCents: number,
+  ): number {
+    return percentageOfCents(amountLeftCents, Math.round(this.percentageOff * HUNDREDTHS));
   }
 }

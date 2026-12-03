@@ -13,8 +13,14 @@ import { DeletePricingRule } from './domain/delete-pricing-rule.use-case.ts';
 import { GetPricingRule } from './domain/get-pricing-rule.use-case.ts';
 import { ListPricingRules } from './domain/listing/list-pricing-rules.use-case.ts';
 import { PricingRuleRepository } from './domain/pricing-rule-repository.ts';
+import { GetRuleShadowing } from './domain/shadowing/get-rule-shadowing.use-case.ts';
+import { GetRuleHistory } from './domain/history/get-rule-history.use-case.ts';
+import { RuleHistoryReader } from './domain/history/rule-history-reader.ts';
+import { ShadowingSceneFinder } from './domain/shadowing/scene/shadowing-scene-finder.ts';
 import { UpdatePricingRule } from './domain/editing/update-pricing-rule.use-case.ts';
 import { PgPricingRuleRepository } from './infrastructure/pg-pricing-rule-repository.ts';
+import { PgShadowingSceneFinder } from './infrastructure/shadowing/pg-shadowing-scene-finder.ts';
+import { PgRuleHistoryReader } from './infrastructure/history/pg-rule-history-reader.ts';
 
 /**
  * Use cases get the repository, the event publisher and the clock; factories keep the domain free
@@ -26,6 +32,16 @@ import { PgPricingRuleRepository } from './infrastructure/pg-pricing-rule-reposi
     {
       provide: PricingRuleRepository,
       useFactory: (pool: pg.Pool): PricingRuleRepository => new PgPricingRuleRepository(pool),
+      inject: [pg.Pool],
+    },
+    {
+      provide: ShadowingSceneFinder,
+      useFactory: (pool: pg.Pool): ShadowingSceneFinder => new PgShadowingSceneFinder(pool),
+      inject: [pg.Pool],
+    },
+    {
+      provide: RuleHistoryReader,
+      useFactory: (pool: pg.Pool): RuleHistoryReader => new PgRuleHistoryReader(pool),
       inject: [pg.Pool],
     },
     { provide: DomainEventPublisher, useClass: LoggingDomainEventPublisher },
@@ -74,6 +90,17 @@ import { PgPricingRuleRepository } from './infrastructure/pg-pricing-rule-reposi
         clock: Clock,
       ): DeletePricingRule => new DeletePricingRule(rules, events, clock),
       inject: [PricingRuleRepository, DomainEventPublisher, CLOCK],
+    },
+    {
+      provide: GetRuleShadowing,
+      useFactory: (scenes: ShadowingSceneFinder, clock: Clock): GetRuleShadowing =>
+        new GetRuleShadowing(scenes, clock),
+      inject: [ShadowingSceneFinder, CLOCK],
+    },
+    {
+      provide: GetRuleHistory,
+      useFactory: (history: RuleHistoryReader): GetRuleHistory => new GetRuleHistory(history),
+      inject: [RuleHistoryReader],
     },
   ],
 })

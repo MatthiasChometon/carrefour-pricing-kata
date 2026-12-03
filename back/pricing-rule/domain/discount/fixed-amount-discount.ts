@@ -29,4 +29,17 @@ export class FixedAmountDiscount extends Discount {
   equals(other: Discount): boolean {
     return other instanceof FixedAmountDiscount && other.amountOffCents === this.amountOffCents;
   }
+
+  smallestQuantityTakenFrom(): number {
+    return 1;
+  }
+
+  /** Every product price would have to be known: never claimed. */
+  takesAllOfEveryLine(): boolean {
+    return false;
+  }
+
+  protected uncappedAmount(_unitPriceCents: number, quantity: number): number {
+    return this.amountOffCents * quantity;
+  }
 }

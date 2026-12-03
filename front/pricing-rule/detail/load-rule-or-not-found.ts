@@ -2,7 +2,7 @@ import 'server-only';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import type { ApiResult } from '@/shared/api/api-result';
-import type { PricingRule } from '../data/pricing-rule.type';
+import type { PricingRuleDetail } from '../data/pricing-rule.type';
 import { loadRule } from '../data/rule-data';
 import { parseRuleId } from '../data/rule-id';
 
@@ -11,7 +11,7 @@ import { parseRuleId } from '../data/rule-id';
  * Cached per request: the page and its metadata read the rule once.
  */
 export const loadRuleOrNotFound = cache(
-  async (segment: string): Promise<ApiResult<PricingRule>> => {
+  async (segment: string): Promise<ApiResult<PricingRuleDetail>> => {
     const id = parseRuleId(segment);
     if (id === undefined) {
       notFound();

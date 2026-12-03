@@ -143,10 +143,11 @@ flowchart LR
     subgraph api["Pricing API"]
         direction TB
         subgraph rule["pricing-rule"]
-            rc["PricingRuleController<br/><i>CRUD, activate, archive</i>"]
-            ruc["CreatePricingRule, GetPricingRule,<br/>ListPricingRules, UpdatePricingRule,<br/>ChangePricingRuleStatus, DeletePricingRule"]
+            rc["PricingRuleController<br/><i>CRUD, activate, archive, history</i>"]
+            ruc["CreatePricingRule, GetPricingRule,<br/>ListPricingRules, UpdatePricingRule,<br/>ChangePricingRuleStatus, DeletePricingRule,<br/>GetRuleShadowing, GetRuleHistory"]
             rr["PgPricingRuleRepository"]
             rpub["public.ts<br/><i>offerInForceAt, rule kinds</i>"]
+            rdpub["domain/public.ts<br/><i>ranking: resolveLine</i>"]
         end
         subgraph quote["quote"]
             qc["QuoteController<br/><i>POST /quotes</i>"]
@@ -190,6 +191,7 @@ flowchart LR
     rpr --> pool
     pool --> db
     qr -. "offerInForceAt" .-> rpub
+    quc -. "resolveLine" .-> rdpub
     rc & qc & rpc & cc -. "@Roles" .-> apub
 
     classDef app fill:#dbeafe,stroke:#1d4ed8,color:#0f172a
@@ -197,22 +199,22 @@ flowchart LR
     classDef infra fill:#e5e7eb,stroke:#4b5563,color:#0f172a
     classDef database fill:#438dd5,stroke:#2e6295,color:#fff
     class rc,qc,rpc,cc,ac,guard,filter,apub app
-    class ruc,quc,rpuc,cuc,auc,kernel dom
+    class ruc,quc,rpuc,cuc,auc,kernel,rdpub dom
     class rr,qr,rpr,cr,pool,config,rpub,sqlw infra
     class db database
 ```
 
-_Colours match the layers of §5.3: **blue** = application (HTTP edge), **yellow** = domain (pure business code), **grey** = infrastructure (PostgreSQL adapters). Dotted arrows are the only imports between slices: each goes through the other slice's `public.ts` ([ADR 0021](adr/0021-slice-public-entry-points.md))._
+_Colours match the layers of §5.3: **blue** = application (HTTP edge), **yellow** = domain (pure business code), **grey** = infrastructure (PostgreSQL adapters). Dotted arrows are the only imports between slices in production code: each goes through an entry point of the other slice, its `public.ts` ([ADR 0021](adr/0021-slice-public-entry-points.md)) or, for `quote`'s domain, the domain-only `pricing-rule/domain/public.ts` that publishes the ranking ([ADR 0028](adr/0028-rule-shadowing-and-history.md))._
 
-| Slice          | Responsibility                                                                                                                                                               | Endpoints                                                                                                                                                                                                               |
-| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pricing-rule` | US1 — lifecycle of a rule (draft → active → archived), validation, versioning                                                                                                | `GET/POST /pricing-rules`, `GET/PATCH/DELETE /pricing-rules/:id` (delete: unused drafts only, [ADR 0012](adr/0012-delete-only-unused-drafts.md)), `POST /pricing-rules/:id/activate`, `POST /pricing-rules/:id/archive` |
-| `quote`        | Price a basket for a segment at an instant, explain which rules applied                                                                                                      | `POST /quotes`                                                                                                                                                                                                          |
-| `report`       | US2 — effectiveness per rule, top/flop, daily trend, uplift; read-only; publishes its own rule kinds and statuses                                                            | `GET /reports/rules/effectiveness`, `GET /reports/rules/top`, `GET /reports/rules/:id/daily`, `GET /reports/rules/:id/uplift`, `POST /reports/refresh`, `POST /reports/exports` (pricing manager)                       |
-| `catalog`      | The products, categories and customer segments a rule targets; publishes `catalog_product` and `catalog_customer_segment` for the other slices                               | `GET /products`, `GET /categories`, `GET /customer-segments`                                                                                                                                                            |
-| `auth`         | Issue JWTs, guard every route by role                                                                                                                                        | `POST /auth/token`                                                                                                                                                                                                      |
-| `health`       | Liveness and readiness probes (`CheckReadiness` use case)                                                                                                                    | `GET /health/live`, `GET /health/ready`                                                                                                                                                                                 |
-| `shared`       | Technical and cross-cutting only: DB pool, migrations, SQL `WHERE` builder, clock, `DomainError`, HTTP edge (problem details, validation, client IP), observability, testing | —                                                                                                                                                                                                                       |
+| Slice          | Responsibility                                                                                                                                                               | Endpoints                                                                                                                                                                                                                                                                                                                                                      |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pricing-rule` | US1 — lifecycle of a rule (draft → active → archived), validation, versioning                                                                                                | `GET/POST /pricing-rules`, `GET/PATCH/DELETE /pricing-rules/:id` (delete: unused drafts only, [ADR 0012](adr/0012-delete-only-unused-drafts.md)), `POST /pricing-rules/:id/activate`, `POST /pricing-rules/:id/archive`, `GET /pricing-rules/:id/history`; a rule and an activation carry its `shadowing` ([ADR 0028](adr/0028-rule-shadowing-and-history.md)) |
+| `quote`        | Price a basket for a segment at an instant, explain which rules applied                                                                                                      | `POST /quotes`                                                                                                                                                                                                                                                                                                                                                 |
+| `report`       | US2 — effectiveness per rule, top/flop, daily trend, uplift; read-only; publishes its own rule kinds and statuses                                                            | `GET /reports/rules/effectiveness`, `GET /reports/rules/top`, `GET /reports/rules/:id/daily`, `GET /reports/rules/:id/uplift`, `POST /reports/refresh`, `POST /reports/exports` (pricing manager)                                                                                                                                                              |
+| `catalog`      | The products, categories and customer segments a rule targets; publishes `catalog_product` and `catalog_customer_segment` for the other slices                               | `GET /products`, `GET /categories`, `GET /customer-segments`                                                                                                                                                                                                                                                                                                   |
+| `auth`         | Issue JWTs, guard every route by role                                                                                                                                        | `POST /auth/token`                                                                                                                                                                                                                                                                                                                                             |
+| `health`       | Liveness and readiness probes (`CheckReadiness` use case)                                                                                                                    | `GET /health/live`, `GET /health/ready`                                                                                                                                                                                                                                                                                                                        |
+| `shared`       | Technical and cross-cutting only: DB pool, migrations, SQL `WHERE` builder, clock, `DomainError`, HTTP edge (problem details, validation, client IP), observability, testing | —                                                                                                                                                                                                                                                                                                                                                              |
 
 **What goes in `shared`.** Only technical, cross-cutting code that knows no business concept: a slice may import `shared`, `shared` imports no slice (nor `app.module.ts`), and business code found in `shared` is the sign of a leaking boundary. A concept used by several slices stays in the slice that owns it and is published through that slice's **public entry point**, `<slice>/public.ts` (`<slice>/testing/public.ts` for test builders): `offerInForceAt` (which rule is in force at an instant, over the published views) and the rule kinds belong to `pricing-rule`, the roles and `@Roles` to `auth`. A slice never imports another slice's internals. Both rules are ESLint errors ([ADR 0021](adr/0021-slice-public-entry-points.md)). The composition roots, `app.module.ts`, `main.ts`, `generate-openapi.ts`, `back/config/` and the app-wide test harness in `back/testing/`, sit outside the slices and may import any of them.
 
@@ -252,7 +254,7 @@ flowchart TB
     class repo infra
 ```
 
-- **Arrows point inwards only.** `domain/` imports nothing from `application/`, `infrastructure/`, NestJS, Express or `pg`; `application/` never imports `infrastructure/`. Both rules are **ESLint errors** (`no-restricted-imports` in [`back/eslint.config.mts`](../back/eslint.config.mts)), so CI fails if a layer leaks. A third rule (`@typescript-eslint/no-restricted-imports`) keeps the slice boundaries of §5.2.
+- **Arrows point inwards only.** `domain/` imports nothing from `application/`, `infrastructure/`, NestJS, Express or `pg`, and of another slice only `pricing-rule/domain/public.ts`, the ranking of ADR 0013 and nothing else ([ADR 0028](adr/0028-rule-shadowing-and-history.md)); `application/` never imports `infrastructure/`. Both rules are **ESLint errors** (`no-restricted-imports` in [`back/eslint.config.mts`](../back/eslint.config.mts)), so CI fails if a layer leaks. A third rule (`@typescript-eslint/no-restricted-imports`) keeps the slice boundaries of §5.2.
 - Use cases and entities carry **no decorators**: they are plain classes/functions, unit-tested without Nest or a database. The `module.ts` of the slice wires them with `useFactory` providers; the port (an abstract class) doubles as the injection token.
 
 ### 5.4 Components of the back-office (level 3)
@@ -311,7 +313,7 @@ flowchart LR
     report["<b>Effectiveness</b><br/>report<br/><i>read models</i>"]
     auth["<b>Identity</b><br/>auth<br/><i>roles</i>"]
 
-    rule -- "published views pricing_rule_offer, pricing_rule_offer_window<br/>+ offerInForceAt (public.ts)" --> quote
+    rule -- "published views pricing_rule_offer, pricing_rule_offer_window<br/>+ offerInForceAt (public.ts), ranking resolveLine (domain/public.ts)" --> quote
     catalog -- "published views catalog_product,<br/>catalog_customer_segment" --> quote
     rule -. "rule kinds (public.ts, contract test only)" .-> report
     rule -- "published views pricing_rule_reported,<br/>pricing_rule_offer_window" --> report

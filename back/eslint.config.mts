@@ -9,10 +9,14 @@ import tseslint from 'typescript-eslint';
 /** The vertical slices. A slice reaches another one only through its public entry point. */
 const SLICES = ['auth', 'catalog', 'health', 'pricing-rule', 'quote', 'report'];
 const TEST_FILES = ['**/*.test.ts', '**/testing/**/*.ts'];
+/** The ranking of ADR 0013, published by pricing-rule for the domain of quote (ADR 0028). */
+const DOMAIN_ENTRY_POINT = 'pricing-rule/domain/public[.]ts';
+/** Relative to a slice folder: its entry point, or its domain-only one (pricing-rule only). */
+const PUBLIC_ENTRY_POINTS = '(public|domain/public)[.]ts';
 
 /**
- * A relative import into another slice, except its public entry point: `<slice>/public.ts`, plus
- * `<slice>/testing/public.ts` for test code.
+ * A relative import into another slice, except its public entry points: `<slice>/public.ts`, the
+ * domain-only `pricing-rule/domain/public.ts`, and `<slice>/testing/public.ts` for test code.
  */
 const otherSliceInternals = (
   slice: string,
@@ -34,7 +38,7 @@ const sliceBoundaries = SLICES.flatMap((slice): Linter.Config[] => [
     rules: {
       '@typescript-eslint/no-restricted-imports': [
         'error',
-        { patterns: [otherSliceInternals(slice, 'public[.]ts')] },
+        { patterns: [otherSliceInternals(slice, PUBLIC_ENTRY_POINTS)] },
       ],
     },
   },
@@ -43,16 +47,18 @@ const sliceBoundaries = SLICES.flatMap((slice): Linter.Config[] => [
     rules: {
       '@typescript-eslint/no-restricted-imports': [
         'error',
-        { patterns: [otherSliceInternals(slice, '(testing/)?public[.]ts')] },
+        { patterns: [otherSliceInternals(slice, `(${PUBLIC_ENTRY_POINTS}|testing/public[.]ts)`)] },
       ],
     },
   },
 ]);
 
 /**
- * Allow-list: the domain imports its own slice's domain, the shared domain and nothing else. A file
- * `depth` folders below `domain/` may climb that many levels freely; one level more must land in
- * `domain/` or `shared/domain/`.
+ * Allow-list: the domain imports its own slice's domain, the shared domain and
+ * `pricing-rule/domain/public.ts` (ADR 0028: `quote` prices with that ranking), nothing else: never
+ * a `<slice>/public.ts`, which may re-export infrastructure or a framework. A file `depth` folders
+ * below `domain/` may climb that many levels freely; one level more must land in `domain/`,
+ * `shared/domain/` or `pricing-rule/domain/public.ts`.
  */
 const domainAllowList = [0, 1, 2].map((depth): Linter.Config => ({
   files: [`*/domain/${'*/'.repeat(depth)}*.ts`],
@@ -68,7 +74,7 @@ const domainAllowList = [0, 1, 2].map((depth): Linter.Config => ({
               'Clean Architecture: the domain imports no package, only relative domain files.',
           },
           {
-            regex: `^([.][.]/){${String(depth + 1)},}(?![.][.]/)(?!(shared/)?domain/)`,
+            regex: `^([.][.]/){${String(depth + 1)},}(?![.][.]/)(?!(shared/)?domain/|${DOMAIN_ENTRY_POINT}$)`,
             message: 'Clean Architecture: the domain only imports domain files.',
           },
         ],

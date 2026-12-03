@@ -2,7 +2,10 @@ import { useTranslations } from 'next-intl';
 import { Skeleton } from '@/shared/ui/skeleton';
 import { PageMain } from '@/shared/ui/page/page-main';
 
-/** The rule detail while it loads, at its final size. */
+/**
+ * The rule detail while it loads, at its final size: the rule card and the history card. The
+ * shadowing warning shows for few rules, so it is not reserved: it pushes the cards down instead.
+ */
 export const RuleDetailSkeleton = (): React.JSX.Element => {
   const t = useTranslations('Errors');
   return (
@@ -19,7 +22,8 @@ export const RuleDetailSkeleton = (): React.JSX.Element => {
         <Skeleton className="h-6 w-40" />
         <Skeleton className="h-9 w-80 max-w-full" />
       </div>
-      <Skeleton className="h-96 w-full" />
+      <Skeleton className="h-96 w-full rounded-xl" />
+      <Skeleton className="h-64 w-full rounded-xl" />
     </PageMain>
   );
 };

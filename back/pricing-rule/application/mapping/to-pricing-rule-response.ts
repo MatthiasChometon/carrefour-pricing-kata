@@ -1,6 +1,11 @@
 import type { PricingRulePage } from '../../domain/listing/pricing-rule-page.type.ts';
 import type { PricingRule } from '../../domain/rule/pricing-rule.ts';
-import type { PricingRulePageResponse, PricingRuleResponse } from './pricing-rule-response.type.ts';
+import type { RuleShadowing } from '../../domain/shadowing/rule-shadowing.type.ts';
+import type {
+  PricingRuleDetailResponse,
+  PricingRulePageResponse,
+  PricingRuleResponse,
+} from './pricing-rule-response.type.ts';
 
 /** Only a stored rule reaches the API: the store has stamped its instants. */
 const stamped = (instant: Date | undefined, field: string): string => {
@@ -32,6 +37,11 @@ export const toPricingRuleResponse = (rule: PricingRule): PricingRuleResponse =>
     updatedAt: stamped(snapshot.updatedAt, 'updatedAt'),
   };
 };
+
+export const toPricingRuleDetailResponse = (
+  rule: PricingRule,
+  shadowing: RuleShadowing,
+): PricingRuleDetailResponse => ({ ...toPricingRuleResponse(rule), shadowing });
 
 export const toPricingRulePageResponse = (page: PricingRulePage): PricingRulePageResponse => ({
   ...page,
