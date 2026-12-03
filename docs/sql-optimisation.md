@@ -300,7 +300,7 @@ About 100 ms of the all-time refresh under `EXPLAIN ANALYZE`, lost in its noise 
 | All time, `pricing_rule_effectiveness_v`                      | 8–11 ms                           | 8–15 ms                               |
 | `rule_daily_stats_mv`                                         | 3,831 rows, 744 kB                | 3,831 rows, 744 kB                    |
 
-No measurable regression: the spread between runs on this Docker for Windows host is wider than the difference. The plans of the pages are those above, one window step more in the live edges. On the seed, the attributed revenues of all rules add up to 660,011.56 €, the total of the discounted lines, where the raw revenues add up to 671,424.94 € (1,165 lines carry more than one rule); `except` between `rule_effectiveness` and `rule_effectiveness_live` is still empty over June 3, 13:17 to November 28, 09:12, the new column included.
+Both columns were measured in one session on 3 December 2026, on the same seeded database; the figures of the first table of this section come from earlier runs, when `0011` was written, so compare the two columns with each other rather than with it. No measurable regression: the spread between runs on this Docker for Windows host is wider than the difference. The plans of the pages are those above, one window step more in the live edges. On the seed, the attributed revenues of all rules add up to 660,011.56 €, the total of the discounted lines, where the raw revenues add up to 671,424.94 € (1,165 lines carry more than one rule); `except` between `rule_effectiveness` and `rule_effectiveness_live` is still empty over June 3, 13:17 to November 28, 09:12, the new column included.
 
 ### Index before / after: the covering index was not kept
 

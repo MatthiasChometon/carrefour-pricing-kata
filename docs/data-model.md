@@ -138,9 +138,9 @@ the rules that priced at least one sale line, which the delete guard of `pricing
 | `rule_uplift(p_rule_id, p_period_from, p_period_to, p_reference_from, p_reference_to)` | `language sql stable` function                         | Revenue after discounts of the products the rule targets (its product, or every product of its category; its segment only when it has one) in both periods, and `uplift_rate = (period − reference) / reference`, 4 decimals, null when the reference revenue is zero: the only place the rate is computed (numeric rounding, like `usage_rate`). A correlation, not a causal effect: season, weekdays, stock-outs, price changes and other rules on the same products move it too; it counts every line of those products, not only the discounted ones, and does not check that the rule was in force. The API asks for two periods of the same number of Paris days, so the totals compare as they are.                                                          |
 
 Rates are `numeric` rounded to 4 decimals in SQL (`0.1234` = 12.34 %) and travel as JSON numbers;
-money stays in integer cents. Raw revenues of several rules do not add up to the store revenue: a
-stacked line counts for each of its rules. Attributed revenues do: they add up to the revenue of the
-discounted lines.
+money stays in integer cents. Summed over the rules, raw revenues exceed the revenue of the
+discounted lines, since a stacked line counts whole for each of its rules; attributed revenues equal
+it. Neither is the store revenue, which also holds the lines no rule discounted.
 
 ## Conventions
 
