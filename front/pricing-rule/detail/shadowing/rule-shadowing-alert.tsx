@@ -24,10 +24,10 @@ export const RuleShadowingAlert = ({
   return (
     <section
       aria-labelledby="rule-shadowing-title"
-      className="grid gap-2 rounded-md border border-amber-600/50 p-4 text-sm dark:border-amber-400/50"
+      className="grid gap-2 rounded-md border border-warning/50 p-4 text-sm"
     >
       <h2 id="rule-shadowing-title" className="flex items-center gap-2 font-medium">
-        <TriangleAlert aria-hidden="true" className="size-4 text-amber-700 dark:text-amber-400" />
+        <TriangleAlert aria-hidden="true" className="size-4 text-warning" />
         {shadowing.fullyShadowed ? t('fullyShadowedTitle') : t('mayBeShadowedTitle')}
       </h2>
       <p className="text-muted-foreground">
