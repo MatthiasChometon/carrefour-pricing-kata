@@ -30,12 +30,14 @@ const page = (
   ...overrides,
 });
 
+const noCatalog = { segments: [], categories: [], productLabels: {} };
+
 describe('RuleHistorySection', () => {
   it('lists who changed what, in Paris time, in the words of the rule page', () => {
     renderWithIntl(
       <RuleHistorySection
         ruleId={7}
-        segments={[]}
+        catalog={noCatalog}
         history={{
           ok: true,
           data: page([
@@ -83,11 +85,61 @@ describe('RuleHistorySection', () => {
     expect(third).toHaveTextContent('Weekday: Saturday');
   });
 
+  it('names the product and the category a change targets', () => {
+    renderWithIntl(
+      <RuleHistorySection
+        ruleId={7}
+        catalog={{
+          segments: [],
+          categories: [{ id: 4, code: 'fruit', label: 'Fruit' }],
+          productLabels: { 12: 'Apples 1 kg' },
+        }}
+        history={{
+          ok: true,
+          data: page([
+            entry({
+              changes: [
+                { field: 'categoryId', from: 4, to: null },
+                { field: 'productId', from: null, to: 12 },
+              ],
+            }),
+            entry({ changes: [{ field: 'productId', from: 12, to: 99 }] }),
+          ]),
+        }}
+      />,
+    );
+
+    const list = screen.getByRole('list', { name: /newest first/ });
+    const [first, second] = within(list)
+      .getAllByRole('listitem')
+      .filter((item) => item.parentElement === list);
+    expect(first).toHaveTextContent('Category: Fruit → becomes —none');
+    expect(first).toHaveTextContent('Product: —none → becomes Apples 1 kg');
+    expect(second).toHaveTextContent('Product: Apples 1 kg → becomes product #99');
+  });
+
+  it('says a page past the end is past the end, and links the first page', () => {
+    renderWithIntl(
+      <RuleHistorySection
+        ruleId={7}
+        catalog={noCatalog}
+        history={{ ok: true, data: page([], { page: 4, total: 25 }) }}
+      />,
+    );
+
+    expect(screen.getByText(/past the end of the history/)).toBeInTheDocument();
+    expect(screen.queryByText('No change recorded.')).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'See the first page' })).toHaveAttribute(
+      'href',
+      '/rules/7',
+    );
+  });
+
   it('links the next page of a long history', () => {
     renderWithIntl(
       <RuleHistorySection
         ruleId={7}
-        segments={[]}
+        catalog={noCatalog}
         history={{ ok: true, data: page([entry()], { total: 25 }) }}
       />,
     );
@@ -102,7 +154,7 @@ describe('RuleHistorySection', () => {
     renderWithIntl(
       <RuleHistorySection
         ruleId={7}
-        segments={[]}
+        catalog={noCatalog}
         history={{
           ok: false,
           problem: { status: 503, title: 'Unavailable', detail: 'Down', correlationId: 'req-9' },

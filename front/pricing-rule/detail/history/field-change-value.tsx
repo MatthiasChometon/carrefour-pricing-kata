@@ -1,29 +1,33 @@
 import { useFormatter, useTranslations } from 'next-intl';
 import { useSegmentName } from '@/shared/catalog/use-segment-name';
-import type { CustomerSegment } from '@/shared/catalog/catalog.type';
 import { centsToEuros, EUROS_FORMAT } from '@/shared/format/money';
 import { dateOfIsoWeekday, WEEKDAY_FORMAT } from '@/shared/format/weekday';
 import { NoValue } from '@/shared/ui/state/no-value';
 import type { FieldChange } from '../../data/pricing-rule.type';
+import type { RuleCatalog } from '../../display/rule-catalog.type';
 
 type Value = FieldChange['from'];
 
 const DATE_TIME = { dateStyle: 'medium', timeStyle: 'short' } as const;
 
-/** One value of a changed field, in the words and units the rule page uses (Paris time). */
+/**
+ * One value of a changed field, in the words and units the rule page uses (Paris time). A product
+ * or a category is named when the catalogue knows it, by its number otherwise.
+ */
 export const FieldChangeValue = ({
   field,
   value,
-  segments,
+  catalog,
 }: {
   field: string;
   value: Value;
-  segments: readonly CustomerSegment[];
+  catalog: RuleCatalog;
 }): React.JSX.Element => {
   const t = useTranslations('Rules');
   const tSegment = useTranslations('Segments');
   const format = useFormatter();
-  const segmentName = useSegmentName(segments);
+  const tTarget = useTranslations('Rules.target');
+  const segmentName = useSegmentName(catalog.segments);
   const words: Record<string, string> = {
     draft: t('status.draft'),
     active: t('status.active'),
@@ -55,6 +59,13 @@ export const FieldChangeValue = ({
   }
   if (field === 'isoWeekday' && typeof value === 'number') {
     return <>{format.dateTime(dateOfIsoWeekday(value), WEEKDAY_FORMAT)}</>;
+  }
+  if (field === 'productId' && typeof value === 'number') {
+    return <>{catalog.productLabels[value] ?? tTarget('productNumber', { id: value })}</>;
+  }
+  if (field === 'categoryId' && typeof value === 'number') {
+    const category = catalog.categories.find((candidate) => candidate.id === value);
+    return <>{category?.label ?? String(value)}</>;
   }
   if (field === 'status' || field === 'kind') {
     return <>{words[String(value)] ?? String(value)}</>;

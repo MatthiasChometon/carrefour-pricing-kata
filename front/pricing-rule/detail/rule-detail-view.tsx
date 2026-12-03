@@ -100,7 +100,7 @@ export const RuleDetailView = ({
       </Card>
       <Card>
         <CardContent>
-          <RuleHistorySection ruleId={rule.id} history={history} segments={catalog.segments} />
+          <RuleHistorySection ruleId={rule.id} history={history} catalog={catalog} />
         </CardContent>
       </Card>
     </PageMain>

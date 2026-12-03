@@ -1,9 +1,10 @@
 import { useFormatter, useTranslations } from 'next-intl';
 import type { ApiResult } from '@/shared/api/api-result';
-import type { CustomerSegment } from '@/shared/catalog/catalog.type';
+import { Link } from '@/shared/i18n/navigation';
 import { ErrorState } from '@/shared/ui/state/error-state';
 import { Pagination } from '@/shared/ui/pagination';
 import type { RuleHistoryEntry, RuleHistoryPage } from '../../data/pricing-rule.type';
+import type { RuleCatalog } from '../../display/rule-catalog.type';
 import { FieldChangeValue } from './field-change-value';
 import { useFieldLabel } from './use-field-label';
 
@@ -13,17 +14,18 @@ const USER_ID = /^\d+$/;
 
 /**
  * Who created and changed the rule and its time windows, newest first, in Paris time: the values
- * a creation set, a change's old and new values, the values a deletion removed. A history that cannot be read leaves the rule shown, with a
- * retry in its place.
+ * a creation set, a change's old and new values, the values a deletion removed. A history that
+ * cannot be read leaves the rule shown, with a retry in its place; a page past the end says so
+ * and links the first one.
  */
 export const RuleHistorySection = ({
   ruleId,
   history,
-  segments,
+  catalog,
 }: {
   ruleId: number;
   history: ApiResult<RuleHistoryPage>;
-  segments: readonly CustomerSegment[];
+  catalog: RuleCatalog;
 }): React.JSX.Element => {
   const t = useTranslations('Rules.history');
   const format = useFormatter();
@@ -56,8 +58,15 @@ export const RuleHistorySection = ({
           description={t('loadErrorDescription')}
           reference={history.problem.correlationId}
         />
-      ) : history.data.items.length === 0 ? (
+      ) : history.data.total === 0 ? (
         <p className="text-sm">{t('empty')}</p>
+      ) : history.data.items.length === 0 ? (
+        <p className="text-sm">
+          {t('pastEnd')}{' '}
+          <Link href={`/rules/${String(ruleId)}`} className="font-medium underline">
+            {t('firstPage')}
+          </Link>
+        </p>
       ) : (
         <>
           <ol aria-label={t('label')} className="grid">
@@ -91,7 +100,7 @@ export const RuleHistorySection = ({
                           <FieldChangeValue
                             field={change.field}
                             value={change.from}
-                            segments={segments}
+                            catalog={catalog}
                           />
                         )}
                         {entry.action === 'updated' && (
@@ -104,7 +113,7 @@ export const RuleHistorySection = ({
                           <FieldChangeValue
                             field={change.field}
                             value={change.to}
-                            segments={segments}
+                            catalog={catalog}
                           />
                         )}
                       </li>
