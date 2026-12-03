@@ -16,7 +16,7 @@ const DEFAULTS: ReportParams = {
   sort: 'revenue',
   order: 'desc',
   page: 1,
-  metric: 'revenue',
+  metric: 'attributedRevenue',
   periodReset: false,
 };
 

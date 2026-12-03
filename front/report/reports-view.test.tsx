@@ -38,6 +38,7 @@ const RULE: RuleEffectiveness = {
   lines: 40,
   units: 52,
   revenueCents: 123_450,
+  attributedRevenueCents: 98_760,
   discountCents: 13_700,
   sales: 35,
   averageBasketCents: 3_527,
@@ -59,7 +60,10 @@ const DASHBOARD: ReportDashboard = {
     ok: true,
     data: { period: PERIOD, items: [RULE], page: 1, pageSize: 20, total: 1 },
   },
-  top: { ok: true, data: { period: PERIOD, metric: 'revenue', top: [RULE], flop: [RULE] } },
+  top: {
+    ok: true,
+    data: { period: PERIOD, metric: 'attributedRevenue', top: [RULE], flop: [RULE] },
+  },
   focus: {
     ruleId: 31,
     name: 'Coffee -10 %',
@@ -71,8 +75,22 @@ const DASHBOARD: ReportDashboard = {
         to: '2027-03-31',
         refreshedAt: '2027-03-30T05:00:00.000Z',
         days: [
-          { day: '2027-03-28', lines: 3, units: 4, revenueCents: 2_400, discountCents: 300 },
-          { day: '2027-03-29', lines: 0, units: 0, revenueCents: 0, discountCents: 0 },
+          {
+            day: '2027-03-28',
+            lines: 3,
+            units: 4,
+            revenueCents: 2_400,
+            attributedRevenueCents: 2_100,
+            discountCents: 300,
+          },
+          {
+            day: '2027-03-29',
+            lines: 0,
+            units: 0,
+            revenueCents: 0,
+            attributedRevenueCents: 0,
+            discountCents: 0,
+          },
         ],
       },
     },
@@ -139,6 +157,24 @@ describe('ReportsView', () => {
     expect(focus.getByRole('table', { name: /Revenue and discount of Coffee -10 %/ })).toBeTruthy();
     expect(focus.getByText('+23.45%')).toBeVisible();
     expect(focus.getByText('Higher than in the reference period.')).toBeVisible();
+  });
+
+  it('shows the attributed revenue next to the raw one, says how they differ, ranks on it', () => {
+    renderView();
+
+    const table = within(section('Effectiveness per rule'));
+    const row = table.getByRole('row', { name: /Coffee -10 %/ });
+    expect(row).toHaveTextContent('€1,234.50');
+    expect(row).toHaveTextContent('€987.60');
+    expect(table.getByRole('link', { name: /Attributed revenue/ }).getAttribute('href')).toContain(
+      'sort=attributedRevenue',
+    );
+    expect(table.getByText(/^Revenue counts a line discounted by several rules/)).toBeVisible();
+    expect(
+      within(section('Best and worst rules')).getByRole('heading', {
+        name: 'Top on Attributed revenue',
+      }),
+    ).toBeVisible();
   });
 
   it('says the top and flop and the rule in focus ignore the segment and kind filters', () => {

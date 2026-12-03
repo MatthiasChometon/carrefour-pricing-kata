@@ -41,6 +41,9 @@ export const EffectivenessTable = ({
           <ReportSortHeader params={params} sort="revenue">
             {metricName.revenue}
           </ReportSortHeader>
+          <ReportSortHeader params={params} sort="attributedRevenue">
+            {metricName.attributedRevenue}
+          </ReportSortHeader>
           <ReportSortHeader params={params} sort="discount">
             {metricName.discount}
           </ReportSortHeader>
@@ -74,6 +77,9 @@ export const EffectivenessTable = ({
             </TableCell>
             <TableCell className="text-right tabular-nums">
               {format.euros(rule.revenueCents)}
+            </TableCell>
+            <TableCell className="text-right tabular-nums">
+              {format.euros(rule.attributedRevenueCents)}
             </TableCell>
             <TableCell className="text-right tabular-nums">
               {format.euros(rule.discountCents)}

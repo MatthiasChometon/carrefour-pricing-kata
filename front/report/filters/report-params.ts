@@ -12,6 +12,9 @@ export const MAX_PERIOD_DAYS = 366;
 
 export const REPORT_PAGE_SIZE = 20;
 
+/** What the top and flop rank on by default, as the API does: stacking earns no credit there. */
+export const DEFAULT_REPORT_METRIC: ReportMetric = 'attributedRevenue';
+
 /**
  * The dashboard as the URL describes it. `from` and `to` are Paris days, both included, as people
  * read a period; `rule` is the rule whose trend and uplift are shown.
@@ -93,7 +96,7 @@ export const parseReportParams = (search: SearchParams, today: string): ReportPa
     sort: read(PARAMS.metric, search.sort) ?? 'revenue',
     order: read(PARAMS.order, search.order) ?? 'desc',
     page: read(PARAMS.page, search.page) ?? 1,
-    metric: read(PARAMS.metric, search.metric) ?? 'revenue',
+    metric: read(PARAMS.metric, search.metric) ?? DEFAULT_REPORT_METRIC,
     ...(rule === undefined ? {} : { rule }),
   };
 };
@@ -106,7 +109,7 @@ export const reportQuery = (params: ReportParams): Record<string, string> => {
   if (params.sort !== 'revenue') query.sort = params.sort;
   if (params.order !== 'desc') query.order = params.order;
   if (params.page !== 1) query.page = String(params.page);
-  if (params.metric !== 'revenue') query.metric = params.metric;
+  if (params.metric !== DEFAULT_REPORT_METRIC) query.metric = params.metric;
   if (params.rule !== undefined) query.rule = String(params.rule);
   return query;
 };

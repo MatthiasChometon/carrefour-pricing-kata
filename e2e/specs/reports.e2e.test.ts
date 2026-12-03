@@ -14,7 +14,9 @@ test.describe('as a data analyst', () => {
       'From Nov 1, 2026 to Nov 30, 2026, both included (Paris time).',
     );
     await expect(reports.refreshButton).toBeHidden();
-    await expect(reports.ranking.getByRole('heading', { name: 'Top on Revenue' })).toBeVisible();
+    await expect(
+      reports.ranking.getByRole('heading', { name: 'Top on Attributed revenue' }),
+    ).toBeVisible();
     await expect(reports.table.getByRole('row')).not.toHaveCount(0);
 
     await reports.segmentFilter.selectOption('Loyalty card holders');

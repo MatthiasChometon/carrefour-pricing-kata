@@ -10,6 +10,12 @@ export type DailyRuleStats = Schemas['DailyRuleStatsDto'];
 export type RuleUplift = Schemas['RuleUpliftDto'];
 
 /** What the effectiveness table sorts by and the top/flop ranks on. */
-export const REPORT_METRICS = ['revenue', 'discount', 'units', 'usage'] as const;
+export const REPORT_METRICS = [
+  'revenue',
+  'attributedRevenue',
+  'discount',
+  'units',
+  'usage',
+] as const;
 
 export type ReportMetric = (typeof REPORT_METRICS)[number];
