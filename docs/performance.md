@@ -1,6 +1,6 @@
 # Performance
 
-Load tests of the API with [k6](https://grafana.com/docs/k6/), run against the compose stack ([ADR 0018](adr/0018-container-images-and-load-test-profile.md)). The scripts live in [`devops/load/`](../devops/load/). The commands are in the [README](../README.md#load-tests).
+Load tests of the API with [k6](https://grafana.com/docs/k6/), run against the compose stack ([ADR 0018](adr/0018-container-images-and-load-test-profile.md)). The scripts live in [`devops/load/`](../devops/load/). The commands are in the [README](../README.md#tests).
 
 ## Scope: the API, not the BFF
 
