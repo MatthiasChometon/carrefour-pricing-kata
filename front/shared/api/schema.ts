@@ -1049,10 +1049,15 @@ export interface components {
              */
             units: number;
             /**
-             * @description What those lines cost after every discount on them. A line discounted by several stackable rules counts for each of them, so revenues of rules do not add up.
+             * @description Raw revenue: what those lines cost after every discount on them. A line discounted by several stackable rules counts whole for each of them, so the raw revenues of rules do not add up and favour rules that stack.
              * @example 6238859
              */
             revenueCents: number;
+            /**
+             * @description Attributed revenue: the total of each of those lines split between the rules applied to it, pro rata of what each took off, exact to the cent (largest remainder, ties to the lowest rule id). Equals `revenueCents` when no line was stacked; over all rules it adds up to the revenue of the discounted lines.
+             * @example 6131502
+             */
+            attributedRevenueCents: number;
             /**
              * @description What this rule alone took off.
              * @example 538100
@@ -1096,10 +1101,10 @@ export interface components {
         TopRulesDto: {
             period: components["schemas"]["ReportPeriodDto"];
             /**
-             * @example revenue
+             * @example attributedRevenue
              * @enum {string}
              */
-            metric: "revenue" | "discount" | "units" | "usage";
+            metric: "revenue" | "attributedRevenue" | "discount" | "units" | "usage";
             /** @description Highest on the metric first. */
             top: components["schemas"]["RuleEffectivenessDto"][];
             /** @description Lowest on the metric first: rules nobody used come here with their zeros. */
@@ -1116,8 +1121,16 @@ export interface components {
             lines: number;
             /** @example 209 */
             units: number;
-            /** @example 243120 */
+            /**
+             * @description Raw revenue of the lines the rule discounted that day: a stacked line counts whole for each of its rules.
+             * @example 243120
+             */
             revenueCents: number;
+            /**
+             * @description The same lines, each split between its rules pro rata of their discounts, exact to the cent: adds up across rules.
+             * @example 239870
+             */
+            attributedRevenueCents: number;
             /** @example 20990 */
             discountCents: number;
         };
@@ -1151,14 +1164,17 @@ export interface components {
             /** @description As long as the period, before it by default. */
             reference: components["schemas"]["ReportPeriodDto"];
             /**
-             * @description Revenue after discounts of every line of the targeted products (to the rule segment).
+             * @description Revenue after discounts of every line of the targeted products (to the rule segment) over the period: discounted by this rule, by another one or not at all. Both periods span the same number of Paris days, so totals compare as they are.
              * @example 6257052
              */
             periodRevenueCents: number;
-            /** @example 7150692 */
+            /**
+             * @description The same revenue over the reference period.
+             * @example 7150692
+             */
             referenceRevenueCents: number;
             /**
-             * @description (period - reference) / reference, 4 decimals; null when the reference revenue is zero.
+             * @description (period - reference) / reference, 4 decimals; null when the reference revenue is zero. Limits: a correlation, not the effect of the rule. Season, weekdays and holidays (two periods of 30 days may hold 8 to 10 weekend days), stock-outs, price changes and other rules on the same products move it too; it counts every line of the targeted products, not only those the rule discounted; and it does not check that the rule was in force during the period nor out of force during the reference.
              * @example -0.125
              */
             upliftRate: number | null;
@@ -2114,7 +2130,8 @@ export interface operations {
                 /** @description Only the receipts of this customer segment. */
                 segmentCode?: string;
                 kind?: "percentage" | "fixed_amount" | "buy_x_get_y";
-                sort?: "revenue" | "discount" | "units" | "usage";
+                /** @description `revenue` is the raw revenue (a stacked line counts for each of its rules), `attributedRevenue` the revenue split between the rules of a line. */
+                sort?: "revenue" | "attributedRevenue" | "discount" | "units" | "usage";
                 order?: "asc" | "desc";
                 page?: number;
                 pageSize?: number;
@@ -2188,7 +2205,8 @@ export interface operations {
                 from?: string;
                 /** @description First instant excluded. Defaults to now. */
                 to?: string;
-                metric?: "revenue" | "discount" | "units" | "usage";
+                /** @description `attributedRevenue` splits a stacked line between its rules; `revenue` counts it whole for each, which favours the rules that stack. */
+                metric?: "revenue" | "attributedRevenue" | "discount" | "units" | "usage";
                 /** @description Rules in each list. */
                 limit?: number;
             };
@@ -2337,7 +2355,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Revenue of the targeted products over the period against a reference period of the same number of Paris days. Weak ETag of the body. */
+            /** @description Revenue of the targeted products over the period against a reference period of the same number of Paris days, so totals compare without a per-day average. A correlation, not the effect of the rule: see `upliftRate` for its limits. Weak ETag of the body. */
             200: {
                 headers: {
                     [name: string]: unknown;
