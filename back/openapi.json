@@ -689,29 +689,66 @@
         ],
         "responses": {
           "200": {
-            "description": "",
+            "description": "The rule and the active rules that can keep it off a line (ADR 0028).",
             "content": {
               "application/json": {
                 "schema": {
                   "oneOf": [
                     {
-                      "$ref": "#/components/schemas/PercentageRuleResponseDto"
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/PercentageRuleResponseDto"
+                        },
+                        {
+                          "type": "object",
+                          "required": [
+                            "shadowing"
+                          ],
+                          "properties": {
+                            "shadowing": {
+                              "$ref": "#/components/schemas/RuleShadowingDto"
+                            }
+                          }
+                        }
+                      ]
                     },
                     {
-                      "$ref": "#/components/schemas/FixedAmountRuleResponseDto"
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/FixedAmountRuleResponseDto"
+                        },
+                        {
+                          "type": "object",
+                          "required": [
+                            "shadowing"
+                          ],
+                          "properties": {
+                            "shadowing": {
+                              "$ref": "#/components/schemas/RuleShadowingDto"
+                            }
+                          }
+                        }
+                      ]
                     },
                     {
-                      "$ref": "#/components/schemas/BuyXGetYRuleResponseDto"
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/BuyXGetYRuleResponseDto"
+                        },
+                        {
+                          "type": "object",
+                          "required": [
+                            "shadowing"
+                          ],
+                          "properties": {
+                            "shadowing": {
+                              "$ref": "#/components/schemas/RuleShadowingDto"
+                            }
+                          }
+                        }
+                      ]
                     }
-                  ],
-                  "discriminator": {
-                    "propertyName": "kind",
-                    "mapping": {
-                      "percentage": "#/components/schemas/PercentageRuleResponseDto",
-                      "fixed_amount": "#/components/schemas/FixedAmountRuleResponseDto",
-                      "buy_x_get_y": "#/components/schemas/BuyXGetYRuleResponseDto"
-                    }
-                  }
+                  ]
                 }
               }
             }
@@ -1011,6 +1048,114 @@
         ]
       }
     },
+    "/pricing-rules/{id}/history": {
+      "get": {
+        "operationId": "PricingRuleController_history",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "example": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Who created and changed the rule and its time windows, newest first. A deleted draft keeps its history, its deletion first (ADR 0028).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RuleHistoryPageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid id or page.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Requires: pricing_manager, data_analyst.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such rule, now or before.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "pricing-rules"
+        ]
+      }
+    },
     "/pricing-rules/{id}/activate": {
       "post": {
         "operationId": "PricingRuleController_activate",
@@ -1038,29 +1183,66 @@
         },
         "responses": {
           "200": {
-            "description": "The rule, now active.",
+            "description": "The rule, now active, and the active rules that can keep it off a line (ADR 0028): a warning, never a refusal.",
             "content": {
               "application/json": {
                 "schema": {
                   "oneOf": [
                     {
-                      "$ref": "#/components/schemas/PercentageRuleResponseDto"
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/PercentageRuleResponseDto"
+                        },
+                        {
+                          "type": "object",
+                          "required": [
+                            "shadowing"
+                          ],
+                          "properties": {
+                            "shadowing": {
+                              "$ref": "#/components/schemas/RuleShadowingDto"
+                            }
+                          }
+                        }
+                      ]
                     },
                     {
-                      "$ref": "#/components/schemas/FixedAmountRuleResponseDto"
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/FixedAmountRuleResponseDto"
+                        },
+                        {
+                          "type": "object",
+                          "required": [
+                            "shadowing"
+                          ],
+                          "properties": {
+                            "shadowing": {
+                              "$ref": "#/components/schemas/RuleShadowingDto"
+                            }
+                          }
+                        }
+                      ]
                     },
                     {
-                      "$ref": "#/components/schemas/BuyXGetYRuleResponseDto"
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/BuyXGetYRuleResponseDto"
+                        },
+                        {
+                          "type": "object",
+                          "required": [
+                            "shadowing"
+                          ],
+                          "properties": {
+                            "shadowing": {
+                              "$ref": "#/components/schemas/RuleShadowingDto"
+                            }
+                          }
+                        }
+                      ]
                     }
-                  ],
-                  "discriminator": {
-                    "propertyName": "kind",
-                    "mapping": {
-                      "percentage": "#/components/schemas/PercentageRuleResponseDto",
-                      "fixed_amount": "#/components/schemas/FixedAmountRuleResponseDto",
-                      "buy_x_get_y": "#/components/schemas/BuyXGetYRuleResponseDto"
-                    }
-                  }
+                  ]
                 }
               }
             }
@@ -2597,6 +2779,70 @@
           "getQuantity"
         ]
       },
+      "ShadowingRuleDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number",
+            "example": 12
+          },
+          "name": {
+            "type": "string",
+            "example": "Drinks -20 %"
+          },
+          "priority": {
+            "type": "number",
+            "example": 80
+          },
+          "stackable": {
+            "type": "boolean",
+            "example": false
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "higher_priority",
+              "same_priority"
+            ],
+            "description": "`higher_priority`: it ranks first. `same_priority`: it wins when it takes more off, or as much with a lower id (ADR 0013).",
+            "example": "higher_priority"
+          },
+          "everywhere": {
+            "type": "boolean",
+            "description": "It keeps the rule off every line the rule can apply to, from now on; otherwise only off some products, segments, moments or amounts.",
+            "example": true
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "priority",
+          "stackable",
+          "reason",
+          "everywhere"
+        ]
+      },
+      "RuleShadowingDto": {
+        "type": "object",
+        "properties": {
+          "fullyShadowed": {
+            "type": "boolean",
+            "description": "An active rule beats it everywhere it applies: it will never apply while they stay as they are. False does not prove it will apply: see `shadowedBy`.",
+            "example": false
+          },
+          "shadowedBy": {
+            "description": "The active rules that may beat it on at least one product, segment and moment where it is in force, highest priority first, then by id. Empty for an archived or ended rule.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShadowingRuleDto"
+            }
+          }
+        },
+        "required": [
+          "fullyShadowed",
+          "shadowedBy"
+        ]
+      },
       "CreatePercentageRuleDto": {
         "type": "object",
         "properties": {
@@ -3234,6 +3480,131 @@
             "type": "number",
             "description": "Rules matching the filters, all pages together.",
             "example": 30
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "total"
+        ]
+      },
+      "FieldChangeDto": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string",
+            "description": "The field as the rule or its time window shows it, e.g. `status`, `validUntil`, `startsAt`.",
+            "example": "status"
+          },
+          "from": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              }
+            ],
+            "nullable": true,
+            "description": "Its value before; `null` on a creation, or when it had none.",
+            "example": "draft"
+          },
+          "to": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              }
+            ],
+            "nullable": true,
+            "description": "Its value after; `null` on a deletion, or when it has none.",
+            "example": "active"
+          }
+        },
+        "required": [
+          "field",
+          "from",
+          "to"
+        ]
+      },
+      "RuleHistoryEntryDto": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string",
+            "example": "2026-09-16T08:00:00.000Z"
+          },
+          "actor": {
+            "type": "string",
+            "nullable": true,
+            "description": "Id of the user who made it, or the script that did (`seed`); `null` when none was named.",
+            "example": "7"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "created",
+              "updated",
+              "deleted"
+            ],
+            "example": "updated"
+          },
+          "subject": {
+            "type": "string",
+            "enum": [
+              "rule",
+              "time_window"
+            ],
+            "description": "The rule itself, or one of its time windows.",
+            "example": "rule"
+          },
+          "changes": {
+            "description": "The fields whose value differs, in the order of the rule. Columns the store sets (version, createdAt, updatedAt) are left out.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FieldChangeDto"
+            }
+          }
+        },
+        "required": [
+          "at",
+          "actor",
+          "action",
+          "subject",
+          "changes"
+        ]
+      },
+      "RuleHistoryPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "Newest first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RuleHistoryEntryDto"
+            }
+          },
+          "page": {
+            "type": "number",
+            "example": 1
+          },
+          "pageSize": {
+            "type": "number",
+            "example": 20
+          },
+          "total": {
+            "type": "number",
+            "description": "Entries, all pages together.",
+            "example": 3
           }
         },
         "required": [
