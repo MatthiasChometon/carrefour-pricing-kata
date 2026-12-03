@@ -19,27 +19,27 @@ Each significant choice is recorded as an **Architecture Decision Record** in [`
 | 11  | [Risks and technical debt](#11-risks-and-technical-debt) | What we knowingly left out                |
 | 12  | [Glossary](#12-glossary)                                 | Business words                            |
 
-> **Status.** This is the target architecture, written before the code and updated lot by lot. Parts not built yet are marked _(planned)_; the progress is tracked in [`docs/plans/kata-pricing.md`](plans/kata-pricing.md).
+> **Status.** Describes the code as it is on `main`. What is not built is marked _(not built)_ and listed in [§11](#11-risks-and-technical-debt); the delivery history is in [`docs/plans/kata-pricing.md`](plans/kata-pricing.md).
 
 ---
 
 ## 1. Goals
 
-**Business goal.** Carrefour's Good Price team runs promotions across thousands of products. _OnePrice_ is the head-office tool where:
+**Business goal.** The kata's Digital Factory Merchandise team at Carrefour needs a back-end service to manage dynamic pricing rules for thousands of products. _OnePrice_ is the head-office tool where:
 
-- a **pricing manager** creates and maintains promotional pricing rules — percentage off, fixed amount off, buy X get Y (BOGO) — targeted at a product or a whole category, a customer segment, a period and optional time windows (US1);
+- a **pricing manager** creates and maintains pricing rules — percentage off, fixed amount off, buy X get Y (a generalisation of the brief's buy-one-get-one) — targeted at a product or a whole category, a customer segment, a period and optional time windows (US1);
 - the pricing manager **simulates the final price of a basket** in the back office (`POST /quotes`), and every line tells which rule applied;
 - a **data analyst** measures how effective each rule was, straight from SQL views (US2).
 
 **Top quality goals**, in priority order:
 
-| Priority | Quality goal        | Concretely                                                                                                      |
-| -------- | ------------------- | --------------------------------------------------------------------------------------------------------------- |
-| 1        | **Correctness**     | A price is never negative, never off by a cent; when rules conflict the outcome is deterministic and explained. |
-| 2        | **Data integrity**  | The database itself refuses an invalid rule (constraints), whatever the client.                                 |
-| 3        | **Performance**     | Reads p95 ≤ 300 ms, writes p95 ≤ 400 ms under load; reports stay fast on 200k+ sale lines.                      |
-| 4        | **Security**        | Every endpoint authenticated and role-checked; no secret in the browser.                                        |
-| 5        | **Maintainability** | Business rules testable without a database or a framework; layers enforced by the linter, not by goodwill.      |
+| Priority | Quality goal        | Concretely                                                                                                       |
+| -------- | ------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| 1        | **Correctness**     | A price is never negative, never off by a cent; when rules conflict the outcome is deterministic and explained.  |
+| 2        | **Data integrity**  | The database itself refuses an invalid rule (constraints), whatever the client.                                  |
+| 3        | **Performance**     | Reads p95 ≤ 300 ms, writes p95 ≤ 400 ms under load; reports stay fast on the [seed](data-model.md#seed)'s sales. |
+| 4        | **Security**        | Every endpoint authenticated and role-checked; no secret in the browser.                                         |
+| 5        | **Maintainability** | Business rules testable without a database or a framework; layers enforced by the linter, not by goodwill.       |
 
 ## 2. Constraints
 
@@ -52,16 +52,16 @@ Each significant choice is recorded as an **Architecture Decision Record** in [`
 | Unit **and** integration tests                                 | §9 Testing strategy                                                                                                     |
 | SQL setup scripts, README, optimisation explained              | `back/db/`, [`docs/data-model.md`](data-model.md), [`docs/sql-optimisation.md`](sql-optimisation.md)                    |
 
-Chosen constraints (not imposed): TypeScript strict, pnpm monorepo, Next.js front-end (the Good Price job description asks for React), Docker for every dependency.
+Chosen constraints (not imposed): TypeScript strict, pnpm monorepo, Next.js front-end (React, for the bonus frontend), Docker for every dependency.
 
 ## 3. Context — C4 level 1
 
 ```mermaid
 %%{init: {'theme': 'base', 'themeVariables': {'fontSize': '14px', 'primaryColor': '#eef4fb', 'primaryBorderColor': '#438dd5', 'primaryTextColor': '#1f2937', 'secondaryColor': '#f1f5f9', 'tertiaryColor': '#ffffff', 'lineColor': '#64748b', 'clusterBkg': '#f8fafc', 'clusterBorder': '#cbd5e1', 'titleColor': '#0f172a', 'edgeLabelBackground': '#ffffff', 'actorBkg': '#1168bd', 'actorBorder': '#0b4884', 'actorTextColor': '#ffffff', 'actorLineColor': '#94a3b8', 'signalColor': '#334155', 'signalTextColor': '#1f2937', 'labelBoxBkgColor': '#eef4fb', 'labelBoxBorderColor': '#438dd5', 'noteBkgColor': '#fff8e1', 'noteBorderColor': '#e0b84d', 'sequenceNumberColor': '#ffffff'}}}%%
 flowchart TB
-    manager["👤 <b>Pricing manager</b><br/>Good Price team<br/><i>Creates and tunes promotions</i>"]
-    analyst["👤 <b>Data analyst</b><br/>Good Price team<br/><i>Measures rule effectiveness</i>"]
-    oneprice["<b>OnePrice</b><br/><i>Software system</i><br/>Manages pricing rules, prices baskets,<br/>reports on promotion effectiveness"]
+    manager["👤 <b>Pricing manager</b><br/>Merchandise team<br/><i>Creates and tunes pricing rules</i>"]
+    analyst["👤 <b>Data analyst</b><br/>Merchandise team<br/><i>Measures rule effectiveness</i>"]
+    oneprice["<b>OnePrice</b><br/><i>Software system</i><br/>Manages pricing rules, prices baskets,<br/>reports on rule effectiveness"]
     bigquery["<b>BigQuery</b><br/><i>External system, optional</i><br/>Group data warehouse"]
 
     manager -- "Manages rules, simulates baskets<br/>[HTTPS]" --> oneprice
@@ -111,10 +111,15 @@ flowchart TB
     end
 
     turnstile["Cloudflare Turnstile<br/><i>external</i>"]
+    sentry["Sentry<br/><i>external, optional</i>"]
+    bigquery["BigQuery<br/><i>external, optional</i>"]
     front -. "Sign-in challenge<br/>[browser widget]" .-> turnstile
+    api -. "Verifies the challenge<br/>[HTTPS siteverify]" .-> turnstile
+    front & api -. "Unexpected errors<br/>[HTTPS, scrubbed]" .-> sentry
+    api -. "Exports closed daily statistics<br/>[load jobs]" .-> bigquery
     manager -- "Uses, incl. the basket simulator [HTTPS]" --> front
     analyst -- "Uses [HTTPS]" --> front
-    analyst -. "Queries report views<br/>[SQL, read-only role]" .-> db
+    analyst -. "Queries report views<br/>[SQL; read-only role not built]" .-> db
     front -- "Calls [REST/JSON + Bearer JWT],<br/>typed from openapi.json" --> api
     api -- "Reads/writes<br/>[SQL over TCP, pg pool]" --> db
 
@@ -124,7 +129,7 @@ flowchart TB
     classDef external fill:#999,stroke:#6b6b6b,color:#fff
     class manager,analyst person
     class front,api container
-    class turnstile external
+    class turnstile,sentry,bigquery external
     class db database
 ```
 
@@ -138,23 +143,29 @@ flowchart LR
     subgraph api["Pricing API"]
         direction TB
         subgraph rule["pricing-rule"]
-            rc["RulesController<br/><i>CRUD, activate, archive</i>"]
-            ruc["Use cases<br/><i>create, get, list, update,<br/>change status, delete</i>"]
+            rc["PricingRuleController<br/><i>CRUD, activate, archive</i>"]
+            ruc["CreatePricingRule, GetPricingRule,<br/>ListPricingRules, UpdatePricingRule,<br/>ChangePricingRuleStatus, DeletePricingRule"]
             rr["PgPricingRuleRepository"]
             rpub["public.ts<br/><i>offerInForceAt, rule kinds</i>"]
         end
         subgraph quote["quote"]
             qc["QuoteController<br/><i>POST /quotes</i>"]
-            quc["QuoteBasket use case<br/><i>+ BasketPricer, RuleConflictResolver</i>"]
+            quc["QuoteBasket<br/><i>+ BasketPricer, RuleConflictResolver</i>"]
             qr["PgCandidateRuleFinder"]
         end
         subgraph report["report"]
             rpc["ReportController<br/><i>GET /reports/rules/…,<br/>POST /reports/refresh, /reports/exports</i>"]
-            rpuc["Report use cases<br/><i>effectiveness, top, daily,<br/>uplift, refresh</i>"]
-            rpr["PgRuleReportReader, PgReportedRuleDirectory,<br/>PgDailyStatsRefresher<br/><i>SQL functions, view,<br/>materialized view</i>"]
+            rpuc["ReportRuleEffectiveness, ReportTopRules,<br/>ReportRuleDailyStats, ReportRuleUplift,<br/>RefreshRuleDailyStats, ExportRuleDailyStats"]
+            rpr["PgRuleReportReader, PgReportedRuleDirectory,<br/>PgDailyStatsRefresher, BigQueryReportExporter<br/><i>SQL functions, views,<br/>materialized view</i>"]
+        end
+        subgraph catalog["catalog"]
+            cc["CatalogController<br/><i>GET /products, /categories,<br/>/customer-segments</i>"]
+            cuc["BrowseCatalog"]
+            cr["PgCatalogReader"]
         end
         subgraph auth["auth"]
             ac["AuthController<br/><i>POST /auth/token</i>"]
+            auc["IssueAccessToken"]
             guard["JwtGuard + RolesGuard<br/><i>global</i>"]
             apub["public.ts<br/><i>@Roles, Role</i>"]
         end
@@ -171,20 +182,23 @@ flowchart LR
     rc --> ruc --> rr
     qc --> quc --> qr
     rpc --> rpuc --> rpr
+    cc --> cuc --> cr
+    ac --> auc
     rr --> pool
+    cr --> pool
     qr --> pool
     rpr --> pool
     pool --> db
     qr -. "offerInForceAt" .-> rpub
-    rc & qc & rpc -. "@Roles" .-> apub
+    rc & qc & rpc & cc -. "@Roles" .-> apub
 
     classDef app fill:#dbeafe,stroke:#1d4ed8,color:#0f172a
     classDef dom fill:#fff4d6,stroke:#b8860b,color:#0f172a
     classDef infra fill:#e5e7eb,stroke:#4b5563,color:#0f172a
     classDef database fill:#438dd5,stroke:#2e6295,color:#fff
-    class rc,qc,rpc,ac,guard,filter,apub app
-    class ruc,quc,rpuc,kernel dom
-    class rr,qr,rpr,pool,config,rpub,sqlw infra
+    class rc,qc,rpc,cc,ac,guard,filter,apub app
+    class ruc,quc,rpuc,cuc,auc,kernel dom
+    class rr,qr,rpr,cr,pool,config,rpub,sqlw infra
     class db database
 ```
 
@@ -195,6 +209,7 @@ _Colours match the layers of §5.3: **blue** = application (HTTP edge), **yellow
 | `pricing-rule` | US1 — lifecycle of a rule (draft → active → archived), validation, versioning                                                                                                | `GET/POST /pricing-rules`, `GET/PATCH/DELETE /pricing-rules/:id` (delete: unused drafts only, [ADR 0012](adr/0012-delete-only-unused-drafts.md)), `POST /pricing-rules/:id/activate`, `POST /pricing-rules/:id/archive` |
 | `quote`        | Price a basket for a segment at an instant, explain which rules applied                                                                                                      | `POST /quotes`                                                                                                                                                                                                          |
 | `report`       | US2 — effectiveness per rule, top/flop, daily trend, uplift; read-only; publishes its own rule kinds and statuses                                                            | `GET /reports/rules/effectiveness`, `GET /reports/rules/top`, `GET /reports/rules/:id/daily`, `GET /reports/rules/:id/uplift`, `POST /reports/refresh`, `POST /reports/exports` (pricing manager)                       |
+| `catalog`      | The products, categories and customer segments a rule targets; publishes `catalog_product` and `catalog_customer_segment` for the other slices                               | `GET /products`, `GET /categories`, `GET /customer-segments`                                                                                                                                                            |
 | `auth`         | Issue JWTs, guard every route by role                                                                                                                                        | `POST /auth/token`                                                                                                                                                                                                      |
 | `health`       | Liveness and readiness probes (`CheckReadiness` use case)                                                                                                                    | `GET /health/live`, `GET /health/ready`                                                                                                                                                                                 |
 | `shared`       | Technical and cross-cutting only: DB pool, migrations, SQL `WHERE` builder, clock, `DomainError`, HTTP edge (problem details, validation, client IP), observability, testing | —                                                                                                                                                                                                                       |
@@ -309,25 +324,25 @@ flowchart LR
     class catalog,report,auth support
 ```
 
-_Arrows go from the upstream context to its downstream consumer. Yellow = core domain, grey = supporting. Every solid arrow is an open-host contract: a `public.ts` ([ADR 0021](adr/0021-slice-public-entry-points.md)) or a published SQL view ([ADR 0023](adr/0023-published-read-models.md)). The dotted arrow is the one contract checked only by a test: `report` keeps its own words for the rule kinds and statuses. Neither `quote` nor `report` reads a table of another context: the report code (`PgReportedRuleDirectory`, `RULE_STATS_SQL`) and the reporting SQL functions and views, redefined by migration 0014 over published views, read of other contexts only `pricing_rule_reported`, `pricing_rule_offer_window`, `catalog_product` and `catalog_customer_segment` ([ADR 0026](adr/0026-report-reads-published-views.md)). An integration test fails if a report function or view reads a private table again._
+_Arrows go from the upstream context to its downstream consumer. Yellow = core domain, grey = supporting. Every solid arrow is an open-host contract: a `public.ts` ([ADR 0021](adr/0021-slice-public-entry-points.md)) or a published SQL view ([ADR 0023](adr/0023-published-read-models.md)). The dotted arrow is the one contract checked only by a test: `report` keeps its own words for the rule kinds and statuses. Neither `quote` nor `report` reads a table of another context: the report code (`PgReportedRuleDirectory`, `RULE_STATS_SQL`) and the reporting SQL functions and views, redefined by migration 0014 over published views, read of other contexts only `pricing_rule_reported`, `pricing_rule_offer_window`, `catalog_product` and `catalog_customer_segment` ([ADR 0026](adr/0026-report-reads-published-views.md)). The other way round, pricing-rule's delete guard reads applied rules through `report_rule_usage`, published by `report` (migration 0015), never `sale_line_applied_rule`. An integration test fails if a report function or view reads a private table again._
 
 **Ubiquitous language.**
 
-| Term                      | Meaning in the code                                                                                                                                           |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `PricingRule` (aggregate) | The consistency boundary of a promotion: its definition plus its lifecycle (status, version, activation and archiving instants). Changed only through methods |
-| `PricingRuleDefinition`   | What a rule says: name, description, discount, target, segment, validity, priority, stackable, weekly schedule. Checked as a whole on create and on patch     |
-| `Discount`                | What a rule takes off: `PercentageDiscount`, `FixedAmountDiscount` or `BuyXGetYDiscount`, each checking its own values                                        |
-| `RuleTarget`              | A product **or** a category, never both                                                                                                                       |
-| `ValidityPeriod`          | `[validFrom, validUntil)`, open-ended when `validUntil` is absent                                                                                             |
-| `WeeklySchedule`          | The Paris time windows (`TimeWindow`) a rule is limited to; none means at any time; windows of a day never overlap                                            |
-| `Priority`                | An integer in `[0, 1000]`; higher wins between competing rules                                                                                                |
-| Snapshot                  | The plain state of an aggregate (`toSnapshot()`), what the repository stores and gives back to `reconstitute()`                                               |
-| Domain event              | A past-tense fact recorded by the aggregate (`PricingRuleActivated`) and published after the commit                                                           |
-| `Money`                   | An amount of integer cents, never negative                                                                                                                    |
-| `QuoteDiscount`           | The pricing view of a rule discount: it computes the amount it takes from a `BasketLine`, capped at what is left                                              |
-| `RuleConflictResolver`    | Domain service: picks the applied rules of one line among its candidates (§7, [ADR 0013](adr/0013-quote-rounding-and-stacking.md))                            |
-| `BasketPricer`            | Domain service: prices every line of a basket and sums the totals                                                                                             |
+| Term                      | Meaning in the code                                                                                                                                              |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PricingRule` (aggregate) | The consistency boundary of a pricing rule: its definition plus its lifecycle (status, version, activation and archiving instants). Changed only through methods |
+| `PricingRuleDefinition`   | What a rule says: name, description, discount, target, segment, validity, priority, stackable, weekly schedule. Checked as a whole on create and on patch        |
+| `Discount`                | What a rule takes off: `PercentageDiscount`, `FixedAmountDiscount` or `BuyXGetYDiscount`, each checking its own values                                           |
+| `RuleTarget`              | A product **or** a category, never both                                                                                                                          |
+| `ValidityPeriod`          | `[validFrom, validUntil)`, open-ended when `validUntil` is absent                                                                                                |
+| `WeeklySchedule`          | The Paris time windows (`TimeWindow`) a rule is limited to; none means at any time; windows of a day never overlap                                               |
+| `Priority`                | An integer in `[0, 1000]`; higher wins between competing rules                                                                                                   |
+| Snapshot                  | The plain state of an aggregate (`toSnapshot()`), what the repository stores and gives back to `reconstitute()`                                                  |
+| Domain event              | A past-tense fact recorded by the aggregate (`PricingRuleActivated`) and published after the commit                                                              |
+| `Money`                   | An amount of integer cents, never negative                                                                                                                       |
+| `QuoteDiscount`           | The pricing view of a rule discount: it computes the amount it takes from a `BasketLine`, capped at what is left                                                 |
+| `RuleConflictResolver`    | Domain service: picks the applied rules of one line among its candidates (§7, [ADR 0013](adr/0013-quote-rounding-and-stacking.md))                               |
+| `BasketPricer`            | Domain service: prices every line of a basket and sums the totals                                                                                                |
 
 **Class diagram.**
 
@@ -749,12 +764,14 @@ flowchart LR
 
 | Source                                    | Status                                                 |
 | ----------------------------------------- | ------------------------------------------------------ |
-| Validation, unknown field                 | 400                                                    |
+| Validation, unknown field, `__proto__`    | 400                                                    |
 | Missing/invalid token                     | 401                                                    |
 | Wrong role                                | 403                                                    |
 | Not found                                 | 404                                                    |
 | Unique violation `23505`, stale `version` | 409                                                    |
 | Check/foreign key `23514`/`23503`         | 422                                                    |
+| Body over 128 KiB                         | 413                                                    |
+| Body that is not JSON                     | 415                                                    |
 | Too many requests                         | 429                                                    |
 | Anything else                             | 500, logged with a correlation id, no internals leaked |
 
@@ -764,8 +781,12 @@ flowchart LR
 - **Authorisation**: a global guard — every route is private unless marked public; `@Roles()` restricts writes to `pricing_manager` and reports to `data_analyst` / `pricing_manager`.
 - **Rate limiting** ([ADR 0011](adr/0011-rate-limiting.md)): throttler guard before the JWT guard, 100 requests/min per IP and route, plus 20 logins/min per IP and 5 per IP + e-mail; in-memory per instance (Redis store to scale out); trusted proxy ranges (`TRUSTED_PROXY_RANGES`, Cloudflare's) decide which `X-Forwarded-For` to believe.
 - **Swagger UI**: `SWAGGER_ENABLED`, on by default outside production and off in production; `back/openapi.json` stays the committed contract.
-- **Hardening**: helmet headers, CORS allow-list, JSON body ≤ 128 KiB, `whitelist` + `forbidNonWhitelisted` validation, parameterised SQL only, structured logs (pino) without tokens or bodies.
+- **Hardening**: helmet headers, CORS allow-list, JSON body ≤ 128 KiB, a body that is not JSON refused with `415`, a `__proto__` member refused with `400`, `whitelist` + `forbidNonWhitelisted` validation, parameterised SQL only, structured logs (pino) without tokens or bodies.
 - **Front (BFF)**: the JWT lives in an httpOnly, `SameSite=Lax`, `Secure` cookie set by a Server Action; the browser never reads it. `proxy.ts` verifies the token (HS256, shared secret, [ADR 0008](adr/0008-jwt-roles-and-bff.md)), redirects unauthenticated users, keeps only the X-Forwarded-For entry of the `TRUSTED_PROXY_HOPS` trusted proxies, sets a per-request nonce CSP (Turnstile allowed, Sentry ingest only when configured) and the locale; the API client (`openapi-fetch`, types generated from `openapi.json`) is `server-only`, forwards `X-Forwarded-For` and maps problem+json; a `401` clears the cookies and sends the user back to sign-in. Environment validated with zod, server and public variables apart; CI fails if a server-only value reaches `.next/static`.
+
+### Validation: zod and class-validator
+
+Two libraries, one per job. **class-validator** checks request DTOs in the API, because Nest's `ValidationPipe` and the OpenAPI generator read its decorators, so one class is both the check and the contract. **zod** checks configuration (the API's and the BFF's environment) and every form and route parameter in the front, where there is no class to decorate and the schema doubles as the TypeScript type. The domain re-checks its own invariants in either case.
 
 ### Money and time
 
@@ -828,17 +849,45 @@ Budgets come from UX research, not from what the code happens to do today; a slo
 | Hand-written SQL can drift from the TypeScript types | Repository integration tests hit the real schema; row → entity mappers are typed and tested                            |
 | HS256 shared secret instead of an identity provider  | Fine for a kata; production would use the group's OIDC provider (RS256 + JWKS) — the guard is the only place to change |
 | Materialized view lags behind live sales             | Refresh cadence documented; live views remain available for same-day questions                                         |
-| Seed is synthetic                                    | Deterministic and large enough (≈ 200k lines) to make `EXPLAIN ANALYZE` meaningful                                     |
+| Seed is synthetic                                    | Deterministic and large enough ([figures](data-model.md#seed)) to make `EXPLAIN ANALYZE` meaningful                    |
 | Single PostgreSQL instance                           | Out of scope; read replicas for reports would be the first scaling step                                                |
 
 ## 12. Glossary
 
-| Term               | Meaning                                                                                 |
-| ------------------ | --------------------------------------------------------------------------------------- |
-| Pricing rule       | A promotion: kind + value + target + segment + period (+ time windows) + priority       |
-| BOGO / buy X get Y | Buy X items, get Y more free — "2 for 1" is buy 1 get 1                                 |
-| Segment            | Customer group: `standard`, `loyalty` (Carrefour card holders), `pass` (Carrefour Pass) |
-| Stackable          | A rule allowed to combine with the winning rule on the same line                        |
-| Quote              | The computed price of a basket, line by line, with the rules that applied               |
-| Base price         | Shelf price before any promotion, in cents                                              |
-| Effectiveness      | Revenue, discount granted, units sold and uplift attributed to a rule over a period     |
+| Term          | Meaning                                                                                                                                                                                                               |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Pricing rule  | A discount rule: kind + value + target + segment + period (+ time windows) + priority. The code and the docs never call it a "promotion"                                                                              |
+| Buy X get Y   | Buy X items, get Y more free. A deliberate generalisation of the brief's buy-one-get-one: BOGO is buy 1 get 1, "3 for 2" is buy 2 get 1                                                                               |
+| Segment       | Customer group: `standard`, `loyalty` (Carrefour card holders), `pass` (Carrefour Pass). A quote without a segment is priced for `standard`                                                                           |
+| Stackable     | A rule that chains with the other stackable rules, each on what the previous ones left; the chain competes as one outcome against each non-stackable rule alone ([ADR 0013](adr/0013-quote-rounding-and-stacking.md)) |
+| Quote         | The computed price of a basket, line by line, with the rules that applied; the back-office screen that asks for one is the simulator                                                                                  |
+| Base price    | Shelf price before any discount, in cents                                                                                                                                                                             |
+| Effectiveness | Revenue, discount granted, units sold and uplift attributed to a rule over a period                                                                                                                                   |
+
+### Ubiquitous language across the layers
+
+One word per concept, from the table to the screen:
+
+| Concept       | Database                                                   | API                                                                   | Back-office (en)                       |
+| ------------- | ---------------------------------------------------------- | --------------------------------------------------------------------- | -------------------------------------- |
+| Pricing rule  | `pricing_rule`                                             | `/pricing-rules`, `PercentageRuleResponseDto`…                        | Rules                                  |
+| Rule kind     | `kind`: `percentage`, `fixed_amount`, `buy_x_get_y`        | `kind`, same values                                                   | Percentage, Fixed amount, Buy X, get Y |
+| Status        | `status`: `draft`, `active`, `archived`                    | `status`, `POST …/activate`, `POST …/archive`                         | Draft, Active, Archived                |
+| Stackable     | `stackable`                                                | `stackable`                                                           | Stackable                              |
+| Time window   | `pricing_rule_time_window`                                 | `timeWindows[]`                                                       | Time windows (Paris time)              |
+| Segment       | `customer_segment.code`                                    | `segmentCode`, `/customer-segments`                                   | Segments                               |
+| Quote         | not stored                                                 | `POST /quotes`                                                        | Simulator                              |
+| Applied rule  | `sale_line_applied_rule`, published as `report_rule_usage` | `appliedRules[]` of a quote line                                      | Applied rules (simulator)              |
+| Effectiveness | `rule_effectiveness()`, `rule_daily_stats_mv`              | `/reports/rules/effectiveness`, `/top`, `/{id}/daily`, `/{id}/uplift` | Reports: Usage rate, Uplift            |
+
+**Two paths for one rule.** `/pricing-rules/{id}` is the rule as `pricing-rule` owns it (write
+model, manager only); `/reports/rules/…` is the rule as `report` sees it through
+`pricing_rule_reported` (read model, analyst too). Two bounded contexts, two resources: the path
+says which one answers. Both are part of the published contract and are not renamed.
+
+**Error codes.** A problem's `code` is snake_case and names the refusal, prefixed by the resource
+when it is about one (`pricing_rule_not_found`, `pricing_rule_frozen`, `pricing_rule_expired`,
+`unknown_segment`, `captcha_failed`, `export_period_not_closed`…); a field refusal carries its own
+code in `errors[].code`. A few grew without the prefix (`stale_version`,
+`archived_rule_immutable`, `invalid_status_transition`); clients already match on them, so they
+stay. The `code` is the contract, never the `detail` text.
