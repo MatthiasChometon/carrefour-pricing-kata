@@ -19,6 +19,7 @@ export const toRuleEffectiveness = (
   lines: Number(row.lines),
   units: Number(row.units),
   revenueCents: Number(row.revenue_cents),
+  attributedRevenueCents: Number(row.attributed_revenue_cents),
   discountCents: Number(row.discount_cents),
   sales: Number(row.sales),
   averageBasketCents: nullableNumber(row.average_basket_cents),

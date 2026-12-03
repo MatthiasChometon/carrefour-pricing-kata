@@ -50,6 +50,7 @@ describe('/reports', () => {
   let app: NestExpressApplication;
   let pool: Pool;
   let tokens: Map<Role, string>;
+  let coffee: number;
   let tenPercent: number;
   let unused: number;
 
@@ -70,7 +71,7 @@ describe('/reports', () => {
   beforeEach(async () => {
     await clearTestData(pool);
     const drinks = await insertCategory(pool);
-    const coffee = await insertProduct(pool, drinks, { ean: validEan(1), basePriceCents: 450 });
+    coffee = await insertProduct(pool, drinks, { ean: validEan(1), basePriceCents: 450 });
     tenPercent = await insertPricingRule(
       pool,
       buildPricingRule(coffee, { name: 'Coffee -10 %', status: 'active' }),
@@ -126,6 +127,7 @@ describe('/reports', () => {
             lines: 1,
             units: 1,
             revenueCents: 405,
+            attributedRevenueCents: 405,
             discountCents: 45,
             sales: 1,
             averageBasketCents: 405,
@@ -141,6 +143,7 @@ describe('/reports', () => {
             lines: 0,
             units: 0,
             revenueCents: 0,
+            attributedRevenueCents: 0,
             discountCents: 0,
             sales: 0,
             averageBasketCents: null,
@@ -204,10 +207,62 @@ describe('/reports', () => {
       expect(ranking.top.map((rule) => rule.ruleId)).toEqual([tenPercent]);
       expect(ranking.flop.map((rule) => rule.ruleId)).toEqual([unused]);
     });
+
+    it('ranks on the attributed revenue unless told otherwise, so stacking earns no credit', async () => {
+      // 3 coffees (1350) less 0.01 € and 0.30 € each: 1319, split 1:30 into 43 and 1276.
+      await insertSaleWithLines(
+        pool,
+        '2026-11-20T10:00:00Z',
+        [
+          {
+            productId: coffee,
+            quantity: 3,
+            unitPriceCents: 450,
+            applied: [
+              { ruleId: tenPercent, discountCents: 1 },
+              { ruleId: unused, discountCents: 30 },
+            ],
+          },
+        ],
+        'loyalty',
+      );
+      await refresh().expect(204);
+
+      const byDefault = await get('/reports/rules/top', { ...NOVEMBER, limit: 1 }).expect(200);
+      const onRaw = await get('/reports/rules/top', {
+        ...NOVEMBER,
+        metric: 'revenue',
+        limit: 1,
+      }).expect(200);
+      const page = await get('/reports/rules/effectiveness', {
+        ...NOVEMBER,
+        sort: 'attributedRevenue',
+      }).expect(200);
+
+      expect(byDefault.body as TopRulesResponse).toMatchObject({
+        metric: 'attributedRevenue',
+        top: [{ ruleId: unused, revenueCents: 1319, attributedRevenueCents: 1276 }],
+      });
+      expect((onRaw.body as TopRulesResponse).top).toMatchObject([
+        { ruleId: tenPercent, revenueCents: 405 + 1319, attributedRevenueCents: 405 + 43 },
+      ]);
+      expect(
+        (page.body as EffectivenessPageResponse).items.map((rule) => rule.attributedRevenueCents),
+      ).toEqual([1276, 405 + 43]);
+    });
   });
 
   describe('GET /reports/rules/:id/daily', () => {
     const OCTOBER_WEEK = { from: '2026-10-14', to: '2026-10-17' };
+
+    /** `count` coffees at 10 %, the rule alone on each line. */
+    const coffees = (count: number): Record<string, number> => ({
+      lines: count,
+      units: count,
+      revenueCents: 405 * count,
+      attributedRevenueCents: 405 * count,
+      discountCents: 45 * count,
+    });
 
     it('reads one entry per Paris day, zeros included, as fresh as the last refresh', async () => {
       const response = await get(`/reports/rules/${tenPercent}/daily`, OCTOBER_WEEK).expect(200);
@@ -215,9 +270,9 @@ describe('/reports', () => {
       const stats = response.body as RuleDailyStatsResponse;
       expect(stats).toMatchObject({ ruleId: tenPercent, ...OCTOBER_WEEK });
       expect(stats.days).toEqual([
-        { day: '2026-10-14', lines: 0, units: 0, revenueCents: 0, discountCents: 0 },
-        { day: '2026-10-15', lines: 2, units: 2, revenueCents: 810, discountCents: 90 },
-        { day: '2026-10-16', lines: 0, units: 0, revenueCents: 0, discountCents: 0 },
+        { day: '2026-10-14', ...coffees(0) },
+        { day: '2026-10-15', ...coffees(2) },
+        { day: '2026-10-16', ...coffees(0) },
       ]);
       expect(Date.parse(stats.refreshedAt)).not.toBeNaN();
       expect(response.headers['cache-control']).toBe('private, no-cache');

@@ -7,7 +7,7 @@ export class TopRulesDto {
   @ApiProperty({ type: ReportPeriodDto })
   readonly period!: ReportPeriodDto;
 
-  @ApiProperty({ enum: EFFECTIVENESS_SORTS, example: 'revenue' })
+  @ApiProperty({ enum: EFFECTIVENESS_SORTS, example: 'attributedRevenue' })
   readonly metric!: string;
 
   @ApiProperty({ type: [RuleEffectivenessDto], description: 'Highest on the metric first.' })

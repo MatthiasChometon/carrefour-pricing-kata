@@ -7,7 +7,7 @@
 export const RULE_STATS_SQL = `
   select rule.id as pricing_rule_id, rule.name, rule.kind, rule.status, rule.segment_code,
     effectiveness.lines, effectiveness.units, effectiveness.revenue_cents,
-    effectiveness.discount_cents, effectiveness.sales, effectiveness.average_basket_cents,
+    effectiveness.attributed_revenue_cents, effectiveness.discount_cents, effectiveness.sales, effectiveness.average_basket_cents,
     effectiveness.eligible_sales, effectiveness.usage_rate
   from rule_effectiveness($1, $2, $3) as effectiveness
   join pricing_rule_reported as rule on rule.id = effectiveness.pricing_rule_id

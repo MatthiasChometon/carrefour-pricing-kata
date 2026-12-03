@@ -6,6 +6,7 @@ import type {
 /** The only SQL ever spliced into the ORDER BY: fixed strings, picked by a validated key. */
 export const SORT_COLUMNS: Readonly<Record<EffectivenessSort, string>> = {
   revenue: 'stats.revenue_cents',
+  attributedRevenue: 'stats.attributed_revenue_cents',
   discount: 'stats.discount_cents',
   units: 'stats.units',
   usage: 'stats.usage_rate',

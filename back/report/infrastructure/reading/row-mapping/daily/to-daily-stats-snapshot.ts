@@ -15,6 +15,7 @@ export const toDailyStatsSnapshot = (rows: readonly DailyStatsRow[]): DailyStats
       lines: Number(row.lines),
       units: Number(row.units),
       revenueCents: Number(row.revenue_cents),
+      attributedRevenueCents: Number(row.attributed_revenue_cents),
       discountCents: Number(row.discount_cents),
     })),
   };

@@ -11,6 +11,7 @@ describe('toDailyStatsSnapshot', () => {
         lines: '2',
         units: '3',
         revenue_cents: '1350',
+        attributed_revenue_cents: '1200',
         discount_cents: '135',
         refreshed_at: REFRESHED_AT,
       },
@@ -18,7 +19,16 @@ describe('toDailyStatsSnapshot', () => {
 
     expect(snapshot).toEqual({
       refreshedAt: REFRESHED_AT,
-      days: [{ day: '2026-11-30', lines: 2, units: 3, revenueCents: 1350, discountCents: 135 }],
+      days: [
+        {
+          day: '2026-11-30',
+          lines: 2,
+          units: 3,
+          revenueCents: 1350,
+          attributedRevenueCents: 1200,
+          discountCents: 135,
+        },
+      ],
     });
   });
 

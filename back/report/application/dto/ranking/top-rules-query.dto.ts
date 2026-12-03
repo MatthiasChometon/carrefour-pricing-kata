@@ -14,7 +14,13 @@ import {
 import { ReportPeriodQueryDto } from '../report-period-query.dto.ts';
 
 export class TopRulesQueryDto extends ReportPeriodQueryDto {
-  @ApiPropertyOptional({ enum: EFFECTIVENESS_SORTS, default: DEFAULT_RANKING_METRIC })
+  @ApiPropertyOptional({
+    enum: EFFECTIVENESS_SORTS,
+    default: DEFAULT_RANKING_METRIC,
+    description:
+      '`attributedRevenue` splits a stacked line between its rules; `revenue` counts it whole ' +
+      'for each, which favours the rules that stack.',
+  })
   @IsOptional()
   @IsIn(EFFECTIVENESS_SORTS)
   readonly metric?: EffectivenessSort;

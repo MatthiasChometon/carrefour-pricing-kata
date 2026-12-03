@@ -9,6 +9,7 @@ export type RuleEffectivenessRow = {
   lines: string;
   units: string;
   revenue_cents: string;
+  attributed_revenue_cents: string;
   discount_cents: string;
   sales: string;
   average_basket_cents: string | null;
