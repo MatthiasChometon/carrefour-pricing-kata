@@ -79,7 +79,7 @@ describe('RuleForm', () => {
     expect(screen.getByText('Choose a product.')).toBeInTheDocument();
   });
 
-  it('sends the typed values and the hidden version, then opens the saved rule', async () => {
+  it('sends the typed values and the hidden version, then opens the saved rule afresh', async () => {
     const action = vi.fn<Action>((previous) =>
       Promise.resolve({ status: 'saved', attempt: previous.attempt + 1, ruleId: 9 }),
     );
@@ -90,6 +90,7 @@ describe('RuleForm', () => {
     await waitFor(() => {
       expect(routerMock.push).toHaveBeenCalledWith('/rules/9');
     });
+    expect(routerMock.refresh).toHaveBeenCalled();
     const sent = action.mock.calls[0]?.[1];
     expect(sent?.get('ruleId')).toBe('9');
     expect(sent?.get('version')).toBe('4');

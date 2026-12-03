@@ -351,7 +351,7 @@
       "pricing": "Pricing the basket…",
       "idleTitle": "No price yet",
       "idleDescription": "Fill the basket, then price it: every line shows its rules and why they won.",
-      "pricedFor": "For {segment} customers, on {at} (Paris time).",
+      "pricedFor": "For {segment}, on {at} (Paris time).",
       "base": "Before discounts",
       "discount": "Discount",
       "total": "To pay",

@@ -46,6 +46,20 @@ Each remark with what became of it (branch `docs/global-coherence`, 2026-12-03).
 | In the rule form, a field error stays until the next submit, even once the field is fixed.                                                                                     | **Fixed**: editing a field drops its error, the others stay until the next attempt.                                                                                                          |
 | A token signed with an unknown role gets 401, not 403.                                                                                                                         | **Accepted**: a role outside the enum makes the token invalid, not merely unauthorised; `403` is kept for a valid role on the wrong route.                                                   |
 
+## Re-run on 2026-12-03
+
+A shorter pass on `main` at `f11316d`, after the overnight refactors (aggregate, published views, docs), same demo stack and same tools.
+
+- API, 45 calls: health, sign-in of both roles, catalogue, rule life cycle (create, filtered list, patch, stale version `409`, activate, frozen field `409 pricing_rule_frozen`, rename of an active rule `200`, archive, delete of an archived rule `409`, delete of a draft `204`), quotes and their refusals, the four reports, refresh, export (`503` without BigQuery), the analyst's `403`s, `415` and `__proto__`. All as expected.
+- Screens: sign-in, rule form errors (cleared as the field is fixed), edit of an active rule, simulator, reports with their trend chart, FR and EN, dark theme. No console error.
+
+Found and fixed (branch `fix/rule-title-after-save`):
+
+| Bug                                                                                                    | Fix                                                                                      | Non-regression test                                                                                                             |
+| ------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| After renaming a rule, its page shows the new name but the tab title keeps the old one until a reload. | The form refreshes the router after opening the saved rule: the prefetched copy is gone. | `front/pricing-rule/form/rule-form.test.tsx`, "sends the typed values and the hidden version, then opens the saved rule afresh" |
+| The simulator result reads "For Standard customers customers" / "Pour les clients Clients standard".   | The sentence no longer repeats the segment's own noun.                                   | Visual baselines of the simulator updated.                                                                                      |
+
 ## Cases
 
 API rows give the case name as steps; expected and actual are HTTP statuses, or `(discount, total, rule ids)` per line for pricing.
