@@ -40,6 +40,8 @@ export const useRuleFormSubmit = (
     if (state.status === 'saved') {
       toast.success(created ? t('created') : t('updated'));
       router.push(`/rules/${String(state.ruleId)}`);
+      // The rule page prefetched before the save still holds the old name in its tab title.
+      router.refresh();
     }
   }, [state, created, router, t]);
 
