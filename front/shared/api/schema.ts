@@ -173,10 +173,6 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * Prices a basket, line by line
-         * @description Prices each line on its own with the rules in force for its product or its category (ADR 0013). A buy X get Y rule counts the units of that line only: a category "buy 2 get 1" never combines two different products. Between competing rules the highest priority wins, even when it gives a smaller discount.
-         */
         post: operations["QuoteController_quote"];
         delete?: never;
         options?: never;
@@ -923,7 +919,7 @@ export interface components {
             quantity: number;
         };
         QuoteRequestDto: {
-            /** @description One line per product; a productId may appear only once. */
+            /** @description One line per product; a productId may appear only once. Each line is priced on its own: a buy X get Y rule counts the units of that line only, so a category "buy 2 get 1" never combines two different products. */
             lines: components["schemas"]["QuoteLineRequestDto"][];
             /**
              * @description The customer segment; 422 if it does not exist.
@@ -2052,7 +2048,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Every line with the rules applied to it (ADR 0013), and the basket totals. */
+            /** @description Every line with the rules applied to it (ADR 0013), and the basket totals. On each line the outcomes compete (each non-stackable rule alone, the chain of the stackable ones): the outcome led by the highest priority wins, even with a smaller discount. */
             200: {
                 headers: {
                     [name: string]: unknown;

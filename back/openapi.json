@@ -1273,7 +1273,6 @@
     },
     "/quotes": {
       "post": {
-        "description": "Prices each line on its own with the rules in force for its product or its category (ADR 0013). A buy X get Y rule counts the units of that line only: a category \"buy 2 get 1\" never combines two different products. Between competing rules the highest priority wins, even when it gives a smaller discount.",
         "operationId": "QuoteController_quote",
         "parameters": [],
         "requestBody": {
@@ -1288,7 +1287,7 @@
         },
         "responses": {
           "200": {
-            "description": "Every line with the rules applied to it (ADR 0013), and the basket totals.",
+            "description": "Every line with the rules applied to it (ADR 0013), and the basket totals. On each line the outcomes compete (each non-stackable rule alone, the chain of the stackable ones): the outcome led by the highest priority wins, even with a smaller discount.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1353,7 +1352,6 @@
             "bearer": []
           }
         ],
-        "summary": "Prices a basket, line by line",
         "tags": [
           "quotes"
         ]
@@ -3281,7 +3279,7 @@
           "lines": {
             "minItems": 1,
             "maxItems": 100,
-            "description": "One line per product; a productId may appear only once.",
+            "description": "One line per product; a productId may appear only once. Each line is priced on its own: a buy X get Y rule counts the units of that line only, so a category \"buy 2 get 1\" never combines two different products.",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/QuoteLineRequestDto"
