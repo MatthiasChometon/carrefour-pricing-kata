@@ -74,3 +74,15 @@ Rounding: 33.33 % of 1.00 € is 33.33 → **33** cents; of 2.00 € it is 66.66
 - One table of unit tests (`quote/domain/pricing/rule-conflict-resolver.test.ts`) and one of discount amounts (`quote/domain/discount/quote-discount.test.ts`) pin the policy.
 - The order of stacked rules matters: a fixed amount before a percentage takes **less** off than after (208 instead of 220 cents above). It follows the ranking the manager controls with `priority`, not the best order for the customer.
 - Changing the policy again means a new ADR and a change to those two tables.
+
+## Clarification (2026-12-03)
+
+This note writes down a behaviour the engine has had since this record was accepted. It changes no decision: the Decision above already prices one line of `quantity` units and computes each discount on the whole line; this note only makes the consequence for category rules explicit.
+
+**Every rule is evaluated per line, buy X get Y included.** `BasketPricer` prices each line with the candidates of its product, and the API accepts one line per product. A category rule "buy 2 get 1" on drinks therefore gives a free unit for 3 bottles of the same juice, but nothing for 2 juices and 1 soda: the formula above counts `quantity`, the units of one line. This is deliberate:
+
+- **Attribution per line.** Each applied rule says what it took from one line, so the line totals add up to the basket and a sale line records its own rules ([ADR 0014](0014-one-row-per-applied-rule.md)).
+- **The simplest predictable rule.** A customer checks it on one line of the receipt, and the conflict resolution above stays local to a line.
+- **What a basket-level variant would need.** Pooling the units of every line the rule targets, choosing which units are free (usually the cheapest), spreading that discount back over the lines in whole cents, and resolving conflicts across lines, since a unit could be claimed both by the pooled rule and by a rule of its own line. That is a new policy, hence a new record.
+
+`quote/domain/quote-basket.use-case.test.ts` pins it: a category "buy 2 get 1" on 2 juices and 1 soda takes nothing.

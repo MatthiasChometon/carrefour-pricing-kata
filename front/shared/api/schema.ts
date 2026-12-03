@@ -677,12 +677,12 @@ export interface components {
              */
             kind: "buy_x_get_y";
             /**
-             * @description Units to buy, at least 1.
+             * @description Units of one product to buy, at least 1. Counted on each quote line alone: a category rule never adds up the units of two different products.
              * @example 2
              */
             buyQuantity: number;
             /**
-             * @description Units offered on top, at least 1.
+             * @description Units of the same product offered on top, at least 1.
              * @example 1
              */
             getQuantity: number;
@@ -919,7 +919,7 @@ export interface components {
             quantity: number;
         };
         QuoteRequestDto: {
-            /** @description One line per product; a productId may appear only once. */
+            /** @description One line per product; a productId may appear only once. Each line is priced on its own: a buy X get Y rule counts the units of that line only, so a category "buy 2 get 1" never combines two different products. */
             lines: components["schemas"]["QuoteLineRequestDto"][];
             /**
              * @description The customer segment; 422 if it does not exist.
@@ -2048,7 +2048,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Every line with the rules applied to it (ADR 0013), and the basket totals. */
+            /** @description Every line with the rules applied to it (ADR 0013), and the basket totals. On each line the outcomes compete (each non-stackable rule alone, the chain of the stackable ones): the outcome led by the highest priority wins, even with a smaller discount. */
             200: {
                 headers: {
                     [name: string]: unknown;

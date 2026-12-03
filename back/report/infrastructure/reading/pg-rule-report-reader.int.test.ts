@@ -10,6 +10,7 @@ import { createTestPool } from '../../../shared/infrastructure/testing/test-pool
 import { clearTestData } from '../../../testing/clear-test-data.ts';
 import type { EffectivenessQuery } from '../../domain/effectiveness/effectiveness-query.type.ts';
 import type { RuleEffectiveness } from '../../domain/effectiveness/rule-effectiveness.type.ts';
+import { REFRESHED_AT, REPORT_NOW } from '../../testing/report-clock.ts';
 import { insertSaleWithLines } from '../../testing/sales.builder.ts';
 import { PgDailyStatsRefresher } from '../daily-stats/pg-daily-stats-refresher.ts';
 import { PgRuleReportReader } from './pg-rule-report-reader.ts';
@@ -558,10 +559,16 @@ describe('PgRuleReportReader', () => {
     });
 
     it('adds the sales made since the last refresh, live', async () => {
-      // Arrange
-      const until = new Date(Date.now() + 3_600_000).toISOString();
+      // Arrange: the refresh stamps the database's now(); pin it to that night instead, then sell
+      // at REPORT_NOW, after it, and read until an hour later.
+      await pool.query(
+        `update materialized_view_refresh set refreshed_at = $1
+         where view_name = 'rule_daily_stats_mv'`,
+        [REFRESHED_AT],
+      );
+      const until = new Date(REPORT_NOW.getTime() + 3_600_000).toISOString();
       const before = await hybridAndLive('2026-11-01 00:00 Europe/Paris', until);
-      await insertSaleWithLines(pool, new Date().toISOString(), [
+      await insertSaleWithLines(pool, REPORT_NOW.toISOString(), [
         coffeeLine([{ ruleId: permanent, discountCents: 45 }]),
       ]);
 

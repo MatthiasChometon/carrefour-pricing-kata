@@ -22,7 +22,10 @@ export class QuoteController {
   @Roles('pricing_manager', 'data_analyst')
   @HttpCode(HttpStatus.OK)
   @ApiOkResponse({
-    description: 'Every line with the rules applied to it (ADR 0013), and the basket totals.',
+    description:
+      'Every line with the rules applied to it (ADR 0013), and the basket totals. On each line ' +
+      'the outcomes compete (each non-stackable rule alone, the chain of the stackable ones): ' +
+      'the outcome led by the highest priority wins, even with a smaller discount.',
     type: QuoteResponseDto,
   })
   @ApiProblemResponses({

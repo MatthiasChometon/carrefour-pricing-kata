@@ -854,15 +854,15 @@ Budgets come from UX research, not from what the code happens to do today; a slo
 
 ## 12. Glossary
 
-| Term          | Meaning                                                                                                                                                                                                               |
-| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Pricing rule  | A discount rule: kind + value + target + segment + period (+ time windows) + priority. The code and the docs never call it a "promotion"                                                                              |
-| Buy X get Y   | Buy X items, get Y more free. A deliberate generalisation of the brief's buy-one-get-one: BOGO is buy 1 get 1, "3 for 2" is buy 2 get 1                                                                               |
-| Segment       | Customer group: `standard`, `loyalty` (Carrefour card holders), `pass` (Carrefour Pass). A quote without a segment is priced for `standard`                                                                           |
-| Stackable     | A rule that chains with the other stackable rules, each on what the previous ones left; the chain competes as one outcome against each non-stackable rule alone ([ADR 0013](adr/0013-quote-rounding-and-stacking.md)) |
-| Quote         | The computed price of a basket, line by line, with the rules that applied; the back-office screen that asks for one is the simulator                                                                                  |
-| Base price    | Shelf price before any discount, in cents                                                                                                                                                                             |
-| Effectiveness | Revenue, discount granted, units sold and uplift attributed to a rule over a period                                                                                                                                   |
+| Term          | Meaning                                                                                                                                                                                                                                                            |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Pricing rule  | A discount rule: kind + value + target + segment + period (+ time windows) + priority. The code and the docs never call it a "promotion"                                                                                                                           |
+| Buy X get Y   | Buy X items, get Y more free. A deliberate generalisation of the brief's buy-one-get-one: BOGO is buy 1 get 1, "3 for 2" is buy 2 get 1. Counted per line, even for a category rule ([ADR 0013](adr/0013-quote-rounding-and-stacking.md#clarification-2026-12-03)) |
+| Segment       | Customer group: `standard`, `loyalty` (Carrefour card holders), `pass` (Carrefour Pass). A quote without a segment is priced for `standard`                                                                                                                        |
+| Stackable     | A rule that chains with the other stackable rules, each on what the previous ones left; the chain competes as one outcome against each non-stackable rule alone ([ADR 0013](adr/0013-quote-rounding-and-stacking.md))                                              |
+| Quote         | The computed price of a basket, line by line, with the rules that applied; the back-office screen that asks for one is the simulator                                                                                                                               |
+| Base price    | Shelf price before any discount, in cents                                                                                                                                                                                                                          |
+| Effectiveness | Revenue, discount granted, units sold and uplift attributed to a rule over a period                                                                                                                                                                                |
 
 ### Ubiquitous language across the layers
 

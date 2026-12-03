@@ -11,16 +11,16 @@ import {
   insertPricingRule,
   type PricingRuleRow,
 } from '../pricing-rule/testing/public.ts';
+import { CLOCK } from '../shared/infrastructure/clock/clock.token.ts';
 import { problemOf } from '../shared/infrastructure/testing/response-body.ts';
 import { createTestPool } from '../shared/infrastructure/testing/test-pool.ts';
 import { clearTestData } from '../testing/clear-test-data.ts';
 import type { QuoteLineResponse, QuoteResponse } from './application/quote-response.type.ts';
+import { QUOTE_NOW, quoteClock } from './testing/test-clock.ts';
 import { insertTimeWindow } from './testing/time-window.builder.ts';
 
 const PROBLEM_JSON = /^application\/problem\+json/;
 
-/** Thursday 12 November 2026, 10:00 in Paris: inside the validity of the built rules. */
-const THURSDAY_MORNING = '2026-11-12T10:00:00+01:00';
 /** Friday 13 November 2026, inside and after a 17:00-19:00 happy hour. */
 const FRIDAY_HAPPY_HOUR = '2026-11-13T17:30:00+01:00';
 const FRIDAY_AFTER_HAPPY_HOUR = '2026-11-13T19:00:00+01:00';
@@ -44,7 +44,7 @@ describe('/quotes', () => {
     request(server()).post('/quotes').set('Authorization', as(role)).send(body);
 
   const quote = async (body: QuoteBody): Promise<QuoteResponse> =>
-    (await post({ at: THURSDAY_MORNING, ...body }).expect(200)).body as QuoteResponse;
+    (await post({ at: QUOTE_NOW.toISOString(), ...body }).expect(200)).body as QuoteResponse;
 
   const product = (categoryId: number, sequence: number, basePriceCents: number): Promise<number> =>
     insertProduct(pool, categoryId, { ean: validEan(sequence), basePriceCents });
@@ -75,11 +75,14 @@ describe('/quotes', () => {
   });
 
   // A fresh app per test: the in-memory throttler starts empty, so no test spends another's quota.
+  // Its clock is stopped at QUOTE_NOW, the instant a quote without `at` is priced at.
   beforeEach(async () => {
     await clearTestData(pool);
     drinks = await insertCategory(pool, 'drinks');
     bakery = await insertCategory(pool, 'bakery');
-    app = await createTestApp();
+    app = await createTestApp({
+      override: (builder) => builder.overrideProvider(CLOCK).useValue(quoteClock),
+    });
     tokens.set('pricing_manager', await issueTestToken(app, { id: '7', role: 'pricing_manager' }));
     tokens.set('data_analyst', await issueTestToken(app, { id: '8', role: 'data_analyst' }));
   });
@@ -241,20 +244,17 @@ describe('/quotes', () => {
 
     it('prices at the present instant when none is given', async () => {
       const coffee = await product(drinks, 1, 400);
-      const before = Date.now();
 
       const response = await post({ lines: [{ productId: coffee, quantity: 1 }] }).expect(200);
 
-      const at = Date.parse((response.body as QuoteResponse).at);
-      expect(at).toBeGreaterThanOrEqual(before);
-      expect(at).toBeLessThanOrEqual(Date.now());
+      expect((response.body as QuoteResponse).at).toBe(QUOTE_NOW.toISOString());
     });
 
     it('lets a data analyst simulate a basket too', async () => {
       const coffee = await product(drinks, 1, 400);
 
       await post(
-        { at: THURSDAY_MORNING, lines: [{ productId: coffee, quantity: 1 }] },
+        { at: QUOTE_NOW.toISOString(), lines: [{ productId: coffee, quantity: 1 }] },
         'data_analyst',
       ).expect(200);
     });
@@ -359,7 +359,7 @@ describe('/quotes', () => {
       const coffee = await product(drinks, 1, 400);
 
       const response = await post({
-        at: THURSDAY_MORNING,
+        at: QUOTE_NOW.toISOString(),
         lines: [
           { productId: 999_998, quantity: 1 },
           { productId: coffee, quantity: 1 },
