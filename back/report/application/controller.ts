@@ -148,7 +148,8 @@ export class ReportController {
   @ApiOkResponse({
     description:
       'Revenue of the targeted products over the period against a reference period of the ' +
-      'same number of Paris days. Weak ETag of the body.',
+      'same number of Paris days, so totals compare without a per-day average. A correlation, ' +
+      'not the effect of the rule: see `upliftRate` for its limits. Weak ETag of the body.',
     type: RuleUpliftDto,
   })
   @ApiProblemResponses({
