@@ -13,13 +13,18 @@ const PARIS = `'Europe/Paris'`;
  * Two SQL copies of the time-window part exist, because a migration and a seed cannot import
  * TypeScript: `rule_activity` in `db/migrations/0011_rule_effectiveness_hybrid.sql` (eligible
  * receipts of the reports, which also bound the period by `activated_at` / `archived_at` instead
- * of the current status) and the pricing of `db/seed/0005_sale_lines.sql`. Change all three
- * together. The same semantics are checked on each side by:
+ * of the current status) and the pricing of `db/seed/0005_sale_lines.sql`. One TypeScript copy
+ * exists, because the shadowing warning compares two rules over a period rather than at an
+ * instant: `domain/shadowing/meeting/share-a-moment.ts` (validity and Paris windows) and
+ * `domain/shadowing/covering/covers-everywhere.ts` (ADR 0028). Change all four together. The same
+ * semantics are checked on each side by:
  * - `PgPricingRuleRepository › … › keeps only the rules in force at the activeAt instant, Paris
  *   time windows included` (this predicate);
  * - `PgRuleReportReader › … › counts as eligible only the receipts inside the Paris time windows
  *   of a rule` and `… › view for whole days, live for the rest` (the 0011 copy);
- * - `seed › applies time-windowed rules only inside their Europe/Paris window` (the seed copy).
+ * - `seed › applies time-windowed rules only inside their Europe/Paris window` (the seed copy);
+ * - the "Status and validity" and "Time windows" rows of `shadowing-of.test.ts` (the TypeScript
+ *   copy).
  */
 const inForceAt = (windows: string, rule: string, instant: string): string => `(
     ${rule}.status = 'active'
