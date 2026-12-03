@@ -21,7 +21,7 @@ type RuleBody = Record<string, unknown>;
 type RuleView = { id: number; version: number; status: string } & Record<string, unknown>;
 
 /** What GET shows but a PATCH does not take. */
-const READ_ONLY = ['id', 'status', 'createdAt', 'updatedAt'];
+const READ_ONLY = ['id', 'status', 'createdAt', 'updatedAt', 'shadowing'];
 
 describe('/pricing-rules', () => {
   let app: NestExpressApplication;
@@ -167,7 +167,10 @@ describe('/pricing-rules', () => {
           .get(`/pricing-rules/${String(created.id)}`)
           .set('Authorization', as(role))
           .expect(200);
-        expect(response.body).toEqual(created);
+        expect(response.body).toEqual({
+          ...created,
+          shadowing: { fullyShadowed: false, shadowedBy: [] },
+        });
       }
     });
 

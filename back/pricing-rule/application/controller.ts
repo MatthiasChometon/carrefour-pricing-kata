@@ -30,6 +30,7 @@ import { CreatePricingRule } from '../domain/create-pricing-rule.use-case.ts';
 import { DeletePricingRule } from '../domain/delete-pricing-rule.use-case.ts';
 import { GetPricingRule } from '../domain/get-pricing-rule.use-case.ts';
 import { ListPricingRules } from '../domain/listing/list-pricing-rules.use-case.ts';
+import { GetRuleShadowing } from '../domain/shadowing/get-rule-shadowing.use-case.ts';
 import { UpdatePricingRule } from '../domain/editing/update-pricing-rule.use-case.ts';
 import {
   CREATE_PRICING_RULE_VARIANTS,
@@ -45,11 +46,13 @@ import {
 } from './dto/update/update-pricing-rule.dto.ts';
 import {
   CREATE_PRICING_RULE_SCHEMA,
+  PRICING_RULE_DETAIL_SCHEMA,
   PRICING_RULE_EXTRA_MODELS,
   PRICING_RULE_SCHEMA,
   UPDATE_PRICING_RULE_SCHEMA,
 } from './openapi/pricing-rule-schemas.ts';
 import type {
+  PricingRuleDetailResponse,
   PricingRulePageResponse,
   PricingRuleResponse,
 } from './mapping/pricing-rule-response.type.ts';
@@ -58,6 +61,7 @@ import { toDefinitionInput } from './mapping/to-definition-input.ts';
 import { toListQuery } from './mapping/to-list-query.ts';
 import { toPatch } from './mapping/to-patch.ts';
 import {
+  toPricingRuleDetailResponse,
   toPricingRulePageResponse,
   toPricingRuleResponse,
 } from './mapping/to-pricing-rule-response.ts';
@@ -77,6 +81,7 @@ export class PricingRuleController {
     private readonly updateRule: UpdatePricingRule,
     private readonly changeStatus: ChangePricingRuleStatus,
     private readonly deleteRule: DeletePricingRule,
+    private readonly getShadowing: GetRuleShadowing,
   ) {}
 
   @Post()
@@ -115,10 +120,14 @@ export class PricingRuleController {
   @Get(':id')
   @ApiIdParam()
   @Roles('pricing_manager', 'data_analyst')
-  @ApiOkResponse({ schema: PRICING_RULE_SCHEMA })
+  @ApiOkResponse({
+    description: 'The rule and the active rules that can keep it off a line (ADR 0028).',
+    schema: PRICING_RULE_DETAIL_SCHEMA,
+  })
   @ApiProblemResponses({ 400: 'Invalid id.', 404: 'No such rule.', 429: 'Too many requests.' })
-  async get(@IdParam() id: number): Promise<PricingRuleResponse> {
-    return toPricingRuleResponse(await this.getRule.execute(id));
+  async get(@IdParam() id: number): Promise<PricingRuleDetailResponse> {
+    const rule = await this.getRule.execute(id);
+    return toPricingRuleDetailResponse(rule, await this.getShadowing.execute(id));
   }
 
   @Patch(':id')
@@ -148,7 +157,12 @@ export class PricingRuleController {
   @ApiIdParam()
   @Roles('pricing_manager')
   @HttpCode(HttpStatus.OK)
-  @ApiOkResponse({ description: 'The rule, now active.', schema: PRICING_RULE_SCHEMA })
+  @ApiOkResponse({
+    description:
+      'The rule, now active, and the active rules that can keep it off a line (ADR 0028): a ' +
+      'warning, never a refusal.',
+    schema: PRICING_RULE_DETAIL_SCHEMA,
+  })
   @ApiProblemResponses({
     400: 'Invalid id or version.',
     404: 'No such rule.',
@@ -160,10 +174,9 @@ export class PricingRuleController {
     @IdParam() id: number,
     @Body() body: ChangePricingRuleStatusDto,
     @Actor() actor: string,
-  ): Promise<PricingRuleResponse> {
-    return toPricingRuleResponse(
-      await this.changeStatus.execute(id, 'active', body.version, actor),
-    );
+  ): Promise<PricingRuleDetailResponse> {
+    const rule = await this.changeStatus.execute(id, 'active', body.version, actor);
+    return toPricingRuleDetailResponse(rule, await this.getShadowing.execute(id));
   }
 
   @Post(':id/archive')
