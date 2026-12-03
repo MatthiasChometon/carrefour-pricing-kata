@@ -1,4 +1,4 @@
-import { percentageOfCents } from '../../../pricing-rule/public.ts';
+import { percentageOfCents } from '../../../pricing-rule/domain/public.ts';
 
 /**
  * An amount of euros in integer cents, never negative: every figure of a quote. Immutable; the

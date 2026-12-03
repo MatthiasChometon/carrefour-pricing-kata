@@ -1,4 +1,4 @@
-import { freeUnitsOf } from '../../../pricing-rule/public.ts';
+import { freeUnitsOf } from '../../../pricing-rule/domain/public.ts';
 import type { Money } from '../money/money.ts';
 import type { BasketLine } from './basket-line.ts';
 import { QuoteDiscount } from './quote-discount.ts';

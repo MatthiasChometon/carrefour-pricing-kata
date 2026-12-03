@@ -1,6 +1,6 @@
 # 0021 — Slices meet through public entry points, shared stays technical
 
-- Status: Accepted, amended by [0023](0023-published-read-models.md) (`pricing-rule/public.ts` publishes `offerInForceAt`, the same predicate over the published views; `ruleInForceAt` stays inside the slice for its rule list), and by [0028](0028-rule-shadowing-and-history.md) (a domain may import another slice's `public.ts`: `quote` prices with the ranking `pricing-rule` publishes)
+- Status: Accepted, amended by [0023](0023-published-read-models.md) (`pricing-rule/public.ts` publishes `offerInForceAt`, the same predicate over the published views; `ruleInForceAt` stays inside the slice for its rule list), and by [0028](0028-rule-shadowing-and-history.md) (one domain-only entry point, `pricing-rule/domain/public.ts`, publishes the ranking of ADR 0013; it is the only file of another slice a domain may import, and `quote`'s domain prices with it)
 - Date: 2026-12-02
 
 ## Context

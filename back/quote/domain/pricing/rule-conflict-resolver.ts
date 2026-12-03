@@ -1,4 +1,4 @@
-import { resolveLine } from '../../../pricing-rule/public.ts';
+import { resolveLine } from '../../../pricing-rule/domain/public.ts';
 import type { CandidateRule } from '../candidates/candidate-rule.type.ts';
 import type { BasketLine } from '../discount/basket-line.ts';
 import { Money } from '../money/money.ts';
