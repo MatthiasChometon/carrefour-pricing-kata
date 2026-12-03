@@ -67,6 +67,18 @@ describe('RuleForm', () => {
     expect(screen.getByText('Choose a product.')).toBeInTheDocument();
   });
 
+  it('drops the error of a field once it is edited, and keeps the others until the next attempt', async () => {
+    renderForm(vi.fn<Action>(), EMPTY_RULE_FORM);
+    await userEvent.click(screen.getByRole('button', { name: 'Create the draft' }));
+
+    const name = screen.getByRole('textbox', { name: 'Name' });
+    await userEvent.type(name, 'Yoghurt week');
+
+    expect(name).toHaveAttribute('aria-invalid', 'false');
+    expect(screen.queryByText('Enter a name.')).not.toBeInTheDocument();
+    expect(screen.getByText('Choose a product.')).toBeInTheDocument();
+  });
+
   it('sends the typed values and the hidden version, then opens the saved rule', async () => {
     const action = vi.fn<Action>((previous) =>
       Promise.resolve({ status: 'saved', attempt: previous.attempt + 1, ruleId: 9 }),
