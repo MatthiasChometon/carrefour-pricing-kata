@@ -108,6 +108,38 @@ describe('QuoteBasket', () => {
     expect(priced.lines.map((line) => line.productId)).toEqual([20, 10]);
   });
 
+  it('counts the units of a buy X get Y rule per line, never across two products', async () => {
+    // A category rule is a candidate of each product of the category, priced on each line alone.
+    const drinksTwoPlusOne = buildCandidate({
+      id: 5,
+      name: 'Drinks 2+1',
+      discount: buyXGetY(2, 1),
+    });
+    const juice = buildQuotableProduct({
+      id: 50,
+      label: 'Juice',
+      unitPrice: cents(200),
+      candidates: [drinksTwoPlusOne],
+    });
+    const soda = buildQuotableProduct({
+      id: 60,
+      label: 'Soda',
+      unitPrice: cents(150),
+      candidates: [drinksTwoPlusOne],
+    });
+    const quote = quoteBasket(finderOf([juice, soda]));
+
+    const priced = await quote.execute({
+      lines: [
+        { productId: 50, quantity: 2 },
+        { productId: 60, quantity: 1 },
+      ],
+    });
+
+    expect(priced.lines.map((line) => line.appliedRules)).toEqual([[], []]);
+    expect(priced).toMatchObject({ discount: cents(0), total: cents(550) });
+  });
+
   it('defaults to the standard segment and to the clock, in one read', async () => {
     const finder = finderOf([COFFEE]);
 
