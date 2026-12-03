@@ -31,13 +31,16 @@ import { DeletePricingRule } from '../domain/delete-pricing-rule.use-case.ts';
 import { GetPricingRule } from '../domain/get-pricing-rule.use-case.ts';
 import { ListPricingRules } from '../domain/listing/list-pricing-rules.use-case.ts';
 import { GetRuleShadowing } from '../domain/shadowing/get-rule-shadowing.use-case.ts';
+import { GetRuleHistory } from '../domain/history/get-rule-history.use-case.ts';
 import { UpdatePricingRule } from '../domain/editing/update-pricing-rule.use-case.ts';
 import {
   CREATE_PRICING_RULE_VARIANTS,
   type CreatePricingRuleDto,
 } from './dto/create/create-pricing-rule.dto.ts';
 import { ChangePricingRuleStatusDto } from './dto/change-pricing-rule-status.dto.ts';
+import { RuleHistoryQueryDto } from './dto/history/rule-history-query.dto.ts';
 import { ListPricingRulesQueryDto } from './dto/list-pricing-rules-query.dto.ts';
+import { RuleHistoryPageDto } from './dto/response/history/rule-history-page.dto.ts';
 import { PricingRulePageDto } from './dto/response/pricing-rule-page.dto.ts';
 import { UpdatePricingRuleBaseDto } from './dto/update/update-pricing-rule-base.dto.ts';
 import {
@@ -56,6 +59,9 @@ import type {
   PricingRulePageResponse,
   PricingRuleResponse,
 } from './mapping/pricing-rule-response.type.ts';
+import type { RuleHistoryPageResponse } from './mapping/history/rule-history-response.type.ts';
+import { toHistoryQuery } from './mapping/history/to-history-query.ts';
+import { toRuleHistoryPageResponse } from './mapping/history/to-rule-history-response.ts';
 import { RESOURCE_PATH } from './resource-path.constants.ts';
 import { toDefinitionInput } from './mapping/to-definition-input.ts';
 import { toListQuery } from './mapping/to-list-query.ts';
@@ -82,6 +88,7 @@ export class PricingRuleController {
     private readonly changeStatus: ChangePricingRuleStatus,
     private readonly deleteRule: DeletePricingRule,
     private readonly getShadowing: GetRuleShadowing,
+    private readonly getHistory: GetRuleHistory,
   ) {}
 
   @Post()
@@ -128,6 +135,27 @@ export class PricingRuleController {
   async get(@IdParam() id: number): Promise<PricingRuleDetailResponse> {
     const rule = await this.getRule.execute(id);
     return toPricingRuleDetailResponse(rule, await this.getShadowing.execute(id));
+  }
+
+  @Get(':id/history')
+  @ApiIdParam()
+  @Roles('pricing_manager', 'data_analyst')
+  @ApiOkResponse({
+    description:
+      'Who created and changed the rule and its time windows, newest first. A deleted draft ' +
+      'keeps its history, its deletion first (ADR 0028).',
+    type: RuleHistoryPageDto,
+  })
+  @ApiProblemResponses({
+    400: 'Invalid id or page.',
+    404: 'No such rule, now or before.',
+    429: 'Too many requests.',
+  })
+  async history(
+    @IdParam() id: number,
+    @Query() query: RuleHistoryQueryDto,
+  ): Promise<RuleHistoryPageResponse> {
+    return toRuleHistoryPageResponse(await this.getHistory.execute(toHistoryQuery(id, query)));
   }
 
   @Patch(':id')
