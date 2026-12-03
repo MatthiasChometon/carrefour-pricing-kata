@@ -23,7 +23,10 @@ export class QuoteRequestDto {
     type: [QuoteLineRequestDto],
     minItems: 1,
     maxItems: MAX_QUOTE_LINES,
-    description: 'One line per product; a productId may appear only once.',
+    description:
+      'One line per product; a productId may appear only once. Each line is priced on its ' +
+      'own: a buy X get Y rule counts the units of that line only, so a category "buy 2 get 1" ' +
+      'never combines two different products.',
   })
   @IsArray()
   @ArrayMinSize(1)
