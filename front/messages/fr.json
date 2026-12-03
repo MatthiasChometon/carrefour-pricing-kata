@@ -379,6 +379,7 @@
     "periodReset": "La période du lien n’était pas valide (d’un à 366 jours, début avant la fin) : les 30 derniers jours sont affichés à la place.",
     "metrics": {
       "revenue": "Chiffre d’affaires",
+      "attributedRevenue": "Chiffre d’affaires attribué",
       "discount": "Remise accordée",
       "units": "Unités",
       "usage": "Taux d’utilisation"
@@ -424,6 +425,7 @@
     "effectiveness": {
       "title": "Efficacité par règle",
       "description": "Chiffre d’affaires après remises, remise accordée, unités et utilisation de chaque règle valide sur la période. Le segment et le type filtrent ce tableau.",
+      "revenues": "Le chiffre d’affaires compte en entier, pour chacune de ses règles, une ligne remisée par plusieurs règles : les règles cumulables semblent vendre davantage. Le chiffre d’affaires attribué partage cette ligne entre ses règles, au prorata de la remise de chacune : il s’additionne d’une règle à l’autre, et le top et le flop le classent par défaut.",
       "caption": "Efficacité de chaque règle sur la période",
       "columns": {
         "rule": "Règle",

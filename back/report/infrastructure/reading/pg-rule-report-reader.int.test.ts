@@ -12,6 +12,7 @@ import type { EffectivenessQuery } from '../../domain/effectiveness/effectivenes
 import type { RuleEffectiveness } from '../../domain/effectiveness/rule-effectiveness.type.ts';
 import { REFRESHED_AT, REPORT_NOW } from '../../testing/report-clock.ts';
 import { insertSaleWithLines } from '../../testing/sales.builder.ts';
+import { buildTenPercentCoffees } from '../../testing/ten-percent-coffees.builder.ts';
 import { PgDailyStatsRefresher } from '../daily-stats/pg-daily-stats-refresher.ts';
 import { PgRuleReportReader } from './pg-rule-report-reader.ts';
 
@@ -153,6 +154,8 @@ describe('PgRuleReportReader', () => {
         lines: 2,
         units: 3,
         revenueCents: 810 + 375,
+        // The stacked line (375) split 45:30 with the loyalty rule: 225 here, 150 there.
+        attributedRevenueCents: 810 + 225,
         discountCents: 90 + 45,
         sales: 2,
         // (1110 + 375) / 2 = 742.5, rounded half up.
@@ -165,6 +168,7 @@ describe('PgRuleReportReader', () => {
         lines: 1,
         units: 1,
         revenueCents: 375,
+        attributedRevenueCents: 150,
         discountCents: 30,
         sales: 1,
         averageBasketCents: 375,
@@ -352,6 +356,98 @@ describe('PgRuleReportReader', () => {
       // Assert: (1185 - 405) / 405 = 1.925925...
       expect(await rateOf(tenPercent)).toBe('1.9259');
       expect(await rateOf(loyaltyThirty)).toBeNull();
+    });
+  });
+
+  describe('revenue attributed to stacked rules', () => {
+    /** A price that leaves odd cents to split. */
+    const UNIT_CENTS = 1001;
+    let first: number;
+    let second: number;
+    let third: number;
+
+    beforeEach(async () => {
+      first = await rule({ name: 'First', stackable: true });
+      second = await rule({ name: 'Second', stackable: true });
+      third = await rule({ name: 'Third', stackable: true });
+      await insertSaleWithLines(pool, '2026-11-12T10:00:00Z', [
+        // 1001 - 15 = 986, split 7:5:3 = 460.13 / 328.67 / 197.2: floors 460 + 328 + 197 = 985,
+        // the cent left goes to the largest remainder, the second rule's.
+        {
+          productId: coffee,
+          unitPriceCents: UNIT_CENTS,
+          applied: [
+            { ruleId: first, discountCents: 7 },
+            { ruleId: second, discountCents: 5 },
+            { ruleId: third, discountCents: 3 },
+          ],
+        },
+        // 1001 - 2 = 999, split 1:1 = 499.5 each: the tie goes to the lowest rule id.
+        {
+          productId: coffee,
+          unitPriceCents: UNIT_CENTS,
+          applied: [
+            { ruleId: second, discountCents: 1 },
+            { ruleId: first, discountCents: 1 },
+          ],
+        },
+      ]);
+      await refresher.refresh();
+    });
+
+    it('splits each line exactly in cents, pro rata of the discounts, ties to the lowest id', async () => {
+      // Act
+      const rules = await byId();
+
+      // Assert
+      expect(rules.get(first)).toMatchObject({
+        revenueCents: 986 + 999,
+        attributedRevenueCents: 460 + 500,
+      });
+      expect(rules.get(second)).toMatchObject({
+        revenueCents: 986 + 999,
+        attributedRevenueCents: 329 + 499,
+      });
+      expect(rules.get(third)).toMatchObject({ revenueCents: 986, attributedRevenueCents: 197 });
+    });
+
+    it('adds up to the revenue of the discounted lines, whatever the period cut', async () => {
+      // Arrange
+      const wholeDays = { from: NOVEMBER.from, to: NOVEMBER.to };
+      const midDay = {
+        from: new Date('2026-11-12T09:59:59Z'),
+        to: new Date('2026-11-12T10:00:01Z'),
+      };
+
+      // Act
+      const totals = await Promise.all(
+        [wholeDays, midDay].map(async (period) => {
+          const { items } = await reader.effectiveness(query({ period }));
+          return items.reduce((total, row) => total + row.attributedRevenueCents, 0);
+        }),
+      );
+
+      // Assert
+      expect(totals).toEqual([986 + 999, 986 + 999]);
+    });
+
+    it('ranks and serves the daily figures on the attributed revenue', async () => {
+      // Act
+      const ranked = await idsOf({ sort: 'attributedRevenue', order: 'asc' });
+      const { days } = await reader.dailyStats(second, '2026-11-12', '2026-11-13');
+
+      // Assert
+      expect(ranked).toEqual([third, second, first]);
+      expect(days).toEqual([
+        {
+          day: '2026-11-12',
+          lines: 2,
+          units: 2,
+          revenueCents: 986 + 999,
+          attributedRevenueCents: 329 + 499,
+          discountCents: 5 + 1,
+        },
+      ]);
     });
   });
 
@@ -650,9 +746,9 @@ describe('PgRuleReportReader', () => {
 
       // Assert
       expect(days).toEqual([
-        { day: '2026-10-24', lines: 1, units: 1, revenueCents: 405, discountCents: 45 },
-        { day: '2026-10-25', lines: 2, units: 2, revenueCents: 810, discountCents: 90 },
-        { day: '2026-10-26', lines: 1, units: 1, revenueCents: 405, discountCents: 45 },
+        { day: '2026-10-24', ...buildTenPercentCoffees(1) },
+        { day: '2026-10-25', ...buildTenPercentCoffees(2) },
+        { day: '2026-10-26', ...buildTenPercentCoffees(1) },
       ]);
     });
 

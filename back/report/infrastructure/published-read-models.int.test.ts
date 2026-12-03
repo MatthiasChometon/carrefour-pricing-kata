@@ -5,7 +5,7 @@ import { createTestPool } from '../../shared/infrastructure/testing/test-pool.ts
 /** The tables pricing-rule and catalog keep private (ADR 0023, ADR 0026). */
 const PRIVATE_TABLES = ['pricing_rule', 'pricing_rule_time_window', 'product', 'customer_segment'];
 
-/** The SQL functions of the reports (migrations 0009 to 0012, redefined by 0014). */
+/** The SQL functions of the reports (migrations 0009 to 0012, redefined by 0014 and 0016). */
 const REPORT_FUNCTIONS = [
   'refresh_rule_daily_stats',
   'rule_activity',

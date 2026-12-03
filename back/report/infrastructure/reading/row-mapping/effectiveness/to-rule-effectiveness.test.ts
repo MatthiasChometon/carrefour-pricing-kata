@@ -12,6 +12,7 @@ const row = (overrides: Partial<RuleEffectivenessRow> = {}): RuleEffectivenessRo
   lines: '2',
   units: '3',
   revenue_cents: '1350',
+  attributed_revenue_cents: '1125',
   discount_cents: '150',
   sales: '2',
   average_basket_cents: '675',
@@ -27,6 +28,7 @@ describe('toRuleEffectiveness', () => {
       kind: 'percentage',
       status: 'active',
       revenueCents: 1350,
+      attributedRevenueCents: 1125,
       averageBasketCents: 675,
       usageRate: 0.5,
     });

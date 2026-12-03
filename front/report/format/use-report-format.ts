@@ -50,6 +50,8 @@ export const useReportFormat = (): ReportFormat => {
       switch (metric) {
         case 'revenue':
           return euros(rule.revenueCents);
+        case 'attributedRevenue':
+          return euros(rule.attributedRevenueCents);
         case 'discount':
           return euros(rule.discountCents);
         case 'units':

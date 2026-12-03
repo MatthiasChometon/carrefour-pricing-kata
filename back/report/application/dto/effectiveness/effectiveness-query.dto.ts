@@ -37,7 +37,13 @@ export class EffectivenessQueryDto extends ReportPeriodQueryDto {
   @IsIn(REPORTED_RULE_KINDS)
   readonly kind?: ReportedRuleKind;
 
-  @ApiPropertyOptional({ enum: EFFECTIVENESS_SORTS, default: DEFAULT_SORT })
+  @ApiPropertyOptional({
+    enum: EFFECTIVENESS_SORTS,
+    default: DEFAULT_SORT,
+    description:
+      '`revenue` is the raw revenue (a stacked line counts for each of its rules), ' +
+      '`attributedRevenue` the revenue split between the rules of a line.',
+  })
   @IsOptional()
   @IsIn(EFFECTIVENESS_SORTS)
   readonly sort?: EffectivenessSort;

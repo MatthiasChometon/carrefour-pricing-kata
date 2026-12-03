@@ -35,11 +35,22 @@ export class RuleEffectivenessDto {
 
   @ApiProperty({
     description:
-      'What those lines cost after every discount on them. A line discounted by several ' +
-      'stackable rules counts for each of them, so revenues of rules do not add up.',
+      'Raw revenue: what those lines cost after every discount on them. A line discounted by ' +
+      'several stackable rules counts whole for each of them, so the raw revenues of rules do ' +
+      'not add up and favour rules that stack.',
     example: 6238859,
   })
   readonly revenueCents!: number;
+
+  @ApiProperty({
+    description:
+      'Attributed revenue: the total of each of those lines split between the rules applied ' +
+      'to it, pro rata of what each took off, exact to the cent (largest remainder, ties to the ' +
+      'lowest rule id). Equals `revenueCents` when no line was stacked; over all rules it adds ' +
+      'up to the revenue of the discounted lines.',
+    example: 6131502,
+  })
+  readonly attributedRevenueCents!: number;
 
   @ApiProperty({ description: 'What this rule alone took off.', example: 538100 })
   readonly discountCents!: number;

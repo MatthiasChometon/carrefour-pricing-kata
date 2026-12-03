@@ -11,6 +11,7 @@ export const buildRuleEffectiveness = (
   lines: 0,
   units: 0,
   revenueCents: 0,
+  attributedRevenueCents: 0,
   discountCents: 0,
   sales: 0,
   averageBasketCents: null,

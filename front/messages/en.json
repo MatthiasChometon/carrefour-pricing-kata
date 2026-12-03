@@ -379,6 +379,7 @@
     "periodReset": "The period in the link was not valid (one day to 366 days, start before end): the last 30 days are shown instead.",
     "metrics": {
       "revenue": "Revenue",
+      "attributedRevenue": "Attributed revenue",
       "discount": "Discount given",
       "units": "Units",
       "usage": "Usage rate"
@@ -424,6 +425,7 @@
     "effectiveness": {
       "title": "Effectiveness per rule",
       "description": "Revenue after discounts, discount given, units and usage of every rule valid in the period. Segment and kind filter this table.",
+      "revenues": "Revenue counts a line discounted by several rules in full for each of them, so the rules that stack look as if they sold more. Attributed revenue splits that line between its rules, in proportion to the discount each one gave: it adds up from one rule to the next, and the top and flop rank on it by default.",
       "caption": "Effectiveness of each rule over the period",
       "columns": {
         "rule": "Rule",

@@ -10,8 +10,21 @@ export class DailyRuleStatsDto {
   @ApiProperty({ example: 209 })
   readonly units!: number;
 
-  @ApiProperty({ example: 243120 })
+  @ApiProperty({
+    description:
+      'Raw revenue of the lines the rule discounted that day: a stacked line counts whole for ' +
+      'each of its rules.',
+    example: 243120,
+  })
   readonly revenueCents!: number;
+
+  @ApiProperty({
+    description:
+      'The same lines, each split between its rules pro rata of their discounts, exact to the ' +
+      'cent: adds up across rules.',
+    example: 239870,
+  })
+  readonly attributedRevenueCents!: number;
 
   @ApiProperty({ example: 20990 })
   readonly discountCents!: number;

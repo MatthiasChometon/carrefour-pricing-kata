@@ -16,6 +16,7 @@ import { REFRESHED_AT } from '../report-clock.ts';
 
 const METRIC_OF: Record<EffectivenessSort, (rule: RuleEffectiveness) => number | null> = {
   revenue: (rule) => rule.revenueCents,
+  attributedRevenue: (rule) => rule.attributedRevenueCents,
   discount: (rule) => rule.discountCents,
   units: (rule) => rule.units,
   usage: (rule) => rule.usageRate,

@@ -1,5 +1,11 @@
 /** The metrics a report can be sorted on; anything else is refused before reaching SQL. */
-export const EFFECTIVENESS_SORTS = ['revenue', 'discount', 'units', 'usage'] as const;
+export const EFFECTIVENESS_SORTS = [
+  'revenue',
+  'attributedRevenue',
+  'discount',
+  'units',
+  'usage',
+] as const;
 
 export type EffectivenessSort = (typeof EFFECTIVENESS_SORTS)[number];
 

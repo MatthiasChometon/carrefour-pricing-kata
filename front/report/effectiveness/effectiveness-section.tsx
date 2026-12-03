@@ -20,6 +20,9 @@ export const EffectivenessSection = ({
           {t('title')}
         </h2>
         <p className="text-muted-foreground max-w-prose text-sm">{t('description')}</p>
+        <p id="effectiveness-revenues" className="text-muted-foreground max-w-prose text-sm">
+          {t('revenues')}
+        </p>
       </div>
       <EffectivenessBody effectiveness={effectiveness} params={params} />
     </section>

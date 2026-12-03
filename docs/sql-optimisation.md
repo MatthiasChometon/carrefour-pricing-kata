@@ -207,7 +207,7 @@ The HTTP budget is checked end to end: after two warm-up calls, the median of 10
 
 ## Rule effectiveness reports (US2, L6)
 
-The SQL objects live in migrations `0009_rule_effectiveness_reports.sql` (first, live version) and `0011_rule_effectiveness_hybrid.sql` (the hybrid read below); the reader is `back/report/infrastructure/reading/pg-rule-report-reader.ts`. Measured on the seeded database: **60,000 sales, 300,170 sale lines, 54,986 applied rules, 33 rules**, June to November 2026. Every effectiveness figure is the page query of the reader (`rule-stats.sql.ts`, a page of 20 with its total), prepared like `pg` does it, warm cache. `EXPLAIN ANALYZE` adds its own overhead on this Docker for Windows host, so the wall-clock time of the plain execution (`\timing`) is given next to it.
+The SQL objects live in migrations `0009_rule_effectiveness_reports.sql` (first, live version) and `0011_rule_effectiveness_hybrid.sql` (the hybrid read below), redefined by `0014` and by `0016_rule_attributed_revenue.sql` (the attributed revenue, [below](#attributed-revenue-migration-0016)); the reader is `back/report/infrastructure/reading/pg-rule-report-reader.ts`. Measured on the seeded database: **60,000 sales, 300,170 sale lines, 54,986 applied rules, 33 rules**, June to November 2026. Every effectiveness figure is the page query of the reader (`rule-stats.sql.ts`, a page of 20 with its total), prepared like `pg` does it, warm cache. `EXPLAIN ANALYZE` adds its own overhead on this Docker for Windows host, so the wall-clock time of the plain execution (`\timing`) is given next to it.
 
 | Report                                            | SQL                                        | Buffers    | Planning + execution | Plain query |
 | ------------------------------------------------- | ------------------------------------------ | ---------- | -------------------- | ----------- |
@@ -276,6 +276,31 @@ What else the plans show:
 - **The CTEs are `materialized`** on purpose: the period lines are read twice (per-rule lines and per-receipt totals), and so are the applied rules (line stats and distinct sales).
 - **Top and flop come from one aggregate**: the reader ranks the same per-rule figures twice with `row_number()` (descending and ascending, nulls last, ties by id), so both lists are measured once and always agree.
 - **Sorting and paging cost nothing**: about 30 rows. The sort column is spliced from a whitelist (`effectiveness-sort-columns.constants.ts`), never from the request.
+
+### Attributed revenue (migration `0016`)
+
+`rule_activity` also splits each discounted line's total between its rules, pro rata of their discounts, exactly in cents ([ADR 0027](adr/0027-attributed-revenue-and-uplift-limits.md)): integer division for the floors, then `row_number()` over the line, by remainder descending and rule id, hands out the cents left (`line_total - sum(floor)` over the line, fewer than its rules). The applied rows of the period are read once, as before; the new step is one sort of them by line and two window aggregates:
+
+```
+Subquery Scan on rule_line                         (54,986 rows, all time)
+  ->  WindowAgg                                    row_number() over the line
+        ->  WindowAgg                              sum(floor_cents) over the line
+              ->  Sort  Sort Key: sale_line_id, remainder DESC, pricing_rule_id
+                    ->  Hash Join (period_line, applied rules)
+```
+
+About 100 ms of the all-time refresh under `EXPLAIN ANALYZE`, lost in its noise outside it. Same seeded database, same host, warm cache, measured on `main` before the migration and after it:
+
+| Measure                                                       | Before `0016`                     | After `0016`                          |
+| ------------------------------------------------------------- | --------------------------------- | ------------------------------------- |
+| `refresh_rule_daily_stats()` (concurrently), six runs         | 1.06–1.57 s                       | 1.13–1.28 s                           |
+| Plain `refresh materialized view`                             | 1.15–1.40 s                       | 1.11–1.17 s                           |
+| Page of 20, 30 days, Paris midnights (plain / `EXPLAIN` exec) | 7–13 ms / 2.6 ms, 59 buffers      | 6.5–12 ms / 1.8–2.0 ms, 62 buffers    |
+| Page of 20, 27 days, both ends mid-day                        | 18–19 ms / 25.8 ms, 1,619 buffers | 18.6–22.5 ms / 25.7 ms, 1,622 buffers |
+| All time, `pricing_rule_effectiveness_v`                      | 8–11 ms                           | 8–15 ms                               |
+| `rule_daily_stats_mv`                                         | 3,831 rows, 744 kB                | 3,831 rows, 744 kB                    |
+
+Both columns were measured in one session on 3 December 2026, on the same seeded database; the figures of the first table of this section come from earlier runs, when `0011` was written, so compare the two columns with each other rather than with it. No measurable regression: the spread between runs on this Docker for Windows host is wider than the difference. The plans of the pages are those above, one window step more in the live edges. On the seed, the attributed revenues of all rules add up to 660,011.56 €, the total of the discounted lines, where the raw revenues add up to 671,424.94 € (1,165 lines carry more than one rule); `except` between `rule_effectiveness` and `rule_effectiveness_live` is still empty over June 3, 13:17 to November 28, 09:12, the new column included.
 
 ### Index before / after: the covering index was not kept
 

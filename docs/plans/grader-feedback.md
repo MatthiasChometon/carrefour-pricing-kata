@@ -7,7 +7,7 @@ back end and the SQL against `Instruction.md`.
 
 - Three lots in parallel, each in its own worktree, branch, test database, ADR number and PR:
   - **Lot A, reporting** (`feat/report-attributed-revenue`, ADR 0027, migration 0016): attributed
-    revenue, uplift per day and its limits.
+    revenue, and the limits of the uplift.
   - **Lot C, small fixes** (`docs/buy-x-get-y-scope`, no ADR, no migration): buy X get Y scope written
     down, two tests on the injected clock; it carries this plan.
   - **Lot B, pricing rules** (`feat/pricing-rule-shadowing-and-history`, ADR 0028, migration 0017
@@ -22,13 +22,13 @@ back end and the SQL against `Instruction.md`.
 
 ### Lot A — reporting
 
-- [ ] A1 Migration 0016: attributed revenue per rule (pro rata of each rule's discount on the line,
+- [x] A1 Migration 0016: attributed revenue per rule (pro rata of each rule's discount on the line,
       exact split in cents), in the daily statistics, the effectiveness functions and the views
-- [ ] A2 API: `attributedRevenueCents` in effectiveness, top/flop and daily responses, sortable
-- [ ] A3 Uplift compares daily averages when the two periods differ in length; its limits are in
-      Swagger, the README and ADR 0027
-- [ ] A5 Front: attributed revenue shown on the reports page (table, top/flop), i18n en/fr
-- [ ] A7 Docs: ADR 0027, sql-optimisation (plan of the new SQL), debrief entry, README US2 section
+- [x] A2 API: `attributedRevenueCents` in effectiveness, top/flop and daily responses, sortable
+- [x] A3 Uplift: no per-day average, since periods of unequal Paris length are already refused;
+      its limits are in Swagger, the `rule_uplift` comment, the README and ADR 0027
+- [x] A5 Front: attributed revenue shown on the reports page (table, top/flop), i18n en/fr
+- [x] A7 Docs: ADR 0027, sql-optimisation (plan of the new SQL), debrief entry, README US2 section
 - [ ] A8 Review LGTM, CI green, merged
 
 ### Lot B — pricing rules

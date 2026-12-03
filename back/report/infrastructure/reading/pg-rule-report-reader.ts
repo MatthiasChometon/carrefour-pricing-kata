@@ -23,8 +23,8 @@ import { toUpliftFigures } from './row-mapping/uplift/to-uplift-figures.ts';
 import type { UpliftRow } from './row-mapping/uplift/uplift-row.type.ts';
 
 /**
- * Reads the SQL objects of migrations 0009 to 0012, which 0014 redefined over published views: the
- * figures are defined there, not here.
+ * Reads the SQL objects of migrations 0009 to 0012, which 0014 redefined over published views and
+ * 0016 gave the attributed revenue: the figures are defined there, not here.
  */
 export class PgRuleReportReader extends RuleReportReader {
   constructor(private readonly pool: Pool) {
@@ -103,6 +103,7 @@ export class PgRuleReportReader extends RuleReportReader {
          coalesce(sum(stats.lines), 0) as lines,
          coalesce(sum(stats.units), 0) as units,
          coalesce(sum(stats.revenue_cents), 0) as revenue_cents,
+         coalesce(sum(stats.attributed_revenue_cents), 0) as attributed_revenue_cents,
          coalesce(sum(stats.discount_cents), 0) as discount_cents,
          refresh.refreshed_at
        from materialized_view_refresh as refresh

@@ -6,5 +6,6 @@ export type DailyRuleStats = {
   lines: number;
   units: number;
   revenueCents: number;
+  attributedRevenueCents: number;
   discountCents: number;
 };

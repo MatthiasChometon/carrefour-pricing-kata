@@ -32,7 +32,7 @@ export const EffectivenessTable = ({
   const kindName = useKindName();
   const format = useReportFormat();
   return (
-    <Table>
+    <Table aria-describedby="effectiveness-revenues">
       <TableCaption className="sr-only">{t('caption')}</TableCaption>
       <TableHeader>
         <TableRow>
@@ -40,6 +40,9 @@ export const EffectivenessTable = ({
           <TableHead>{t('columns.status')}</TableHead>
           <ReportSortHeader params={params} sort="revenue">
             {metricName.revenue}
+          </ReportSortHeader>
+          <ReportSortHeader params={params} sort="attributedRevenue">
+            {metricName.attributedRevenue}
           </ReportSortHeader>
           <ReportSortHeader params={params} sort="discount">
             {metricName.discount}
@@ -74,6 +77,9 @@ export const EffectivenessTable = ({
             </TableCell>
             <TableCell className="text-right tabular-nums">
               {format.euros(rule.revenueCents)}
+            </TableCell>
+            <TableCell className="text-right tabular-nums">
+              {format.euros(rule.attributedRevenueCents)}
             </TableCell>
             <TableCell className="text-right tabular-nums">
               {format.euros(rule.discountCents)}

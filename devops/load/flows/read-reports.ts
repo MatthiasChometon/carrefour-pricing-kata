@@ -7,7 +7,7 @@ import { SEEDED_RULE_ID } from '../seed/seeded-rule.constants.ts';
 const PERIOD = { from: '2026-09-01T00:00:00Z', to: '2026-12-01T00:00:00Z' } as const;
 const DAYS = { from: '2026-09-01', to: '2026-11-30' } as const;
 
-const METRICS = ['revenue', 'discount', 'units', 'usage'] as const;
+const METRICS = ['revenue', 'attributedRevenue', 'discount', 'units', 'usage'] as const;
 
 type EffectivenessPage = { readonly items: readonly { readonly ruleId: number }[] };
 
