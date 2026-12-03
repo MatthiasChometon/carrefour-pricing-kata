@@ -92,7 +92,7 @@ unit:
         - back/reports/junit.xml
         - front/reports/junit.xml
 
-back-e2e:
+back-integration:
   stage: test
   needs: []
   extends: .postgres
