@@ -1,6 +1,6 @@
 # 0021 — Slices meet through public entry points, shared stays technical
 
-- Status: Accepted
+- Status: Accepted, amended by [0023](0023-published-read-models.md) (`pricing-rule/public.ts` publishes `offerInForceAt`, the same predicate over the published views; `ruleInForceAt` stays inside the slice for its rule list)
 - Date: 2026-12-02
 
 ## Context

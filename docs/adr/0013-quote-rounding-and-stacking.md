@@ -41,7 +41,7 @@ The response lists the applied rules in application order with what each one too
 
 ## Worked examples
 
-A line of 4 units at 2.50 € (base 10.00 € = 1000 cents). The table is a subset of the 17 cases of `quote/domain/resolve-applied-rules.test.ts`:
+A line of 4 units at 2.50 € (base 10.00 € = 1000 cents). The table is a subset of the 17 cases of `quote/domain/pricing/rule-conflict-resolver.test.ts`:
 
 | Candidates (id, priority, stackable, discount)                 | Outcome chosen                                                    | Line total |
 | -------------------------------------------------------------- | ----------------------------------------------------------------- | ---------- |
@@ -71,6 +71,6 @@ Rounding: 33.33 % of 1.00 € is 33.33 → **33** cents; of 2.00 € it is 66.66
 
 ## Consequences
 
-- One table of unit tests (`quote/domain/resolve-applied-rules.test.ts`) and one of discount amounts (`discount-amount.test.ts`) pin the policy.
+- One table of unit tests (`quote/domain/pricing/rule-conflict-resolver.test.ts`) and one of discount amounts (`quote/domain/discount/quote-discount.test.ts`) pin the policy.
 - The order of stacked rules matters: a fixed amount before a percentage takes **less** off than after (208 instead of 220 cents above). It follows the ranking the manager controls with `priority`, not the best order for the customer.
 - Changing the policy again means a new ADR and a change to those two tables.

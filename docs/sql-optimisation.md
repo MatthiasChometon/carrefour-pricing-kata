@@ -123,26 +123,26 @@ A draft that was applied 10,447 times (rule 7 set back to draft inside a rolled-
 
 ### The query
 
-`POST /quotes` reads everything it needs in **one statement**, whatever the basket size (`back/quote/infrastructure/candidate-query.sql.ts`):
+`POST /quotes` reads everything it needs in **one statement**, whatever the basket size (`back/quote/infrastructure/query/candidate-query.sql.ts`). It reads only the views that `catalog` and `pricing-rule` publish ([ADR 0023](adr/0023-published-read-models.md)); PostgreSQL inlines them, so the plans below are the ones of the tables:
 
 ```sql
 select s.segment_known, c.*
-from (select exists (select 1 from customer_segment where code = $2) as segment_known) s
+from (select exists (select 1 from catalog_customer_segment where code = $2) as segment_known) s
 left join lateral (
-  select p.id as product_id, p.label, p.base_price_cents, r.id as rule_id, ...
+  select p.id as product_id, p.label, p.base_price_cents, o.id as rule_id, ...
   from unnest($1::bigint[]) with ordinality as requested (id, position)
-  join product p on p.id = requested.id
-  left join pricing_rule r
-    on (r.product_id = p.id or r.category_id = p.category_id)
-    and (r.segment_code is null or r.segment_code = $2)
-    and <ruleInForceAt('r', $3)>
+  join catalog_product p on p.id = requested.id
+  left join pricing_rule_offer o
+    on (o.product_id = p.id or o.category_id = p.category_id)
+    and (o.segment_code is null or o.segment_code = $2)
+    and <offerInForceAt('o', $3)>
 ) c on true
 order by c.position, c.rule_id
 ```
 
 - **One round-trip:** the product ids travel as one array (`unnest ... with ordinality` keeps the request order), and the segment check rides the same statement. An unknown segment still answers one row, with `segment_known = false`.
 - **Unknown products** are simply missing from the result; the use case lists them in the `422`.
-- **The in-force predicate is shared** with `GET /pricing-rules?activeAt` (`shared/infrastructure/database/rule-in-force-at.ts`): status `active`, `valid_from <= at < valid_until`, and a Europe/Paris time window if the rule has any. The quote and the list cannot disagree on which rules are in force.
+- **The in-force predicate is shared** with `GET /pricing-rules?activeAt` (`back/pricing-rule/infrastructure/rule-in-force-at.ts`: `offerInForceAt` over the published views for the quote, `ruleInForceAt` over the tables for the list, one body): status `active`, `valid_from <= at < valid_until`, and a Europe/Paris time window if the rule has any. The quote and the list cannot disagree on which rules are in force.
 
 ### On the seeded database (2,160 products, 30 rules, 22 time windows)
 
@@ -207,7 +207,7 @@ The HTTP budget is checked end to end: after two warm-up calls, the median of 10
 
 ## Rule effectiveness reports (US2, L6)
 
-The SQL objects live in migrations `0009_rule_effectiveness_reports.sql` (first, live version) and `0011_rule_effectiveness_hybrid.sql` (the hybrid read below); the reader is `back/report/infrastructure/pg-rule-report-reader.ts`. Measured on the seeded database: **60,000 sales, 300,170 sale lines, 54,986 applied rules, 33 rules**, June to November 2026. Every effectiveness figure is the page query of the reader (`rule-stats.sql.ts`, a page of 20 with its total), prepared like `pg` does it, warm cache. `EXPLAIN ANALYZE` adds its own overhead on this Docker for Windows host, so the wall-clock time of the plain execution (`\timing`) is given next to it.
+The SQL objects live in migrations `0009_rule_effectiveness_reports.sql` (first, live version) and `0011_rule_effectiveness_hybrid.sql` (the hybrid read below); the reader is `back/report/infrastructure/reading/pg-rule-report-reader.ts`. Measured on the seeded database: **60,000 sales, 300,170 sale lines, 54,986 applied rules, 33 rules**, June to November 2026. Every effectiveness figure is the page query of the reader (`rule-stats.sql.ts`, a page of 20 with its total), prepared like `pg` does it, warm cache. `EXPLAIN ANALYZE` adds its own overhead on this Docker for Windows host, so the wall-clock time of the plain execution (`\timing`) is given next to it.
 
 | Report                                            | SQL                                        | Buffers    | Planning + execution | Plain query |
 | ------------------------------------------------- | ------------------------------------------ | ---------- | -------------------- | ----------- |
