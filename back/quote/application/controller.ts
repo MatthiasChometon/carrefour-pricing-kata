@@ -1,5 +1,5 @@
 import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
-import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Roles } from '../../auth/public.ts';
 import { ApiProblemResponses } from '../../shared/application/http/openapi/api-problem-responses.decorator.ts';
 import { QuoteBasket } from '../domain/quote-basket.use-case.ts';
@@ -21,6 +21,14 @@ export class QuoteController {
   @Post()
   @Roles('pricing_manager', 'data_analyst')
   @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Prices a basket, line by line',
+    description:
+      'Prices each line on its own with the rules in force for its product or its category ' +
+      '(ADR 0013). A buy X get Y rule counts the units of that line only: a category "buy 2 ' +
+      'get 1" never combines two different products. Between competing rules the highest ' +
+      'priority wins, even when it gives a smaller discount.',
+  })
   @ApiOkResponse({
     description: 'Every line with the rules applied to it (ADR 0013), and the basket totals.',
     type: QuoteResponseDto,
