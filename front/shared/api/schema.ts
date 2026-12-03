@@ -556,11 +556,11 @@ export interface components {
         };
         RuleShadowingDto: {
             /**
-             * @description An active rule beats it everywhere it applies: it will never apply while they stay as they are. False does not prove it will apply: see `shadowedBy`.
+             * @description An active rule beats it everywhere it applies: it will never apply while the active rules and the catalogue stay as they are. False does not prove it will apply: see `shadowedBy`.
              * @example false
              */
             fullyShadowed: boolean;
-            /** @description The active rules that may beat it on at least one product, segment and moment where it is in force, highest priority first, then by id. Empty for an archived or ended rule. */
+            /** @description The active rules that may, each on its own, beat it on at least one product, segment and moment where it is in force, highest priority first, then by id; several rules that beat it only together are not listed. Empty for an archived or ended rule. */
             shadowedBy: components["schemas"]["ShadowingRuleDto"][];
         };
         CreatePercentageRuleDto: {
