@@ -252,7 +252,7 @@ flowchart TB
     class repo infra
 ```
 
-- **Arrows point inwards only.** `domain/` imports nothing from `application/`, `infrastructure/`, NestJS, Express or `pg`; `application/` never imports `infrastructure/`. Both rules are **ESLint errors** (`no-restricted-imports` in [`back/eslint.config.mts`](../back/eslint.config.mts)), so CI fails if a layer leaks. A third rule (`@typescript-eslint/no-restricted-imports`) keeps the slice boundaries of §5.2.
+- **Arrows point inwards only.** `domain/` imports nothing from `application/`, `infrastructure/`, NestJS, Express or `pg`, and of another slice only its `public.ts` ([ADR 0028](adr/0028-rule-shadowing-and-history.md)); `application/` never imports `infrastructure/`. Both rules are **ESLint errors** (`no-restricted-imports` in [`back/eslint.config.mts`](../back/eslint.config.mts)), so CI fails if a layer leaks. A third rule (`@typescript-eslint/no-restricted-imports`) keeps the slice boundaries of §5.2.
 - Use cases and entities carry **no decorators**: they are plain classes/functions, unit-tested without Nest or a database. The `module.ts` of the slice wires them with `useFactory` providers; the port (an abstract class) doubles as the injection token.
 
 ### 5.4 Components of the back-office (level 3)
