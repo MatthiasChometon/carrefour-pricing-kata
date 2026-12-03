@@ -21,8 +21,6 @@ import { insertTimeWindow } from './testing/time-window.builder.ts';
 
 const PROBLEM_JSON = /^application\/problem\+json/;
 
-/** Thursday 12 November 2026, 10:00 in Paris: inside the validity of the built rules. */
-const THURSDAY_MORNING = '2026-11-12T10:00:00+01:00';
 /** Friday 13 November 2026, inside and after a 17:00-19:00 happy hour. */
 const FRIDAY_HAPPY_HOUR = '2026-11-13T17:30:00+01:00';
 const FRIDAY_AFTER_HAPPY_HOUR = '2026-11-13T19:00:00+01:00';
@@ -46,7 +44,7 @@ describe('/quotes', () => {
     request(server()).post('/quotes').set('Authorization', as(role)).send(body);
 
   const quote = async (body: QuoteBody): Promise<QuoteResponse> =>
-    (await post({ at: THURSDAY_MORNING, ...body }).expect(200)).body as QuoteResponse;
+    (await post({ at: QUOTE_NOW.toISOString(), ...body }).expect(200)).body as QuoteResponse;
 
   const product = (categoryId: number, sequence: number, basePriceCents: number): Promise<number> =>
     insertProduct(pool, categoryId, { ean: validEan(sequence), basePriceCents });
@@ -256,7 +254,7 @@ describe('/quotes', () => {
       const coffee = await product(drinks, 1, 400);
 
       await post(
-        { at: THURSDAY_MORNING, lines: [{ productId: coffee, quantity: 1 }] },
+        { at: QUOTE_NOW.toISOString(), lines: [{ productId: coffee, quantity: 1 }] },
         'data_analyst',
       ).expect(200);
     });
@@ -361,7 +359,7 @@ describe('/quotes', () => {
       const coffee = await product(drinks, 1, 400);
 
       const response = await post({
-        at: THURSDAY_MORNING,
+        at: QUOTE_NOW.toISOString(),
         lines: [
           { productId: 999_998, quantity: 1 },
           { productId: coffee, quantity: 1 },
