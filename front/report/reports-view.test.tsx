@@ -169,7 +169,9 @@ describe('ReportsView', () => {
     expect(table.getByRole('link', { name: /Attributed revenue/ }).getAttribute('href')).toContain(
       'sort=attributedRevenue',
     );
-    expect(table.getByText(/^Revenue counts a line discounted by several rules/)).toBeVisible();
+    expect(table.getByRole('table')).toHaveAccessibleDescription(
+      /^Revenue counts a line discounted by several rules/,
+    );
     expect(
       within(section('Best and worst rules')).getByRole('heading', {
         name: 'Top on Attributed revenue',

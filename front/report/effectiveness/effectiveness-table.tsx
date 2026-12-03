@@ -32,7 +32,7 @@ export const EffectivenessTable = ({
   const kindName = useKindName();
   const format = useReportFormat();
   return (
-    <Table>
+    <Table aria-describedby="effectiveness-revenues">
       <TableCaption className="sr-only">{t('caption')}</TableCaption>
       <TableHeader>
         <TableRow>
