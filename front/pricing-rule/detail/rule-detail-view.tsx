@@ -7,19 +7,23 @@ import type { RuleCatalog } from '../display/rule-catalog.type';
 import { RuleDiscountText } from '../display/rule-discount-text';
 import { RuleTargetText } from '../display/rule-target-text';
 import { TimeWindowsTable } from '../display/time-windows-table';
-import type { PricingRule } from '../data/pricing-rule.type';
+import type { PricingRuleDetail } from '../data/pricing-rule.type';
 import { RuleStatusPanel } from '../status/rule-status-panel';
 import { PageMain } from '@/shared/ui/page/page-main';
+import { RuleShadowingAlert } from './shadowing/rule-shadowing-alert';
 
 const DATE_TIME = { dateStyle: 'full', timeStyle: 'short' } as const;
 
-/** Everything a rule says, in words, with the status actions a pricing manager may take. */
+/**
+ * Everything a rule says, in words, with the status actions a pricing manager may take, and the active
+ * rules that can keep it off a line.
+ */
 export const RuleDetailView = ({
   rule,
   catalog,
   canWrite,
 }: {
-  rule: PricingRule;
+  rule: PricingRuleDetail;
   catalog: RuleCatalog;
   canWrite: boolean;
 }): React.JSX.Element => {
@@ -67,6 +71,7 @@ export const RuleDetailView = ({
         status={rule.status}
         canWrite={canWrite}
       />
+      <RuleShadowingAlert shadowing={rule.shadowing} />
       <Card>
         <CardContent className="grid gap-6">
           <section className="grid gap-1">

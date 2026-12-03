@@ -185,6 +185,17 @@
       "notFoundDescription": "This rule does not exist, or it was deleted.",
       "loadErrorTitle": "The rule could not be loaded"
     },
+    "shadowing": {
+      "fullyShadowedTitle": "This rule will never apply",
+      "fullyShadowedDescription": "An active rule beats it on every line it can apply to, for as long as they both stay as they are.",
+      "mayBeShadowedTitle": "Other active rules may apply instead of this one",
+      "mayBeShadowedDescription": "On some products, customers, moments or amounts, one of these active rules may win over it.",
+      "higherPriority": "higher priority ({priority})",
+      "samePriority": "same priority ({priority}), wins when it takes more off or as much with a lower id",
+      "beats": "{reason}, {where}",
+      "everywhere": "everywhere",
+      "somewhere": "in some cases"
+    },
     "actions": {
       "label": "Rule actions",
       "activate": "Activate",

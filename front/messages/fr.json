@@ -185,6 +185,17 @@
       "notFoundDescription": "Cette règle n’existe pas, ou elle a été supprimée.",
       "loadErrorTitle": "La règle n’a pas pu être chargée"
     },
+    "shadowing": {
+      "fullyShadowedTitle": "Cette règle ne s’appliquera jamais",
+      "fullyShadowedDescription": "Une règle active l’emporte sur elle sur toutes les lignes où elle peut s’appliquer, tant qu’aucune des deux ne change.",
+      "mayBeShadowedTitle": "D’autres règles actives peuvent s’appliquer à sa place",
+      "mayBeShadowedDescription": "Sur certains produits, clients, moments ou montants, l’une de ces règles actives peut l’emporter sur elle.",
+      "higherPriority": "priorité plus haute ({priority})",
+      "samePriority": "même priorité ({priority}), l’emporte quand elle retire plus, ou autant avec un id plus petit",
+      "beats": "{reason}, {where}",
+      "everywhere": "partout",
+      "somewhere": "dans certains cas"
+    },
     "actions": {
       "label": "Actions sur la règle",
       "activate": "Activer",

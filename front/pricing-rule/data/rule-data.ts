@@ -2,7 +2,7 @@ import 'server-only';
 import { callApiAsUser } from '@/shared/api/authenticated-client';
 import type { ApiResult } from '@/shared/api/api-result';
 import { RULE_PAGE_SIZE, type RuleListParams } from '../list/rule-list-params';
-import type { PricingRule, PricingRulePage } from './pricing-rule.type';
+import type { PricingRuleDetail, PricingRulePage } from './pricing-rule.type';
 
 /** One page of rules, filtered and sorted as the URL says. */
 export const loadRulePage = (params: RuleListParams): Promise<ApiResult<PricingRulePage>> =>
@@ -22,5 +22,6 @@ export const loadRulePage = (params: RuleListParams): Promise<ApiResult<PricingR
     }),
   );
 
-export const loadRule = (id: number): Promise<ApiResult<PricingRule>> =>
+/** One rule with its shadowing, as its page shows it. */
+export const loadRule = (id: number): Promise<ApiResult<PricingRuleDetail>> =>
   callApiAsUser((api) => api.GET('/pricing-rules/{id}', { params: { path: { id } } }));
