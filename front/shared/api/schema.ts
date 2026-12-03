@@ -173,6 +173,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Prices a basket, line by line
+         * @description Prices each line on its own with the rules in force for its product or its category (ADR 0013). A buy X get Y rule counts the units of that line only: a category "buy 2 get 1" never combines two different products. Between competing rules the highest priority wins, even when it gives a smaller discount.
+         */
         post: operations["QuoteController_quote"];
         delete?: never;
         options?: never;
@@ -677,12 +681,12 @@ export interface components {
              */
             kind: "buy_x_get_y";
             /**
-             * @description Units to buy, at least 1.
+             * @description Units of one product to buy, at least 1. Counted on each quote line alone: a category rule never adds up the units of two different products.
              * @example 2
              */
             buyQuantity: number;
             /**
-             * @description Units offered on top, at least 1.
+             * @description Units of the same product offered on top, at least 1.
              * @example 1
              */
             getQuantity: number;
