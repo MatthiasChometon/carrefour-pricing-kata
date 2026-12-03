@@ -116,13 +116,13 @@ changes, statistics refresh), and the Server Action and the API check the role a
 
 ```sh
 pnpm test                                # unit tests, no database
-pnpm --filter @oneprice/back test:e2e    # integration + HTTP e2e, needs pnpm db:up
+pnpm --filter @oneprice/back test:integration    # integration + HTTP e2e, needs pnpm db:up
 ```
 
 The e2e global setup **drops and recreates** the test database (`oneprice_test`) before every run,
 and the migration tests use scratch databases named after it (`<name>_runner`, `<name>_backfill`, `<name>_activity`). Set `TEST_DATABASE_NAME`
 (lower-case identifier with a `test` segment) to run two suites side by side on the same server without clashing, e.g.
-`TEST_DATABASE_NAME=oneprice_test_mine pnpm --filter @oneprice/back test:e2e`.
+`TEST_DATABASE_NAME=oneprice_test_mine pnpm --filter @oneprice/back test:integration`.
 
 ## Price engine
 

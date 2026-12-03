@@ -23,7 +23,7 @@ Most of the confidence comes from the back's use-case and HTTP tests (business r
 ```bash
 pnpm db:up                           # dev Postgres on 127.0.0.1:5440
 pnpm test                            # back + front Vitest
-pnpm --filter @oneprice/back test:e2e
+pnpm --filter @oneprice/back test:integration
 ```
 
 ## Browser end-to-end (`e2e/`)

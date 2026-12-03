@@ -4,7 +4,7 @@ The kata gives user stories without acceptance criteria and asks us to write the
 
 **How to read a test reference.** `` `back/quote/quote.e2e.test.ts` › "/quotes › errors › answers 401 without a token" `` is the file, relative to the repository root, then the full test name as Vitest prints it: every enclosing `describe`, then the `it`, joined by `›`. Parameterised tests keep their placeholder (`%s`, `$case`) as written in the source; the time budget test also keeps its `${QUOTE_BUDGET_MS}` template. Every reference was checked against the test files when this page was written; [Keeping this page true](#keeping-this-page-true) says how to check it again.
 
-**Kinds of test.** `*.test.ts` are unit tests (no database, no Nest). `*.int.test.ts` run SQL against a dedicated PostgreSQL test database. `*.e2e.test.ts` go through HTTP with Supertest on the real Nest wiring and the same test database. `pnpm test` runs the first kind, `pnpm --filter @oneprice/back test:e2e` the other two.
+**Kinds of test.** `*.test.ts` are unit tests (no database, no Nest). `*.int.test.ts` run SQL against a dedicated PostgreSQL test database. `*.e2e.test.ts` go through HTTP with Supertest on the real Nest wiring and the same test database. `pnpm test` runs the first kind, `pnpm --filter @oneprice/back test:integration` the other two.
 
 Contents: [US1 — rules CRUD](#us1--pricing-rules-crud) · [Price engine](#price-engine--post-quotes-l5-adr-0013) · [US2 — reports](#us2--rule-effectiveness-reports-l6) · [Platform](#platform-auth-errors-api-documentation-database) · [Front](#front-end-l7l9) · [Gaps](#gaps) · [Traceability](#traceability-kata-requirement--implementation--proof)
 
