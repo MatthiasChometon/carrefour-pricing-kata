@@ -11,6 +11,7 @@ import { clearTestData } from '../../../testing/clear-test-data.ts';
 import type { EffectivenessQuery } from '../../domain/effectiveness/effectiveness-query.type.ts';
 import type { RuleEffectiveness } from '../../domain/effectiveness/rule-effectiveness.type.ts';
 import { insertSaleWithLines } from '../../testing/sales.builder.ts';
+import { buildTenPercentCoffees } from '../../testing/ten-percent-coffees.builder.ts';
 import { PgDailyStatsRefresher } from '../daily-stats/pg-daily-stats-refresher.ts';
 import { PgRuleReportReader } from './pg-rule-report-reader.ts';
 
@@ -732,24 +733,15 @@ describe('PgRuleReportReader', () => {
       await refresher.refresh();
     });
 
-    /** `count` coffees at 10 %, the rule alone on each line: it is credited all of it. */
-    const coffees = (count: number): Record<string, number> => ({
-      lines: count,
-      units: count,
-      revenueCents: 405 * count,
-      attributedRevenueCents: 405 * count,
-      discountCents: 45 * count,
-    });
-
     it('groups by Paris calendar day, across the change of time', async () => {
       // Act
       const { days } = await reader.dailyStats(tenPercent, '2026-10-24', '2026-10-27');
 
       // Assert
       expect(days).toEqual([
-        { day: '2026-10-24', ...coffees(1) },
-        { day: '2026-10-25', ...coffees(2) },
-        { day: '2026-10-26', ...coffees(1) },
+        { day: '2026-10-24', ...buildTenPercentCoffees(1) },
+        { day: '2026-10-25', ...buildTenPercentCoffees(2) },
+        { day: '2026-10-26', ...buildTenPercentCoffees(1) },
       ]);
     });
 
