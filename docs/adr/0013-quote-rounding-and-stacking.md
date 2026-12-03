@@ -77,7 +77,7 @@ Rounding: 33.33 % of 1.00 € is 33.33 → **33** cents; of 2.00 € it is 66.66
 
 ## Clarification (2026-12-03)
 
-This note writes down a behaviour the engine has had since this record was accepted; it changes no decision, which [ADR 0001](0001-record-architecture-decisions.md) allows.
+This note writes down a behaviour the engine has had since this record was accepted. It changes no decision: the Decision above already prices one line of `quantity` units and computes each discount on the whole line; this note only makes the consequence for category rules explicit.
 
 **Every rule is evaluated per line, buy X get Y included.** `BasketPricer` prices each line with the candidates of its product, and the API accepts one line per product. A category rule "buy 2 get 1" on drinks therefore gives a free unit for 3 bottles of the same juice, but nothing for 2 juices and 1 soda: the formula above counts `quantity`, the units of one line. This is deliberate:
 
