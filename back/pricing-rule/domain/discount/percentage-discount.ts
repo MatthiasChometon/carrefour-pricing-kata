@@ -1,11 +1,10 @@
+import { percentageOfCents } from '../ranking/percentage-of-cents.ts';
 import { InvalidPricingRuleError } from '../rule/violations/invalid-pricing-rule.error.ts';
 import { Discount } from './discount.ts';
 import type { PercentageDiscountValue } from './discount-value.type.ts';
 
 const MAX_PERCENTAGE = 100;
 const HUNDREDTHS = 100;
-/** A quote takes a percentage in basis points of the cents, rounded half up (ADR 0013). */
-const HALF_A_CENT_IN_BASIS_POINTS = 5_000;
 /** Far below the gap between two hundredths, far above the binary noise of `0.29 * 100`. */
 const FLOAT_TOLERANCE = 1e-9;
 
@@ -41,17 +40,20 @@ export class PercentageDiscount extends Discount {
     return other instanceof PercentageDiscount && other.percentageOff === this.percentageOff;
   }
 
-  /** One unit of the cheapest product is the smallest line: its share must round to a cent. */
-  takesSomethingOffEveryLine(cheapestUnitPriceCents: number): boolean {
-    const basisPoints = Math.round(this.percentageOff * HUNDREDTHS);
-    return cheapestUnitPriceCents * basisPoints >= HALF_A_CENT_IN_BASIS_POINTS;
-  }
-
-  canTakeAllOf(): boolean {
-    return this.takesAllOfEveryLine();
+  smallestQuantityTakenFrom(): number {
+    return 1;
   }
 
   takesAllOfEveryLine(): boolean {
     return this.percentageOff === MAX_PERCENTAGE;
+  }
+
+  /** In basis points of the amount left, as `quote` reads it from the published offers. */
+  protected uncappedAmount(
+    _unitPriceCents: number,
+    _quantity: number,
+    amountLeftCents: number,
+  ): number {
+    return percentageOfCents(amountLeftCents, Math.round(this.percentageOff * HUNDREDTHS));
   }
 }

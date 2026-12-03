@@ -1,5 +1,4 @@
-const BASIS_POINTS_PER_WHOLE = 10_000n;
-const HALF = BASIS_POINTS_PER_WHOLE / 2n;
+import { percentageOfCents } from '../../../pricing-rule/public.ts';
 
 /**
  * An amount of euros in integer cents, never negative: every figure of a quote. Immutable; the
@@ -30,11 +29,9 @@ export class Money {
     return Money.ofCents(this.cents * quantity);
   }
 
-  /** `basisPoints` / 10 000 of this amount, rounded half up; BigInt because it may pass 2^53. */
+  /** `basisPoints` / 10 000 of this amount, rounded half up (the rounding of ADR 0013). */
   percentage(basisPoints: number): Money {
-    return Money.ofCents(
-      Number((BigInt(this.cents) * BigInt(basisPoints) + HALF) / BASIS_POINTS_PER_WHOLE),
-    );
+    return Money.ofCents(percentageOfCents(this.cents, basisPoints));
   }
 
   /** The smaller of the two amounts. */

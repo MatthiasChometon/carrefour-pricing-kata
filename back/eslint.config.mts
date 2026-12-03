@@ -50,9 +50,10 @@ const sliceBoundaries = SLICES.flatMap((slice): Linter.Config[] => [
 ]);
 
 /**
- * Allow-list: the domain imports its own slice's domain, the shared domain and nothing else. A file
- * `depth` folders below `domain/` may climb that many levels freely; one level more must land in
- * `domain/` or `shared/domain/`.
+ * Allow-list: the domain imports its own slice's domain, the shared domain and another slice's
+ * `public.ts` (ADR 0028: `quote` prices with the ranking `pricing-rule` publishes), nothing else. A
+ * file `depth` folders below `domain/` may climb that many levels freely; one level more must land
+ * in `domain/`, `shared/domain/` or `<slice>/public.ts`.
  */
 const domainAllowList = [0, 1, 2].map((depth): Linter.Config => ({
   files: [`*/domain/${'*/'.repeat(depth)}*.ts`],
@@ -68,7 +69,7 @@ const domainAllowList = [0, 1, 2].map((depth): Linter.Config => ({
               'Clean Architecture: the domain imports no package, only relative domain files.',
           },
           {
-            regex: `^([.][.]/){${String(depth + 1)},}(?![.][.]/)(?!(shared/)?domain/)`,
+            regex: `^([.][.]/){${String(depth + 1)},}(?![.][.]/)(?!(shared/)?domain/|[a-z-]+/public[.]ts$)`,
             message: 'Clean Architecture: the domain only imports domain files.',
           },
         ],

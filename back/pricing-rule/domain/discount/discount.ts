@@ -14,14 +14,25 @@ export abstract class Discount {
   abstract equals(other: Discount): boolean;
 
   /**
-   * Takes at least one cent off any line of products costing `cheapestUnitPriceCents` or more,
-   * whatever the quantity: on every such line, a quote counts the rule as a contender (ADR 0013).
+   * What a quote takes off a line of `quantity` units at `unitPriceCents` when `amountLeftCents`
+   * is still to pay (ADR 0013): the same amounts and rounding as `quote`, never more than left.
    */
-  abstract takesSomethingOffEveryLine(cheapestUnitPriceCents: number): boolean;
+  takenFrom(unitPriceCents: number, quantity: number, amountLeftCents: number): number {
+    return Math.min(
+      this.uncappedAmount(unitPriceCents, quantity, amountLeftCents),
+      amountLeftCents,
+    );
+  }
 
-  /** Can take the whole price of a product costing `unitPriceCents`, whatever the quantity. */
-  abstract canTakeAllOf(unitPriceCents: number): boolean;
+  /** The smallest quantity of a line this discount takes something off. */
+  abstract smallestQuantityTakenFrom(): number;
 
   /** Takes the whole of every line, so a stackable rule chained after it finds nothing left. */
   abstract takesAllOfEveryLine(): boolean;
+
+  protected abstract uncappedAmount(
+    unitPriceCents: number,
+    quantity: number,
+    amountLeftCents: number,
+  ): number;
 }

@@ -1,3 +1,4 @@
+import { freeUnitsOf } from '../ranking/free-units.ts';
 import { InvalidPricingRuleError } from '../rule/violations/invalid-pricing-rule.error.ts';
 import { Discount } from './discount.ts';
 import type { BuyXGetYDiscountValue } from './discount-value.type.ts';
@@ -38,17 +39,17 @@ export class BuyXGetYDiscount extends Discount {
   }
 
   /** Nothing off a line with fewer than X + Y units. */
-  takesSomethingOffEveryLine(): boolean {
-    return false;
+  smallestQuantityTakenFrom(): number {
+    return this.buyQuantity + this.getQuantity;
   }
 
   /** At least the X units bought are paid for. */
-  canTakeAllOf(): boolean {
+  takesAllOfEveryLine(): boolean {
     return false;
   }
 
-  takesAllOfEveryLine(): boolean {
-    return false;
+  protected uncappedAmount(unitPriceCents: number, quantity: number): number {
+    return unitPriceCents * freeUnitsOf(quantity, this.buyQuantity, this.getQuantity);
   }
 }
 

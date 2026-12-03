@@ -150,6 +150,49 @@ const cases: Case[] = [
     candidates: [{ priority: 20, stackable: true }],
     shadowedBy: [[2, 'higher_priority', true]],
   },
+  {
+    case: 'a stackable 99 % that rounds to the whole of a 0.40 € line can leave the subject nothing',
+    subject: { stackable: true, cheapestPriceCents: 40 },
+    candidates: [
+      {
+        priority: 20,
+        stackable: true,
+        cheapestPriceCents: 40,
+        discount: { kind: 'percentage', percentageOff: 99 },
+      },
+    ],
+    shadowedBy: [[2, 'higher_priority', false]],
+  },
+  {
+    case: 'a stackable subject whose share of what a 90 % leaves of 0.40 € rounds to 0 is not applied',
+    subject: { stackable: true, cheapestPriceCents: 40 },
+    candidates: [
+      {
+        priority: 20,
+        stackable: true,
+        cheapestPriceCents: 40,
+        discount: { kind: 'percentage', percentageOff: 90 },
+      },
+    ],
+    shadowedBy: [[2, 'higher_priority', false]],
+  },
+  {
+    case: 'single rivals only: two stackable fixed amounts that take the line only together are not listed',
+    subject: { stackable: true },
+    candidates: [
+      { priority: 20, stackable: true, discount: { kind: 'fixed_amount', amountOffCents: 150 } },
+      { priority: 30, stackable: true, discount: { kind: 'fixed_amount', amountOffCents: 150 } },
+    ],
+    shadowedBy: [],
+  },
+  {
+    case: 'a stackable subject ranked first on the same priority (it takes more) is applied',
+    subject: { stackable: true, priority: 20, discount: { kind: 'percentage', percentageOff: 50 } },
+    candidates: [
+      { priority: 20, stackable: true, discount: { kind: 'fixed_amount', amountOffCents: 100 } },
+    ],
+    shadowedBy: [],
+  },
   // Amounts
   {
     case: 'a percentage rounding to 0 cent off the cheapest product is not a contender everywhere',

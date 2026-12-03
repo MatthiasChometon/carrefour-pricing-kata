@@ -1,20 +1,24 @@
 import { coversEverywhere } from './covering/covers-everywhere.ts';
 import { rulesMeet } from './meeting/rules-meet.ts';
+import { leavesNothingTo } from './ranking/leaves-nothing-to.ts';
 import type { RuleReach } from './scene/rule-reach.type.ts';
 import type { RuleShadowing, ShadowingRule } from './rule-shadowing.type.ts';
 
 const NOT_SHADOWED: RuleShadowing = { fullyShadowed: false, shadowedBy: [] };
 
 /**
- * The active rules that can keep `subject` off a line, read off the conflict resolution of
- * `POST /quotes` (ADR 0013) without the amounts of a basket (ADR 0028):
+ * The active rules that can, each on its own, keep `subject` off a line, read off the conflict
+ * resolution of `POST /quotes` (ADR 0013) without the amounts of a basket (ADR 0028):
  * - the outcome led by the highest priority wins, so a rule of lower priority never beats it;
  * - a non-stackable subject is beaten by any contender of higher priority (alone, or leading the
  *   chain of the stackable ones), and may be by one of the same priority (amount, then id);
  * - a stackable subject is in the chain, beaten by a non-stackable rule that outranks the chain,
- *   or by a stackable rule ranked before it that takes the whole line and leaves it nothing.
- * Only rules that meet the subject (same product, segment and instant, from `now` on) count. An
- * archived subject, or one whose validity has ended, applies to nothing: nothing shadows it.
+ *   or by a stackable rule when the shared `resolveLine` does not apply the subject next to it on
+ *   the witness line (`leavesNothingTo`).
+ * Single rivals only: several stackable rules that leave the subject nothing only together (two
+ * fixed amounts) are not listed. Only rules that meet the subject (same product, segment and
+ * instant, from `now` on) count. An archived subject, or one whose validity has ended, applies to
+ * nothing: nothing shadows it.
  */
 export const shadowingOf = (
   subject: RuleReach,
@@ -48,7 +52,9 @@ const canKeepOff = (subject: RuleReach, candidate: RuleReach): boolean => {
     return true;
   }
   const sharedCheapest = cheapestShared(subject, candidate);
-  return sharedCheapest !== undefined && candidate.rule.discount.canTakeAllOf(sharedCheapest);
+  return (
+    sharedCheapest !== undefined && leavesNothingTo(subject.rule, candidate.rule, sharedCheapest)
+  );
 };
 
 /**
@@ -72,11 +78,8 @@ const beatsEverywhere = (
   if (subject.rule.stackable && candidate.rule.stackable) {
     return candidate.rule.discount.takesAllOfEveryLine();
   }
-  const contendsEverywhere =
-    subject.cheapestPriceCents !== undefined &&
-    candidate.rule.discount.takesSomethingOffEveryLine(subject.cheapestPriceCents);
   return (
-    contendsEverywhere &&
+    contendsEverywhere(candidate, subject.cheapestPriceCents) &&
     (!subject.rule.stackable ||
       !met.some(
         (other) =>
@@ -84,6 +87,17 @@ const beatsEverywhere = (
       ))
   );
 };
+
+/**
+ * Takes something off one unit of the subject's cheapest product, so off every line it can apply
+ * to: what a discount takes never shrinks as the price or the quantity grows.
+ */
+const contendsEverywhere = (
+  candidate: RuleReach,
+  cheapestPriceCents: number | undefined,
+): boolean =>
+  cheapestPriceCents !== undefined &&
+  candidate.rule.discount.takenFrom(cheapestPriceCents, 1, cheapestPriceCents) > 0;
 
 /** Their shared products are those of the narrower target, so its cheapest is the higher. */
 const cheapestShared = (left: RuleReach, right: RuleReach): number | undefined =>
