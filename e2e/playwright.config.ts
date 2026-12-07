@@ -33,6 +33,10 @@ export default defineConfig({
     timezoneId: 'Europe/Paris',
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
+    // GitLab CI cannot pass `--ipc=host`, so Chromium falls back to the container's default
+    // 64 MB /dev/shm and crashes on the heavier pages; this flag puts that memory under /tmp
+    // instead. It is a no-op outside Linux containers, hence every CI run.
+    ...(inCi ? { launchOptions: { args: ['--disable-dev-shm-usage'] } } : {}),
   },
   projects: [
     { name: 'setup', testMatch: /auth\.setup\.ts/ },

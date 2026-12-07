@@ -116,4 +116,9 @@ Desktop holds every budget. The mobile warnings are TBT on every page and LCP on
 - `quality`: format, lint, typecheck (all packages, `e2e` included), unit tests, back HTTP end-to-end, build, OpenAPI drift, bundle secret check, audit.
 - `e2e`: in the pinned Playwright container with a Postgres service, `pnpm e2e:build`, `pnpm e2e`, the visual specs, then `pnpm lighthouse`; `front/.next/cache` is cached between runs. Reports are uploaded as the `e2e-reports` artifact.
 
-`.gitlab-ci.yml` runs the same checks on GitLab, split into one job per check; see the README section "GitLab CI".
+`.gitlab-ci.yml` runs the same checks on GitLab, split into one job per check; see the README
+section "GitLab CI". Two differences with the GitHub runner are handled there: pnpm's store
+lives inside the project directory so that GitLab's cache can pick it up, hence `.pnpm-store`
+in `.prettierignore` and `.gitignore`; and GitLab cannot pass `--ipc=host`, so Chromium runs
+with `--disable-dev-shm-usage` in CI (Playwright and Lighthouse alike) instead of filling the
+container's 64 MB `/dev/shm`.

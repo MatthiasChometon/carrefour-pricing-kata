@@ -1,4 +1,6 @@
 node_modules
+# pnpm store, kept inside the project directory by GitLab CI (see .gitlab-ci.yml)
+.pnpm-store
 dist
 coverage
 .next
