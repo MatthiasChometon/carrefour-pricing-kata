@@ -1,4 +1,7 @@
 pnpm-lock.yaml
+# pnpm's content-addressable store: GitLab CI keeps it inside the project directory so that
+# its cache can pick it up (PNPM_STORE_DIR in .gitlab-ci.yml), and it holds third-party files.
+.pnpm-store
 dist
 coverage
 .next
